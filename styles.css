@@ -196,15 +196,17 @@ body[data-view="setup"] main {
 
 .layout-option { align-items: flex-start; height: auto; min-height: 52px; }
 
+.layout-option .layout-name,
 .layout-option .layout-info {
-  display: none;
+  display: block;
+}
+
+.layout-option .layout-info {
   margin-top: 2px;
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--muted);
 }
-
-.layout-option:has(input:checked) .layout-info { display: block; }
 
 .layout-other {
   flex-direction: column;
