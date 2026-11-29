@@ -32,7 +32,7 @@ The log is saved on the phone as you go. Reloading the page does not clear it.
 
 **End session** is the bar at the bottom of the timing screen. The sheet asks **After the session closed**.
 
-A slider runs from 0 to 100 in steps of 10, starting at 50. The thumb is the share who stayed talking: green fills from the left up to the thumb, and the red remainder is who left right away. The readout sits above the slider, stayed in green and left-right-away in red. A comment is optional. **Number of participants at end of session** starts from the setup estimate. Saving it keeps that estimate and stores the end count separately.
+A slider runs from 0 to 100 in steps of 10, starting at 50. The thumb is the share who stayed talking: green fills from the left up to the thumb, and the red remainder is who left right away. The readout sits above the slider, stayed in green and left-right-away in red. A comment is optional. **Number of participants at close of session** starts from the setup estimate. Saving it keeps that estimate and stores the end count separately.
 
 **Save** stores the slider, the comment, and the end-of-session count, then ends the session. **Skip** ends the session and stores none of that. **Cancel** leaves the session running.
 
@@ -96,7 +96,7 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | session_end | When the session ended, `YYYY-MM-DD HH:MM:SS`. Repeated on every row. Empty while the session is still running. Older files may omit this column and may still include a per-activity `end` column |
 | engagement | Passive, Active, Interactive, or Unclassified. One value per activity row. Older files may omit this column |
 | planned_start | Planned session start, `YYYY-MM-DD HH:MM`, including the date. Repeated on every row. Older files may omit this column |
-| participants_end | Number of participants at the end of the session. Empty when that question was skipped. Repeated on every row. Older files may omit this column |
+| participants_end | Number of participants at the close of the session. Empty when that question was skipped. Repeated on every row. Older files may omit this column |
 | session_format | Panel, Serial presentations, or Presentations plus end panel when there are two or more speakers. Empty otherwise. Repeated on every row. Older files may omit this column |
 | conference_name | Conference name from setup. Repeated on every row. Empty when none was entered. Older files may omit this column |
 | location | Region chosen in setup. Empty when none was chosen. Repeated on every row. Older files may omit this column |
