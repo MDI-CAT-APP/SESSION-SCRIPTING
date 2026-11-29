@@ -3,8 +3,11 @@
 
 Each phone exports one CSV per session, with the same columns:
 
-    session, observer, room_speakers, segment_type, start, end,
+    session, observer, room_speakers, segment_type, start,
     duration_seconds, group_size, group_size_avg, note
+
+Older exports may still include a per-activity end column. Newer exports
+omit it and repeat session_end on every row. Duration is enough either way.
 
 This tool reads every CSV in a folder and writes one summary workbook
 (a CSV that Excel opens). It does not need any packages beyond Python 3.
@@ -20,6 +23,7 @@ import argparse
 import csv
 import sys
 from collections import defaultdict
+from datetime import datetime, timedelta
 from pathlib import Path
 
 COLUMNS = [
@@ -32,6 +36,7 @@ COLUMNS = [
     "room_name",
     "room_layout",
     "planned_length_min",
+    "session_end",
     "room_speakers",
     "source_file",
     "segment_type",
@@ -50,7 +55,6 @@ REQUIRED = {
     "room_speakers",
     "segment_type",
     "start",
-    "end",
     "duration_seconds",
     "note",
 }
@@ -103,6 +107,60 @@ def bucket_for(segment_type: str) -> str:
 
 def norm_header(name: str | None) -> str:
     return (name or "").strip().lstrip("\ufeff").lower()
+
+
+def parse_stamp(value: str) -> datetime | None:
+    text = (value or "").strip()
+    if not text:
+        return None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+        try:
+            return datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def activity_end(row: dict[str, str]) -> datetime | None:
+    """Per-activity end from an older end column, or from start plus duration."""
+    explicit = parse_stamp(row.get("end") or "")
+    if explicit is not None:
+        return explicit
+    start = parse_stamp(row.get("start") or "")
+    seconds = parse_seconds(row.get("duration_seconds") or "")
+    if start is None or seconds is None:
+        return None
+    return start + timedelta(seconds=seconds)
+
+
+def row_seconds(row: dict[str, str]) -> int | None:
+    seconds = parse_seconds(row.get("duration_seconds") or "")
+    if seconds is not None:
+        return seconds
+    start = parse_stamp(row.get("start") or "")
+    end = parse_stamp(row.get("end") or "")
+    if start is None or end is None:
+        return None
+    delta = int(round((end - start).total_seconds()))
+    return delta if delta >= 0 else None
+
+
+def session_end_from_rows(rows: list[dict[str, str]]) -> str:
+    """Repeated session end. Older files without the column use the latest activity end."""
+    if any("session_end" in row for row in rows):
+        for row in rows:
+            text = (row.get("session_end") or "").strip()
+            if text:
+                return text
+        return ""
+    latest: datetime | None = None
+    for row in rows:
+        end = activity_end(row)
+        if end is not None and (latest is None or end > latest):
+            latest = end
+    if latest is None:
+        return ""
+    return latest.strftime("%Y-%m-%d %H:%M:%S")
 
 
 def parse_seconds(value: str) -> int | None:
@@ -185,7 +243,8 @@ def _rows_from_reader(reader: csv.DictReader) -> list[dict[str, str]]:
     if not reader.fieldnames:
         raise ValueError("missing header")
     headers = {norm_header(name) for name in reader.fieldnames}
-    # Older exports may include closing_mixed. conversation_topic_task, room_layout, and planned_length_min may be present or absent. None of these is required.
+    # Older exports may include closing_mixed and a per-activity end column.
+    # conversation_topic_task, room_layout, planned_length_min, and session_end may be present or absent. None of these is required.
     if not REQUIRED.issubset(headers) or not ({"group_size", "group_size_avg"} & headers):
         raise ValueError("not a Session Script export")
     rows: list[dict[str, str]] = []
@@ -361,6 +420,7 @@ def main(argv: list[str] | None = None) -> int:
                     "room_name": room_name_from_rows(group_rows),
                     "room_layout": room_layout_from_rows(group_rows),
                     "planned_length_min": planned_length_from_rows(group_rows),
+                    "session_end": session_end_from_rows(group_rows),
                     "source": path.name,
                     "rows": group_rows,
                 }
@@ -387,7 +447,7 @@ def main(argv: list[str] | None = None) -> int:
         groups: list[int] = []
         plenary_count = 0
         for row in session["rows"]:  # type: ignore[index]
-            seconds = parse_seconds(str(row.get("duration_seconds", "")))
+            seconds = row_seconds(row)
             if seconds is None:
                 continue
             segment_type = canonical_segment_type(row)
@@ -417,6 +477,7 @@ def main(argv: list[str] | None = None) -> int:
                 "room_name": session.get("room_name", ""),
                 "room_layout": session.get("room_layout", ""),
                 "planned_length_min": session.get("planned_length_min", ""),
+                "session_end": session.get("session_end", ""),
                 "source": session["source"],
                 "total": total,
                 "groups": groups,
@@ -487,6 +548,7 @@ def main(argv: list[str] | None = None) -> int:
             room_name=session.get("room_name", ""),
             room_layout=session.get("room_layout", ""),
             planned_length_min=session.get("planned_length_min", ""),
+            session_end=session.get("session_end", ""),
             source_file=session["source"],
             count=session["count"],
             total_duration_seconds=session["total"],

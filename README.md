@@ -14,7 +14,7 @@ Open `index.html` on the phone, or run the optional server below and open that a
 
 Activities: Introduction, Presentation, Conversations (CAT), Participant question, Q&A, Participants feedback, Survey, Closing remarks, and Other activity. Older logs stored CAT as Conversation and Participants feedback as Feedback; the phone still keeps those keys and shows the current names. Tapping an activity starts it at once. Other activity opens a sheet first: the note is required, Cancel leaves the previous activity running, and Drawing, Game, and Physical activity are quick picks, so the line can read Other activity: Drawing. Older logs that used a separate Drawing category are kept as that same line.
 
-The on-screen log is a dense list: one 13px line per activity, name and length only. A running line shows the live length. A note or group size is shortened on that same line. The full text, group size, and start time are in Edit. Start and end times stay in the TXT and CSV files.
+The on-screen log is a dense list: one 13px line per activity, with its start time, name, and length. It does not show an end time. A running line shows the live length. A note or group size is shortened on that same line. The full text and group size are in Edit. The text report uses the same start time and duration, and the session end as `Session end: HH:MM`.
 
 A second tap on the same activity within 2 seconds is ignored. **Undo last tap** removes the last activity and starts the previous one again.
 
@@ -83,7 +83,6 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | room_speakers | Speaker names, separated by `; ` |
 | segment_type | Introduction, Presentation, Conversations (CAT), Participant question, Q&A, Participants feedback, Survey, Closing remarks, or Other activity. Older files may say Conversation for CAT and Feedback for Participants feedback. A former Drawing line is Other activity, with Drawing in the note |
 | start | Local start, `YYYY-MM-DD HH:MM:SS` |
-| end | Local end, same format |
 | duration_seconds | Whole seconds |
 | group_size | Empty, or a whole number. Empty when the group size avg is plenary |
 | group_size_avg | Empty, a whole number, or `plenary` (the whole room) |
@@ -91,6 +90,7 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | conversation_topic_task | Optional topic or task for a Conversations (CAT) line. Empty on other rows. Older files may omit this column |
 | room_layout | Room layouts chosen on setup, separated by commas. Other includes its description, for example `Other (U-shape)`. Repeated on every row. Older files may omit this column |
 | planned_length_min | Planned length in whole minutes. Empty when none was chosen. Repeated on every row. Older files may omit this column |
+| session_end | When the session ended, `YYYY-MM-DD HH:MM:SS`. Repeated on every row. Empty while the session is still running. Older files may omit this column and may still include a per-activity `end` column |
 
 The file is UTF-8 with a byte order mark so Excel opens the text correctly.
 

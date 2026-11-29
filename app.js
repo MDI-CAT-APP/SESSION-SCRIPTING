@@ -47,14 +47,14 @@
     "room_speakers",
     "segment_type",
     "start",
-    "end",
     "duration_seconds",
     "group_size",
     "group_size_avg",
     "note",
     "conversation_topic_task",
     "room_layout",
-    "planned_length_min"
+    "planned_length_min",
+    "session_end"
   ];
 
   var LENGTH_PRESETS = ["90", "60", "45", "30"];
@@ -711,8 +711,24 @@
     return text;
   }
 
+  function sessionEndDate(session) {
+    if (!session || session.status !== "ended") return null;
+    if (session.endedAt) {
+      var ended = new Date(session.endedAt);
+      if (!isNaN(ended.getTime())) return ended;
+    }
+    var segs = orderedSegments(session);
+    for (var i = segs.length - 1; i >= 0; i--) {
+      if (!segs[i].end) continue;
+      var fromSegment = new Date(segs[i].end);
+      if (!isNaN(fromSegment.getTime())) return fromSegment;
+    }
+    return null;
+  }
+
   function buildCsv(session) {
     var room = speakersList(session).join("; ");
+    var sessionEnd = sessionEndDate(session);
     var lines = [CSV_HEADERS.join(",")];
     orderedSegments(session).forEach(function (seg) {
       var secs = segmentSeconds(seg);
@@ -725,14 +741,14 @@
         csvCell(room),
         csvCell(activityLabel(seg.type)),
         csvCell(seg.start ? formatStamp(new Date(seg.start)) : ""),
-        csvCell(seg.end ? formatStamp(new Date(seg.end)) : ""),
         secs == null ? "" : String(secs),
         seg.groupSize == null ? "" : String(seg.groupSize),
         csvCell(csvGroupAvg(seg)),
         csvCell(exportNoteText(seg)),
         csvCell(seg.type === "Conversation" ? (seg.conversationTopic || "") : ""),
         csvCell(layoutSummary(session)),
-        session.plannedLengthMin == null ? "" : String(session.plannedLengthMin)
+        session.plannedLengthMin == null ? "" : String(session.plannedLengthMin),
+        csvCell(sessionEnd ? formatStamp(sessionEnd) : "")
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -743,8 +759,7 @@
     var extra = groupPhrase(seg);
     var label = segmentLabel(seg);
     if (!seg.end) return start + " (running) " + label + extra;
-    var secs = segmentSeconds(seg);
-    return start + "–" + formatHMS(new Date(seg.end)) + " (" + formatSeconds(secs) + ") " + label + extra;
+    return start + " (" + formatSeconds(segmentSeconds(seg)) + ") " + label + extra;
   }
 
   function topicLine(seg) {
@@ -781,13 +796,7 @@
     var planned = parseDatetimeLocal(session.plannedStart);
     var segs = orderedSegments(session);
     var first = segs.length ? new Date(segs[0].start) : null;
-    var lastEnd = null;
-    for (var i = segs.length - 1; i >= 0; i--) {
-      if (segs[i].end) {
-        lastEnd = new Date(segs[i].end);
-        break;
-      }
-    }
+    var sessionEnd = sessionEndDate(session);
     var totals = computeTotals(session);
     var lines = [
       "SESSION SCRIPT",
@@ -803,7 +812,7 @@
       "Planned start: " + (planned ? formatHM(planned) : "—"),
       "Planned length: " + (plannedLengthText(session) || "—"),
       "Actual start: " + (first ? formatHMS(first) : "—"),
-      "End: " + (lastEnd ? formatHMS(lastEnd) : "—"),
+      "Session end: " + (sessionEnd ? formatHM(sessionEnd) : "—"),
       "Duration: " + (totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "—"),
       "",
       "After the session closed: " + closingAnswerText(session)
@@ -1779,8 +1788,10 @@
       ? '<span class="dur">' + escapeHtml(formatSeconds(segmentSeconds(seg))) + "</span>"
       : '<span class="dur" data-live-start="' + escapeHtml(seg.start) + '">' + escapeHtml(liveLength(seg.start)) + "</span>";
     var suffix = logSuffix(seg);
+    var started = seg.start ? formatHMS(new Date(seg.start)) : "";
     return '<li class="log-item" data-id="' + escapeHtml(seg.id) + '" data-type="' + escapeHtml(seg.type) + '" data-running="' + (ended ? "false" : "true") + '" data-seconds="' + (ended ? String(segmentSeconds(seg)) : "") + '">' +
       '<button type="button" class="log-line" data-edit="' + escapeHtml(seg.id) + '">' +
+        (started ? '<span class="log-time">' + escapeHtml(started) + "</span>" : "") +
         '<span class="log-name">' + escapeHtml(segmentLabel(seg)) +
           (suffix ? '<span class="log-suffix">' + escapeHtml(suffix) + "</span>" : "") +
         "</span>" +

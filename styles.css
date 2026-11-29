@@ -811,11 +811,18 @@ input:focus, textarea:focus, select:focus {
 
 .log-name,
 .log-suffix,
+.log-time,
 .log-line .dur {
   font-size: 13px;
   font-weight: 400;
   line-height: 1.15;
   color: var(--ink);
+}
+
+.log-time {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .log-name {
