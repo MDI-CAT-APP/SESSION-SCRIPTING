@@ -1217,6 +1217,17 @@ body[data-view="live"] .live-footer { display: block; }
   width: 100%;
 }
 
+.choice.layout-other #layoutOtherWrap {
+  margin: 8px 0 0 30px;
+}
+
+.choice.layout-other #layoutOtherText {
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  margin: 0;
+}
+
 .close-block { margin-bottom: 12px; }
 
 .close-readout {
