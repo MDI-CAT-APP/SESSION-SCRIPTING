@@ -36,7 +36,7 @@ A slider runs from 0 to 100 in steps of 10, starting at 50. The thumb is the sha
 
 **Save** stores the slider, the comment, and the participant count, then ends the session. **Skip** ends the session and stores none of that. **Cancel** leaves the session running.
 
-When you confirm, the running activity ends and the session is archived on the phone. Ending does not download the files. **Email to Maarten** and **Share** create them:
+When you confirm, the running activity ends and the session is archived on the phone. Ending also saves the two files. On a computer or Android phone the text report downloads first, and the spreadsheet about one second later. On an iPhone the share sheet opens with both files. Ending does not show a saved-files message. **Email to Maarten** and **Share** are unchanged:
 
 `YYMMDD_Session-Title_Firstname.txt`
 `YYMMDD_Session-Title_Firstname.csv`
@@ -61,7 +61,7 @@ It also includes the average group size (only activities that have one) and what
 
 If the phone cannot share files, Mail opens with the text report in the body. Attach the CSV yourself. The app names the file to attach.
 
-Share and New session sit on the same card as Email to Maarten. Ending a session keeps it on the phone and shows those buttons. The files are created when you email or share.
+Share and New session sit on the same card as Email to Maarten. Ending a session keeps it on the phone and shows those buttons. Email and Share send the same files again.
 
 ## Past sessions
 
