@@ -55,6 +55,7 @@ COLUMNS = [
     "planned_start",
     "participants_end",
     "session_format",
+    "conference_name",
 ]
 
 REQUIRED = {
@@ -308,7 +309,7 @@ def _rows_from_reader(reader: csv.DictReader) -> list[dict[str, str]]:
         raise ValueError("missing header")
     headers = {norm_header(name) for name in reader.fieldnames}
     # Older exports may include closing_mixed and a per-activity end column.
-    # conversation_topic_task, room_layout, planned_length_min, session_end, engagement, planned_start, participants_end, and session_format may be present or absent. None of these is required.
+    # conversation_topic_task, room_layout, planned_length_min, session_end, engagement, planned_start, participants_end, session_format, and conference_name may be present or absent. None of these is required.
     if not REQUIRED.issubset(headers) or not ({"group_size", "group_size_avg"} & headers):
         raise ValueError("not a Session Script export")
     rows: list[dict[str, str]] = []
@@ -385,6 +386,15 @@ def planned_length_from_rows(rows: list[dict[str, str]]) -> str:
             continue
         if minutes > 0:
             return str(minutes)
+    return ""
+
+
+def conference_name_from_rows(rows: list[dict[str, str]]) -> str:
+    """Conference name. Missing on older CSVs."""
+    for row in rows:
+        text = (row.get("conference_name") or "").strip()
+        if text:
+            return text
     return ""
 
 
@@ -523,6 +533,7 @@ def main(argv: list[str] | None = None) -> int:
                     "session_end": session_end_from_rows(group_rows),
                     "planned_start": planned_start_from_rows(group_rows),
                     "session_format": session_format_from_rows(group_rows),
+                    "conference_name": conference_name_from_rows(group_rows),
                     "source": path.name,
                     "rows": group_rows,
                 }
@@ -590,6 +601,7 @@ def main(argv: list[str] | None = None) -> int:
                 "session_end": session.get("session_end", ""),
                 "planned_start": session.get("planned_start", ""),
                 "session_format": session.get("session_format", ""),
+                "conference_name": session.get("conference_name", ""),
                 "source": session["source"],
                 "total": total,
                 "groups": groups,
@@ -666,6 +678,7 @@ def main(argv: list[str] | None = None) -> int:
             session_end=session.get("session_end", ""),
             planned_start=session.get("planned_start", ""),
             session_format=session.get("session_format", ""),
+            conference_name=session.get("conference_name", ""),
             source_file=session["source"],
             count=session["count"],
             total_duration_seconds=session["total"],

@@ -57,7 +57,8 @@
     "engagement",
     "planned_start",
     "participants_end",
-    "session_format"
+    "session_format",
+    "conference_name"
   ];
 
   var LENGTH_PRESETS = ["90", "60", "45", "30"];
@@ -315,6 +316,7 @@
       createdAt: now.toISOString(),
       updatedAt: now.toISOString(),
       title: "",
+      conferenceName: "",
       speakers: "",
       sessionFormat: "",
       plannedStart: toDatetimeLocal(now),
@@ -401,6 +403,14 @@
     if (session.status === "ended") return true;
     if (session.segments.length) return true;
     return !!(session.title || "").trim();
+  }
+
+  function lastConference() {
+    for (var i = state.sessions.length - 1; i >= 0; i--) {
+      var name = (state.sessions[i].conferenceName || "").trim();
+      if (name) return name;
+    }
+    return "";
   }
 
   function lastObserver() {
@@ -924,7 +934,8 @@
         csvCell(engagementOf(seg)),
         csvCell(planned ? formatPlannedStart(planned) : ""),
         session.participantsEnd == null ? "" : String(session.participantsEnd),
-        csvCell(sessionFormatValue(session.speakers, session.sessionFormat))
+        csvCell(sessionFormatValue(session.speakers, session.sessionFormat)),
+        csvCell((session.conferenceName || "").trim())
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -979,12 +990,15 @@
     var lines = [
       "SESSION SCRIPT",
       "Meeting Design Institute",
-      "",
+      ""
+    ];
+    if ((session.conferenceName || "").trim()) lines.push("Conference: " + session.conferenceName.trim());
+    lines.push(
       "Session: " + (session.title || "—"),
       "Room: " + ((session.roomName || "").trim() || "—"),
       "Room layout: " + (layoutSummary(session) || "—"),
       "Speakers: " + (speakersList(session).join(", ") || "—")
-    ];
+    );
     if (speakersList(session).length >= 2) {
       lines.push("Multi speaker format: " + (sessionFormatValue(session.speakers, session.sessionFormat) || "—"));
     }
@@ -1117,6 +1131,7 @@
     session.createdAt = raw.createdAt || session.createdAt;
     session.updatedAt = raw.updatedAt || session.updatedAt;
     session.title = raw.title || "";
+    session.conferenceName = String(raw.conferenceName || "");
     session.speakers = raw.speakers || "";
     session.sessionFormat = sessionFormatValue(session.speakers, raw.sessionFormat);
     session.plannedStart = raw.plannedStart || session.plannedStart;
@@ -1341,6 +1356,7 @@
     var current = currentSession();
     if (current && current.status === "setup") return current;
     var fresh = blankSession(lastObserver());
+    fresh.conferenceName = lastConference();
     state.sessions.push(fresh);
     state.currentId = fresh.id;
     return fresh;
@@ -1349,6 +1365,7 @@
   function persistSetupFromForm() {
     var session = draftSession();
     session.title = $("sessionTitle").value;
+    session.conferenceName = $("conferenceName").value;
     session.speakers = $("speakers").value;
     session.sessionFormat = readSessionFormat("sessionFormat", session.speakers);
     session.plannedStart = $("plannedStart").value;
@@ -1886,6 +1903,7 @@
   function createNewSession() {
     var current = currentSession();
     if (isBlank(current)) {
+      current.conferenceName = lastConference();
       current.observer = lastObserver() === current.observer ? current.observer : (lastObserver() || current.observer);
       current.plannedStart = toDatetimeLocal(new Date());
       current.plannedStartEdited = false;
@@ -1907,6 +1925,7 @@
       return;
     }
     var fresh = blankSession(lastObserver());
+    fresh.conferenceName = lastConference();
     state.sessions.push(fresh);
     state.currentId = fresh.id;
     state.screen = null;
@@ -1936,6 +1955,7 @@
   function openSessionSetup() {
     var session = currentSession();
     if (!session || session.status !== "ended") return;
+    $("setupEditConference").value = session.conferenceName || "";
     $("setupEditTitle").value = session.title || "";
     $("setupEditSpeakers").value = session.speakers || "";
     syncFormatUI("setupEditFormatWrap", "setupEditFormat", session.speakers, session.sessionFormat);
@@ -1979,6 +1999,7 @@
       $("setupEditPlanned").focus();
       return;
     }
+    session.conferenceName = $("setupEditConference").value.trim();
     session.title = title;
     session.speakers = $("setupEditSpeakers").value;
     session.sessionFormat = readSessionFormat("setupEditFormat", session.speakers);
@@ -2035,7 +2056,7 @@
   }
 
   function showPast() {
-    if (document.body.dataset.view === "setup" && ($("sessionTitle").value || $("observer").value || $("speakers").value || $("participants").value || $("roomName").value)) {
+    if (document.body.dataset.view === "setup" && ($("conferenceName").value || $("sessionTitle").value || $("observer").value || $("speakers").value || $("participants").value || $("roomName").value)) {
       persistSetupFromForm();
     }
     if (document.body.dataset.view === "live") {
@@ -2288,10 +2309,13 @@
     }).join("");
     var avg = formatAvg(totals.averageGroup);
     var comment = session.closing && session.closing.comment ? "<br>" + escapeHtml(session.closing.comment) : "";
+    var conferenceLine = (session.conferenceName || "").trim()
+      ? '<p class="avg-line">Conference: ' + escapeHtml(session.conferenceName.trim()) + "</p>"
+      : "";
     var formatLine = speakersList(session).length >= 2
       ? '<p class="avg-line">Multi speaker format: ' + escapeHtml(sessionFormatValue(session.speakers, session.sessionFormat) || "—") + "</p>"
       : "";
-    return formatLine +
+    return conferenceLine + formatLine +
       '<p class="avg-line">Estimated participants (at start): ' + escapeHtml(session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)) + "</p>" +
       '<p class="avg-line">Participants at end of session: ' + escapeHtml(session.participantsEnd == null ? "—" : String(session.participantsEnd)) + "</p>" +
       '<div class="total-head"><h2>Totals</h2><div class="session-len" data-total-seconds="' + totals.totalSeconds + '">' +
@@ -2354,12 +2378,14 @@
   function renderSetup(session) {
     var model = session || {
       title: "",
+      conferenceName: lastConference(),
       speakers: "",
       plannedStart: pendingSetupStart || toDatetimeLocal(new Date()),
       observer: lastObserver(),
       estimatedParticipants: null,
       roomName: ""
     };
+    setIdle("conferenceName", model.conferenceName || "");
     setIdle("sessionTitle", model.title);
     setIdle("speakers", model.speakers);
     syncFormatUI("formatWrap", "sessionFormat", model.speakers, model.sessionFormat);
@@ -2646,6 +2672,7 @@
   function startTiming(ev) {
     ev.preventDefault();
     var session = draftSession();
+    session.conferenceName = $("conferenceName").value.trim();
     session.title = $("sessionTitle").value.trim();
     session.speakers = $("speakers").value;
     session.sessionFormat = readSessionFormat("sessionFormat", session.speakers);
@@ -2685,7 +2712,7 @@
 
   function bind() {
     $("setupForm").addEventListener("submit", startTiming);
-    ["sessionTitle", "speakers", "roomName", "plannedStart", "observer", "participants"].forEach(function (id) {
+    ["conferenceName", "sessionTitle", "speakers", "roomName", "plannedStart", "observer", "participants"].forEach(function (id) {
       $(id).addEventListener("input", function () {
         if (id === "plannedStart") markPlannedStartEdited();
         $("setupError").textContent = "";
