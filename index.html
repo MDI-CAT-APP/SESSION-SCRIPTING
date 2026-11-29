@@ -504,10 +504,17 @@
         <label class="choice layout-option"><input type="checkbox" value="theatre"> <span><span class="layout-name">Theatre</span><span class="layout-info">Rows of chairs</span></span></label>
         <label class="choice layout-option"><input type="checkbox" value="classroom"> <span><span class="layout-name">Classroom</span><span class="layout-info">e.g. 2 chairs behind a rectangular table</span></span></label>
         <label class="choice layout-option"><input type="checkbox" value="dinner"> <span><span class="layout-name">Dinner tables</span><span class="layout-info">Large round tables</span></span></label>
-        <label class="choice layout-option"><input type="checkbox" value="small"> <span><span class="layout-name">Small tables</span></span></label>
-        <label class="choice layout-option"><input type="checkbox" value="standing-tables"> <span><span class="layout-name">Standing tables</span></span></label>
-        <label class="choice layout-option"><input type="checkbox" value="standing"> <span><span class="layout-name">Standing</span><span class="layout-info">No furniture</span></span></label>
-        <label class="choice layout-option"><input type="checkbox" value="other"> <span><span class="layout-name">Other</span></span></label>
+        <div class="choice layout-option layout-other">
+          <label class="layout-other-main">
+            <input type="checkbox" value="other">
+            <span class="layout-name">Other</span>
+          </label>
+          <div class="chip-row layout-chips" id="layoutChips">
+            <button type="button" class="chip" data-layout-chip="small">Small tables</button>
+            <button type="button" class="chip" data-layout-chip="standing-tables">Standing tables</button>
+            <button type="button" class="chip" data-layout-chip="standing">Standing participants</button>
+          </div>
+        </div>
       </div>
       <div class="field hidden" id="layoutOtherWrap">
         <label for="layoutOtherText">Describe the layout</label>

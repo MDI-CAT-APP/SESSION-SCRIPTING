@@ -68,7 +68,7 @@
     { id: "dinner", label: "Dinner tables" },
     { id: "small", label: "Small tables" },
     { id: "standing-tables", label: "Standing tables" },
-    { id: "standing", label: "Standing" },
+    { id: "standing", label: "Standing participants" },
     { id: "other", label: "Other" }
   ];
 
@@ -632,7 +632,9 @@
       if (list.indexOf(item.id) === -1) return;
       if (item.id === "other") {
         var extra = String(otherText || "").trim();
-        parts.push(extra ? "Other (" + extra + ")" : "Other");
+        var chipOn = list.indexOf("small") !== -1 || list.indexOf("standing-tables") !== -1 || list.indexOf("standing") !== -1;
+        if (extra) parts.push("Other (" + extra + ")");
+        else if (!chipOn) parts.push("Other");
       } else {
         parts.push(item.label);
       }
@@ -653,13 +655,42 @@
     el.classList.toggle("is-empty", !text);
   }
 
-  function syncLayoutInfo() {
-    var otherOn = false;
-    var boxes = document.querySelectorAll("#layoutChoices input[type=checkbox]");
-    for (var i = 0; i < boxes.length; i++) {
-      if (boxes[i].value === "other" && boxes[i].checked) otherOn = true;
+  function layoutOtherBox() {
+    return document.querySelector('#layoutChoices input[value="other"]');
+  }
+
+  function setLayoutChips(ids) {
+    var selected = {};
+    (ids || []).forEach(function (id) { selected[id] = true; });
+    var chips = document.querySelectorAll("#layoutChips [data-layout-chip]");
+    for (var i = 0; i < chips.length; i++) {
+      if (selected[chips[i].getAttribute("data-layout-chip")]) chips[i].setAttribute("aria-pressed", "true");
+      else chips[i].removeAttribute("aria-pressed");
     }
-    $("layoutOtherWrap").classList.toggle("hidden", !otherOn);
+  }
+
+  function syncLayoutInfo() {
+    var otherBox = layoutOtherBox();
+    $("layoutOtherWrap").classList.toggle("hidden", !(otherBox && otherBox.checked));
+  }
+
+  function onLayoutChoiceChange(ev) {
+    var box = ev.target;
+    if (box && box.value === "other" && !box.checked) setLayoutChips([]);
+    syncLayoutInfo();
+  }
+
+  function onLayoutChipClick(ev) {
+    var chip = ev.target.closest("[data-layout-chip]");
+    if (!chip || !$("layoutChips").contains(chip)) return;
+    if (chip.getAttribute("aria-pressed") === "true") {
+      chip.removeAttribute("aria-pressed");
+    } else {
+      chip.setAttribute("aria-pressed", "true");
+      var otherBox = layoutOtherBox();
+      if (otherBox) otherBox.checked = true;
+    }
+    syncLayoutInfo();
   }
 
   function fillLayoutSheet(ids, otherText) {
@@ -667,6 +698,7 @@
     (ids || []).forEach(function (id) { selected[id] = true; });
     var boxes = document.querySelectorAll("#layoutChoices input[type=checkbox]");
     for (var i = 0; i < boxes.length; i++) boxes[i].checked = !!selected[boxes[i].value];
+    setLayoutChips(ids);
     $("layoutOtherText").value = otherText || "";
     syncLayoutInfo();
   }
@@ -675,6 +707,10 @@
     var ids = [];
     var boxes = document.querySelectorAll("#layoutChoices input[type=checkbox]");
     for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) ids.push(boxes[i].value);
+    var chips = document.querySelectorAll("#layoutChips [data-layout-chip]");
+    for (var j = 0; j < chips.length; j++) {
+      if (chips[j].getAttribute("aria-pressed") === "true") ids.push(chips[j].getAttribute("data-layout-chip"));
+    }
     return { ids: ids, other: $("layoutOtherText").value };
   }
 
@@ -2585,7 +2621,8 @@
     });
     $("roomLayoutBtn").addEventListener("click", function () { openLayoutSheet("setup"); });
     $("setupEditLayoutBtn").addEventListener("click", function () { openLayoutSheet("edit"); });
-    $("layoutChoices").addEventListener("change", syncLayoutInfo);
+    $("layoutChoices").addEventListener("change", onLayoutChoiceChange);
+    $("layoutChips").addEventListener("click", onLayoutChipClick);
     $("layoutDone").addEventListener("click", applyLayoutSheet);
     $("layoutModal").addEventListener("click", function (ev) {
       if (ev.target === $("layoutModal")) closeModal("layoutModal");
