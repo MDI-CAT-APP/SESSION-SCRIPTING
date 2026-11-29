@@ -58,6 +58,7 @@ COLUMNS = [
     "conference_name",
     "predefined_format",
     "location",
+    "loud_music",
 ]
 
 REQUIRED = {
@@ -128,7 +129,7 @@ _INTERACTIVE_NAMES = {
     "conversations (cat)",
     "conversations about the topic (cat)",
 }
-_ACTIVE_HEADS = {"drawing", "game", "physical activity", "voting", "vote", "survey", "other: drawing", "typing text on device", "writing", "reading"}
+_ACTIVE_HEADS = {"drawing", "game", "physical activity", "voting", "vote", "survey", "other: drawing", "typing text on device", "writing", "reading", "dancing"}
 _PASSIVE_HEADS = {"watching a video", "watch video", "panel discussion / panel debate", "panel", "eating", "drinking"}
 
 
@@ -314,7 +315,7 @@ def _rows_from_reader(reader: csv.DictReader) -> list[dict[str, str]]:
         raise ValueError("missing header")
     headers = {norm_header(name) for name in reader.fieldnames}
     # Older exports may include closing_mixed and a per-activity end column.
-    # conversation_topic_task, room_layout, planned_length_min, session_end, engagement, planned_start, participants_end, session_format, conference_name, predefined_format, and location may be present or absent. None of these is required.
+    # conversation_topic_task, room_layout, planned_length_min, session_end, engagement, planned_start, participants_end, session_format, conference_name, predefined_format, location, and loud_music may be present or absent. None of these is required.
     if not REQUIRED.issubset(headers) or not ({"group_size", "group_size_avg"} & headers):
         raise ValueError("not a Session Script export")
     rows: list[dict[str, str]] = []
@@ -401,6 +402,23 @@ def predefined_format_from_rows(rows: list[dict[str, str]]) -> str:
         if text:
             return text
     return ""
+
+
+def loud_music_marked(row: dict[str, str]) -> bool:
+    """True when this activity row was ticked Loud music. Missing on older CSVs."""
+    return (row.get("loud_music") or "").strip().lower() in {"yes", "y", "true", "1", "loud music"}
+
+
+def loud_music_count(rows: list[dict[str, str]], segment_type: str | None = None) -> str:
+    """How many activity rows were marked loud. Blank when none. Older files count as none."""
+    count = 0
+    for row in rows:
+        if not loud_music_marked(row):
+            continue
+        if segment_type is not None and canonical_segment_type(row) != segment_type:
+            continue
+        count += 1
+    return str(count) if count else ""
 
 
 def location_from_rows(rows: list[dict[str, str]]) -> str:
@@ -585,6 +603,7 @@ def main(argv: list[str] | None = None) -> int:
                     "conference_name": conference_name_from_rows(group_rows),
                     "predefined_format": predefined_format_from_rows(group_rows),
                     "location": location_from_rows(group_rows),
+                    "loud_music": loud_music_count(group_rows),
                     "source": path.name,
                     "rows": group_rows,
                 }
@@ -655,6 +674,8 @@ def main(argv: list[str] | None = None) -> int:
                 "conference_name": session.get("conference_name", ""),
                 "predefined_format": session.get("predefined_format", ""),
                 "location": session.get("location", ""),
+                "loud_music": session.get("loud_music", ""),
+                "rows": session["rows"],
                 "source": session["source"],
                 "total": total,
                 "groups": groups,
@@ -734,6 +755,7 @@ def main(argv: list[str] | None = None) -> int:
             conference_name=session.get("conference_name", ""),
             predefined_format=session.get("predefined_format", ""),
             location=session.get("location", ""),
+            loud_music=session.get("loud_music", ""),
             source_file=session["source"],
             count=session["count"],
             total_duration_seconds=session["total"],
@@ -765,6 +787,7 @@ def main(argv: list[str] | None = None) -> int:
                 average_group_size=average_group(bucket.groups),
                 plenary_count=bucket.plenary,
                 session_total_seconds=session["total"],
+                loud_music=loud_music_count(session["rows"], name),
             )
 
     overall_left = (sum(left_pcts) / len(left_pcts)) if left_pcts else None

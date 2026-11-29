@@ -60,7 +60,8 @@
     "session_format",
     "conference_name",
     "predefined_format",
-    "location"
+    "location",
+    "loud_music"
   ];
 
   var LENGTH_PRESETS = ["90", "60", "45", "30"];
@@ -113,6 +114,7 @@
   var lastFocused = null;
   var lastTap = { type: "", at: 0 };
   var pendingOtherAt = null;
+  var otherLoudDismissed = false;
   var noteSegmentId = null;
   var editingId = null;
   var setupEditCloseTouched = false;
@@ -642,8 +644,13 @@
     return OTHER_LABELS[raw.toLowerCase()] || raw;
   }
 
+  function isDrinkingLabel(text) {
+    return canonicalOtherLabel(text) === "Drinking";
+  }
+
   function segmentLabel(seg) {
     var label = canonicalOtherLabel(seg && seg.otherLabel);
+    if (seg && seg.loudMusic && isDrinkingLabel(label)) label += " (loud music)";
     if (seg && seg.type === "Other activity" && label) return "Other activity: " + label;
     return activityLabel(seg && seg.type);
   }
@@ -665,7 +672,7 @@
     if (type === "Survey") return "Active";
     if (type === "Other activity" || type === "Drawing") {
       if (otherHeadIs(seg, ["watching a video", "watch video", "panel discussion / panel debate", "panel", "eating", "drinking"])) return "Passive";
-      if (otherHeadIs(seg, ["drawing", "game", "physical activity", "voting", "vote", "typing text on device", "writing", "reading"])) return "Active";
+      if (otherHeadIs(seg, ["drawing", "game", "physical activity", "voting", "vote", "typing text on device", "writing", "reading", "dancing"])) return "Active";
       return "Unclassified";
     }
     return "Unclassified";
@@ -1028,7 +1035,8 @@
         csvCell(sessionFormatValue(session.speakers, session.sessionFormat)),
         csvCell((session.conferenceName || "").trim()),
         csvCell((session.predefinedFormat || "").trim()),
-        csvCell(knownLocation(session.location))
+        csvCell(knownLocation(session.location)),
+        csvCell(seg.loudMusic && isDrinkingLabel(seg.otherLabel) ? "yes" : "")
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -1173,6 +1181,7 @@
       start: raw.start,
       end: raw.end || null,
       note: raw.note || "",
+      loudMusic: isDrinkingLabel(otherLabel) && !!raw.loudMusic,
       conversationTopic: "",
       groupSize: null,
       groupSizeAvg: ""
@@ -1502,6 +1511,7 @@
       id: uid(),
       type: type,
       otherLabel: extra.otherLabel || "",
+      loudMusic: !!extra.loudMusic && isDrinkingLabel(extra.otherLabel),
       start: iso,
       end: null,
       note: extra.note || "",
@@ -1560,7 +1570,23 @@
         markOtherQuick(containerId, label);
       }
       if (saveId && $(saveId)) $(saveId).disabled = !field.value.trim();
+      if (fieldId === "otherText" || fieldId === "editOther") syncDrinkingLoud(fieldId === "otherText" ? "other" : "edit");
     });
+  }
+
+  function syncDrinkingLoud(which) {
+    if (which === "other") {
+      var drinking = isDrinkingLabel($("otherText").value);
+      if (!drinking) {
+        $("otherLoudMusic").checked = false;
+        otherLoudDismissed = false;
+      }
+      $("otherLoud").classList.toggle("hidden", !drinking || otherLoudDismissed);
+      return;
+    }
+    var editDrinking = $("editType").value === "Other activity" && isDrinkingLabel($("editOther").value);
+    if (!editDrinking) $("editLoudMusic").checked = false;
+    $("editLoud").classList.toggle("hidden", !editDrinking);
   }
 
   function openOther(when) {
@@ -1568,6 +1594,9 @@
     $("otherText").value = "";
     setChips("otherGroupChips", "");
     $("otherSave").disabled = true;
+    $("otherLoudMusic").checked = false;
+    otherLoudDismissed = false;
+    syncDrinkingLoud("other");
     markOtherQuick("otherQuick", "");
     openModal("otherModal");
     buzz();
@@ -1587,8 +1616,10 @@
     pendingOtherAt = null;
     closeModal("otherModal");
     var size = parseGroupSize(readGroupAvg("otherGroupChips"));
+    var drinking = isDrinkingLabel(label);
     startSegment(session, "Other activity", when, {
       otherLabel: canonicalOtherLabel(label),
+      loudMusic: drinking && $("otherLoudMusic").checked,
       groupSize: size,
       groupSizeAvg: size != null ? String(size) : "",
       note: ""
@@ -2678,6 +2709,7 @@
     if ($("editTopic")) $("editTopic").value = seg.type === "Conversation" ? (seg.conversationTopic || "") : "";
     showGroupAvg("editChips", seg.type === "Conversation" ? (seg.groupSizeAvg || "") : "");
     $("editNote").value = seg.note || "";
+    $("editLoudMusic").checked = !!seg.loudMusic && isDrinkingLabel(seg.otherLabel);
     $("editStart").textContent = formatHMS(new Date(seg.start));
     $("editDuration").textContent = seg.end ? formatSeconds(segmentSeconds(seg)) : "Still running";
     toggleEditFields();
@@ -2690,6 +2722,7 @@
     $("editGroupWrap").classList.toggle("hidden", type !== "Other activity" && type !== "Conversation");
     $("editAvgWrap").classList.add("hidden");
     if ($("editTopicWrap")) $("editTopicWrap").classList.toggle("hidden", type !== "Conversation");
+    syncDrinkingLoud("edit");
   }
 
   function saveEdit() {
@@ -2709,6 +2742,7 @@
     }
     seg.type = type;
     seg.otherLabel = canonicalOtherLabel(otherLabel);
+    seg.loudMusic = seg.otherLabel === "Drinking" && $("editLoudMusic").checked;
     if (type === "Conversation" || type === "Other activity") applyGroupAvg(seg, readGroupAvg("editGroupChips") || editOtherGroupKept || "");
     else applyGroupAvg(seg, "");
     seg.conversationTopic = type === "Conversation" && $("editTopic") ? $("editTopic").value.trim() : "";
@@ -2938,10 +2972,16 @@
       var text = $("otherText").value.trim();
       $("otherSave").disabled = !text;
       markOtherQuick("otherQuick", text);
+      syncDrinkingLoud("other");
+    });
+    $("otherLoudDismiss").addEventListener("click", function () {
+      otherLoudDismissed = true;
+      $("otherLoud").classList.add("hidden");
     });
     bindOtherQuick("otherQuick", "otherText", "otherSave");
     $("editOther").addEventListener("input", function () {
       markOtherQuick("editQuick", $("editOther").value.trim());
+      syncDrinkingLoud("edit");
     });
     bindOtherQuick("editQuick", "editOther");
     $("otherSave").addEventListener("click", confirmOther);
