@@ -1,5 +1,5 @@
 /* Session Script service worker — offline cache for the static app. */
-const CACHE = "session-script-v74";
+const CACHE = "session-script-v75";
 const ASSETS = [
   "./",
   "./index.html",

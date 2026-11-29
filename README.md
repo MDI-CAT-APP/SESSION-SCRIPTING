@@ -8,7 +8,7 @@ Up to four observers can each keep their own log. Nothing is uploaded by itself.
 
 Open `index.html` on the phone, or run the optional server below and open that address.
 
-1. Enter the **session title**, **speaker name(s)** (one name per line, or separated by a comma, semicolon, or “and”), the **room name**, the **planned session start** (date and time), the **room layout**, and, if you know it, the **estimated nr of participants** and the **planned length in minutes** (90, 60, 45, 30, or another number). With two or more speakers, choose a **session format**: Panel, Serial presentations, or Presentations plus end panel. **Your name** is the last field.
+1. Enter the **session title**, **speaker name(s)** (one name per line, or separated by a comma, semicolon, or “and”), the **room name**, the **planned session start** (date and time), the **room layout**, and, if you know it, the **estimated nr of participants** and the **planned length in minutes** (90, 60, 45, 30, or another number). With two or more speakers, choose a **multi speaker format**: Panel, Serial presentations, or Presentations plus end panel. **Your name** is the last field.
 2. Tap **Next**. That opens the activity screen and does not start the clock.
 3. Tap an activity to start timing. That first tap is the actual start, and the first activity begins then. Each later tap ends the activity that was running and starts the next one.
 
@@ -85,7 +85,7 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | room_name | Room name from setup. Repeated on every row of that session |
 | room_speakers | Speaker names, separated by `; ` |
 | segment_type | Introduction, Presentation, Conversations (CAT), Participant question, Q&A, Participants feedback, Survey, Closing remarks, or Other activity. Older files may say Conversation for CAT and Feedback for Participants feedback. A former Drawing line is Other activity, with Drawing in the note |
-| start | Local start, `YYYY-MM-DD HH:MM:SS` |
+| start | Local activity start, `YYYY-MM-DD HH:MM` |
 | duration_seconds | Whole seconds |
 | group_size | Empty, or a whole number. Empty when the group size avg is plenary |
 | group_size_avg | Empty, a whole number, or `plenary` (the whole room) |

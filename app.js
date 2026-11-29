@@ -144,6 +144,21 @@
       " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
   }
 
+  function formatStampHM(d) {
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+      " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function formatClock(total) {
+    total = Math.round(Number(total) || 0);
+    if (total < 0) total = 0;
+    var h = Math.floor(total / 3600);
+    var m = Math.floor((total % 3600) / 60);
+    var s = total % 60;
+    if (h > 0) return h + ":" + pad(m) + ":" + pad(s);
+    return pad(m) + ":" + pad(s);
+  }
+
   function formatDateLong(d) {
     try {
       return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -893,7 +908,7 @@
         csvCell(session.roomName || ""),
         csvCell(room),
         csvCell(activityLabel(seg.type)),
-        csvCell(seg.start ? formatStamp(new Date(seg.start)) : ""),
+        csvCell(seg.start ? formatStampHM(new Date(seg.start)) : ""),
         secs == null ? "" : String(secs),
         seg.groupSize == null ? "" : String(seg.groupSize),
         csvCell(csvGroupAvg(seg)),
@@ -912,11 +927,11 @@
   }
 
   function segmentScriptLine(seg) {
-    var start = formatHMS(new Date(seg.start));
+    var start = formatHM(new Date(seg.start));
     var extra = groupPhrase(seg);
     var label = segmentLabel(seg) + " [" + engagementOf(seg) + "]";
     if (!seg.end) return start + " (running) " + label + extra;
-    return start + " (" + formatSeconds(segmentSeconds(seg)) + ") " + label + extra;
+    return start + " (" + formatClock(segmentSeconds(seg)) + ") " + label + extra;
   }
 
   function topicLine(seg) {
@@ -964,8 +979,12 @@
       "Session: " + (session.title || "—"),
       "Room: " + ((session.roomName || "").trim() || "—"),
       "Room layout: " + (layoutSummary(session) || "—"),
-      "Speakers: " + (speakersList(session).join(", ") || "—"),
-      "Session format: " + (sessionFormatValue(session.speakers, session.sessionFormat) || "—"),
+      "Speakers: " + (speakersList(session).join(", ") || "—")
+    ];
+    if (speakersList(session).length >= 2) {
+      lines.push("Multi speaker format: " + (sessionFormatValue(session.speakers, session.sessionFormat) || "—"));
+    }
+    lines.push(
       "Observer: " + (session.observer || "—"),
       "Estimated participants (at start): " + (session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)),
       "Participants at end of session: " + (session.participantsEnd == null ? "—" : String(session.participantsEnd)),
@@ -977,7 +996,7 @@
       "Duration: " + (totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "—"),
       "",
       "After the session closed: " + closingAnswerText(session)
-    ];
+    );
     if (session.closing && session.closing.comment) lines.push("Comment: " + session.closing.comment);
     lines.push("", "TOTALS");
     shownBuckets(totals).forEach(function (bucket) {
@@ -2049,16 +2068,16 @@
   function liveLength(startIso) {
     var ms = Date.now() - new Date(startIso).getTime();
     var total = !isFinite(ms) || ms < 0 ? 0 : Math.floor(ms / 1000);
-    return formatSeconds(total);
+    return formatClock(total);
   }
 
   function segmentItemHtml(seg) {
     var ended = !!seg.end;
     var badge = ended
-      ? '<span class="dur">' + escapeHtml(formatSeconds(segmentSeconds(seg))) + "</span>"
+      ? '<span class="dur">' + escapeHtml(formatClock(segmentSeconds(seg))) + "</span>"
       : '<span class="dur" data-live-start="' + escapeHtml(seg.start) + '">' + escapeHtml(liveLength(seg.start)) + "</span>";
     var suffix = logSuffix(seg);
-    var started = seg.start ? formatHMS(new Date(seg.start)) : "";
+    var started = seg.start ? formatHM(new Date(seg.start)) : "";
     return '<li class="log-item" data-id="' + escapeHtml(seg.id) + '" data-type="' + escapeHtml(seg.type) + '" data-running="' + (ended ? "false" : "true") + '" data-seconds="' + (ended ? String(segmentSeconds(seg)) : "") + '">' +
       '<button type="button" class="log-line" data-edit="' + escapeHtml(seg.id) + '">' +
         (started ? '<span class="log-time">' + escapeHtml(started) + "</span>" : "") +
@@ -2265,7 +2284,10 @@
     }).join("");
     var avg = formatAvg(totals.averageGroup);
     var comment = session.closing && session.closing.comment ? "<br>" + escapeHtml(session.closing.comment) : "";
-    return '<p class="avg-line">Session format: ' + escapeHtml(sessionFormatValue(session.speakers, session.sessionFormat) || "—") + "</p>" +
+    var formatLine = speakersList(session).length >= 2
+      ? '<p class="avg-line">Multi speaker format: ' + escapeHtml(sessionFormatValue(session.speakers, session.sessionFormat) || "—") + "</p>"
+      : "";
+    return formatLine +
       '<p class="avg-line">Estimated participants (at start): ' + escapeHtml(session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)) + "</p>" +
       '<p class="avg-line">Participants at end of session: ' + escapeHtml(session.participantsEnd == null ? "—" : String(session.participantsEnd)) + "</p>" +
       '<div class="total-head"><h2>Totals</h2><div class="session-len" data-total-seconds="' + totals.totalSeconds + '">' +
