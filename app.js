@@ -699,7 +699,7 @@
     var el = $(buttonId);
     if (!el) return;
     var text = layoutSummaryFrom(ids || [], otherText || "");
-    el.textContent = text || "Select room layout";
+    el.textContent = text || "Describe furniture setup";
     el.classList.toggle("is-empty", !text);
   }
 
