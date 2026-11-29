@@ -634,8 +634,11 @@
     "writing": "Writing",
     "watching a video": "Watch video",
     "watch video": "Watch video",
-    "panel discussion / panel debate": "Panel",
-    "panel": "Panel"
+    "panel discussion / panel debate": "Panel discussion",
+    "panel": "Panel discussion",
+    "panel discussion": "Panel discussion",
+    "panel interview": "Panel interview",
+    "panel debate": "Panel debate"
   };
 
   function canonicalOtherLabel(text) {
@@ -671,7 +674,7 @@
     if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks" || type === "Feedback") return "Passive";
     if (type === "Survey") return "Active";
     if (type === "Other activity" || type === "Drawing") {
-      if (otherHeadIs(seg, ["watching a video", "watch video", "panel discussion / panel debate", "panel", "eating", "drinking"])) return "Passive";
+      if (otherHeadIs(seg, ["watching a video", "watch video", "panel discussion / panel debate", "panel", "panel discussion", "panel interview", "panel debate", "eating", "drinking"])) return "Passive";
       if (otherHeadIs(seg, ["drawing", "game", "physical activity", "voting", "vote", "typing text on device", "writing", "reading", "dancing"])) return "Active";
       return "Unclassified";
     }
