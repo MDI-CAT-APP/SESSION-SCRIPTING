@@ -1,7 +1,7 @@
 {
   "name": "Session Activity Report",
   "short_name": "Activity Report",
-  "description": "Time each activity in a conference session or presentation. The resulting session script is saved on your device and can be shared.",
+  "description": "Time each activity in a conference session or presentation. The resulting session script is saved on your device and can be saved, copied, shared or e-mailed.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
