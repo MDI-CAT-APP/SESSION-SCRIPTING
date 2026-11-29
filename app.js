@@ -1041,11 +1041,11 @@
       "Estimated participants (at start): " + (session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)),
       "Participants at end of session: " + (session.participantsEnd == null ? "—" : String(session.participantsEnd)),
       "Date: " + formatDateLong(planned || first || new Date(session.createdAt || Date.now())),
-      "Planned start: " + (planned ? formatPlannedStart(planned) : "—"),
-      "Planned length: " + (plannedLengthText(session) || "—"),
-      "Actual start: " + (first ? formatHMS(first) : "—"),
+      "Planned start: " + (planned ? formatReportClock(planned) : "—"),
+      "Planned duration: " + (plannedLengthText(session) || "—"),
+      "Actual start: " + (first ? formatReportClock(first) : "—"),
       "Session end: " + (sessionEnd ? formatReportClock(sessionEnd) : "—"),
-      "Duration: " + (totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "—"),
+      "Actual duration: " + (totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "—"),
       "",
       "After the session closed: " + closingAnswerText(session)
     );
