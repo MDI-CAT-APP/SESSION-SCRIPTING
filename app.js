@@ -627,11 +627,25 @@
     return type || "";
   }
 
+  var OTHER_LABELS = {
+    "typing text on device": "Writing",
+    "writing": "Writing",
+    "watching a video": "Watch video",
+    "watch video": "Watch video",
+    "panel discussion / panel debate": "Panel",
+    "panel": "Panel"
+  };
+
+  function canonicalOtherLabel(text) {
+    var raw = String(text || "").trim();
+    if (!raw) return "";
+    return OTHER_LABELS[raw.toLowerCase()] || raw;
+  }
+
   function segmentLabel(seg) {
-    if (seg.type === "Other activity" && (seg.otherLabel || "").trim()) {
-      return "Other activity: " + seg.otherLabel.trim();
-    }
-    return activityLabel(seg.type);
+    var label = canonicalOtherLabel(seg && seg.otherLabel);
+    if (seg && seg.type === "Other activity" && label) return "Other activity: " + label;
+    return activityLabel(seg && seg.type);
   }
 
   function otherHead(text) {
@@ -650,8 +664,8 @@
     if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks" || type === "Feedback") return "Passive";
     if (type === "Survey") return "Active";
     if (type === "Other activity" || type === "Drawing") {
-      if (otherHeadIs(seg, ["watching a video", "panel discussion / panel debate"])) return "Passive";
-      if (otherHeadIs(seg, ["drawing", "game", "physical activity", "voting", "vote", "typing text on device", "reading"])) return "Active";
+      if (otherHeadIs(seg, ["watching a video", "watch video", "panel discussion / panel debate", "panel"])) return "Passive";
+      if (otherHeadIs(seg, ["drawing", "game", "physical activity", "voting", "vote", "typing text on device", "writing", "reading"])) return "Active";
       return "Unclassified";
     }
     return "Unclassified";
@@ -691,7 +705,7 @@
   }
 
   function exportNoteText(seg) {
-    var label = (seg.otherLabel || "").trim();
+    var label = canonicalOtherLabel(seg.otherLabel);
     var note = (seg.note || "").trim();
     if (seg.type === "Other activity" && label && note) return label + " - " + note;
     if (seg.type === "Other activity" && label) return label;
@@ -1130,7 +1144,7 @@
     var storedType = raw.type === "Conversations About the Topic (CAT)" || raw.type === "Conversations (CAT)" ? "Conversation" : raw.type === "Participant feedback" || raw.type === "Participants feedback" || raw.type === "Participants feedback plenary" ? "Feedback" : raw.type;
     var legacyDrawing = storedType === "Drawing";
     var type = legacyDrawing || ACTIVITY_TYPES.indexOf(storedType) === -1 ? "Other activity" : storedType;
-    var otherLabel = (raw.otherLabel || "").trim();
+    var otherLabel = canonicalOtherLabel(raw.otherLabel);
     if (legacyDrawing && !otherLabel) otherLabel = "Drawing";
     if (type === "Other activity" && storedType !== "Other activity" && !otherLabel) otherLabel = String(storedType || "");
     var storedSize = parseGroupSize(raw.groupSize);
@@ -1557,7 +1571,7 @@
     closeModal("otherModal");
     var size = parseGroupSize(readGroupAvg("otherGroupChips"));
     startSegment(session, "Other activity", when, {
-      otherLabel: label,
+      otherLabel: canonicalOtherLabel(label),
       groupSize: size,
       groupSizeAvg: size != null ? String(size) : "",
       note: ""
@@ -2677,7 +2691,7 @@
       return;
     }
     seg.type = type;
-    seg.otherLabel = otherLabel;
+    seg.otherLabel = canonicalOtherLabel(otherLabel);
     if (type === "Conversation" || type === "Other activity") applyGroupAvg(seg, readGroupAvg("editGroupChips") || editOtherGroupKept || "");
     else applyGroupAvg(seg, "");
     seg.conversationTopic = type === "Conversation" && $("editTopic") ? $("editTopic").value.trim() : "";
