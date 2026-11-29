@@ -52,7 +52,19 @@
     "group_size",
     "group_size_avg",
     "note",
-    "conversation_topic_task"
+    "conversation_topic_task",
+    "room_layout"
+  ];
+
+  var ROOM_LAYOUTS = [
+    { id: "auditorium", label: "Auditorium" },
+    { id: "theatre", label: "Theatre" },
+    { id: "classroom", label: "Classroom" },
+    { id: "dinner", label: "Dinner tables" },
+    { id: "small", label: "Small tables" },
+    { id: "standing-tables", label: "Standing tables" },
+    { id: "standing", label: "Standing" },
+    { id: "other", label: "Other" }
   ];
 
   var LEGACY_TYPES = {
@@ -81,6 +93,8 @@
   var noteSegmentId = null;
   var editingId = null;
   var setupEditCloseTouched = false;
+  var layoutTarget = "setup";
+  var layoutDraft = { ids: [], other: "" };
   var editOtherGroupKept = null;
   var deletingId = null;
 
@@ -277,6 +291,8 @@
       observer: observer || "",
       estimatedParticipants: null,
       roomName: "",
+      roomLayouts: [],
+      roomLayoutOther: "",
       status: "setup",
       segments: [],
       closing: null,
@@ -327,6 +343,7 @@
     if ((session.speakers || "").trim()) return false;
     if (session.estimatedParticipants != null) return false;
     if ((session.roomName || "").trim()) return false;
+    if (session.roomLayouts && session.roomLayouts.length) return false;
     if (session.closing) return false;
     return true;
   }
@@ -516,6 +533,108 @@
     return name;
   }
 
+  function knownLayout(id) {
+    for (var i = 0; i < ROOM_LAYOUTS.length; i++) {
+      if (ROOM_LAYOUTS[i].id === id) return ROOM_LAYOUTS[i];
+    }
+    return null;
+  }
+
+  function normalizeRoomLayouts(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    raw.forEach(function (id) {
+      if (knownLayout(id) && out.indexOf(id) === -1) out.push(id);
+    });
+    return out;
+  }
+
+  function layoutSummaryFrom(ids, otherText) {
+    var parts = [];
+    var list = ids || [];
+    ROOM_LAYOUTS.forEach(function (item) {
+      if (list.indexOf(item.id) === -1) return;
+      if (item.id === "other") {
+        var extra = String(otherText || "").trim();
+        parts.push(extra ? "Other (" + extra + ")" : "Other");
+      } else {
+        parts.push(item.label);
+      }
+    });
+    return parts.join(", ");
+  }
+
+  function layoutSummary(session) {
+    if (!session) return "";
+    return layoutSummaryFrom(session.roomLayouts || [], session.roomLayoutOther || "");
+  }
+
+  function paintLayoutButton(buttonId, ids, otherText) {
+    var el = $(buttonId);
+    if (!el) return;
+    var text = layoutSummaryFrom(ids || [], otherText || "");
+    el.textContent = text || "Select room layout";
+    el.classList.toggle("is-empty", !text);
+  }
+
+  function syncLayoutInfo() {
+    var otherOn = false;
+    var boxes = document.querySelectorAll("#layoutChoices input[type=checkbox]");
+    for (var i = 0; i < boxes.length; i++) {
+      if (boxes[i].value === "other" && boxes[i].checked) otherOn = true;
+    }
+    $("layoutOtherWrap").classList.toggle("hidden", !otherOn);
+  }
+
+  function fillLayoutSheet(ids, otherText) {
+    var selected = {};
+    (ids || []).forEach(function (id) { selected[id] = true; });
+    var boxes = document.querySelectorAll("#layoutChoices input[type=checkbox]");
+    for (var i = 0; i < boxes.length; i++) boxes[i].checked = !!selected[boxes[i].value];
+    $("layoutOtherText").value = otherText || "";
+    syncLayoutInfo();
+  }
+
+  function readLayoutSheet() {
+    var ids = [];
+    var boxes = document.querySelectorAll("#layoutChoices input[type=checkbox]");
+    for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) ids.push(boxes[i].value);
+    return { ids: ids, other: $("layoutOtherText").value };
+  }
+
+  function openLayoutSheet(target) {
+    layoutTarget = target;
+    var ids = [];
+    var other = "";
+    if (target === "edit") {
+      ids = layoutDraft.ids || [];
+      other = layoutDraft.other || "";
+    } else {
+      var session = currentSession();
+      if (session && session.status === "setup") {
+        ids = session.roomLayouts || [];
+        other = session.roomLayoutOther || "";
+      }
+    }
+    fillLayoutSheet(ids, other);
+    openModal("layoutModal");
+  }
+
+  function applyLayoutSheet() {
+    var picked = readLayoutSheet();
+    if (layoutTarget === "edit") {
+      layoutDraft = { ids: picked.ids.slice(), other: picked.other };
+      paintLayoutButton("setupEditLayoutBtn", layoutDraft.ids, layoutDraft.other);
+    } else {
+      var session = draftSession();
+      session.roomLayouts = picked.ids.slice();
+      session.roomLayoutOther = picked.other;
+      paintLayoutButton("roomLayoutBtn", session.roomLayouts, session.roomLayoutOther);
+      persistSetupFromForm();
+    }
+    closeModal("layoutModal");
+  }
+
   function csvCell(value) {
     var text = value == null ? "" : String(value);
     if (/^[=+\-@\t]/.test(text)) text = "'" + text;
@@ -542,7 +661,8 @@
         seg.groupSize == null ? "" : String(seg.groupSize),
         csvCell(csvGroupAvg(seg)),
         csvCell(exportNoteText(seg)),
-        csvCell(seg.type === "Conversation" ? (seg.conversationTopic || "") : "")
+        csvCell(seg.type === "Conversation" ? (seg.conversationTopic || "") : ""),
+        csvCell(layoutSummary(session))
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -605,6 +725,7 @@
       "",
       "Session: " + (session.title || "—"),
       "Room: " + ((session.roomName || "").trim() || "—"),
+      "Room layout: " + (layoutSummary(session) || "—"),
       "Speakers: " + (speakersList(session).join(", ") || "—"),
       "Observer: " + (session.observer || "—"),
       "Estimated participants: " + (session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)),
@@ -735,6 +856,8 @@
     session.observer = raw.observer || "";
     session.estimatedParticipants = parseParticipants(raw.estimatedParticipants);
     session.roomName = raw.roomName || "";
+    session.roomLayouts = normalizeRoomLayouts(raw.roomLayouts);
+    session.roomLayoutOther = String(raw.roomLayoutOther || "");
     session.status = raw.status === "ended" || raw.status === "live" ? raw.status : "setup";
     session.segments = Array.isArray(raw.segments) ? raw.segments.map(normalizeSegment).filter(Boolean) : [];
     session.closing = normalizeClosing(raw.closing);
@@ -953,6 +1076,7 @@
     session.observer = $("observer").value;
     session.estimatedParticipants = parseParticipants($("participants").value);
     session.roomName = $("roomName").value;
+    if (!session.roomLayouts) session.roomLayouts = [];
     session.updatedAt = new Date().toISOString();
     save();
     return session;
@@ -1397,6 +1521,8 @@
       current.speakers = "";
       current.estimatedParticipants = null;
       current.roomName = "";
+      current.roomLayouts = [];
+      current.roomLayoutOther = "";
       current.updatedAt = new Date().toISOString();
       state.screen = null;
       exportNote = { text: "", error: false };
@@ -1440,6 +1566,8 @@
     $("setupEditPlanned").value = session.plannedStart || "";
     $("setupEditObserver").value = session.observer || "";
     $("setupEditParticipants").value = session.estimatedParticipants == null ? "" : String(session.estimatedParticipants);
+    layoutDraft = { ids: (session.roomLayouts || []).slice(), other: session.roomLayoutOther || "" };
+    paintLayoutButton("setupEditLayoutBtn", layoutDraft.ids, layoutDraft.other);
     var closing = session.closing;
     var hasPct = !!(closing && typeof closing.leftRightAwayPct === "number");
     paintCloseSlider("setupEditCloseSlider", "setupEditCloseStayed", "setupEditCloseLeft", hasPct ? 100 - closing.leftRightAwayPct : 50);
@@ -1478,6 +1606,8 @@
     session.plannedStart = planned;
     session.observer = observer;
     session.estimatedParticipants = parseParticipants($("setupEditParticipants").value);
+    session.roomLayouts = (layoutDraft.ids || []).slice();
+    session.roomLayoutOther = layoutDraft.other || "";
     var hasPct = !!(session.closing && typeof session.closing.leftRightAwayPct === "number");
     if (hasPct || setupEditCloseTouched) {
       var keptComment = session.closing && session.closing.comment ? session.closing.comment : "";
@@ -1814,6 +1944,7 @@
     setIdle("observer", model.observer);
     setIdle("participants", model.estimatedParticipants == null ? "" : String(model.estimatedParticipants));
     setIdle("roomName", model.roomName || "");
+    paintLayoutButton("roomLayoutBtn", model.roomLayouts || [], model.roomLayoutOther || "");
   }
 
   function renderLive(session) {
@@ -2126,6 +2257,13 @@
       });
       $(id).addEventListener("change", persistSetupFromForm);
     });
+    $("roomLayoutBtn").addEventListener("click", function () { openLayoutSheet("setup"); });
+    $("setupEditLayoutBtn").addEventListener("click", function () { openLayoutSheet("edit"); });
+    $("layoutChoices").addEventListener("change", syncLayoutInfo);
+    $("layoutDone").addEventListener("click", applyLayoutSheet);
+    $("layoutModal").addEventListener("click", function (ev) {
+      if (ev.target === $("layoutModal")) closeModal("layoutModal");
+    });
     $("setupPastBtn").addEventListener("click", showPast);
     $("pastBtn").addEventListener("click", togglePast);
 
@@ -2257,7 +2395,8 @@
 
     document.addEventListener("keydown", function (ev) {
       if (ev.key !== "Escape") return;
-      if (!$("lineDeleteModal").classList.contains("hidden")) closeModal("lineDeleteModal");
+      if (!$("layoutModal").classList.contains("hidden")) closeModal("layoutModal");
+      else if (!$("lineDeleteModal").classList.contains("hidden")) closeModal("lineDeleteModal");
       else if (!$("noteModal").classList.contains("hidden")) skipNoteSheet();
       else if (!$("otherModal").classList.contains("hidden")) cancelOther();
       else if (!$("endModal").classList.contains("hidden")) closeModal("endModal");

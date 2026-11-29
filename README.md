@@ -89,6 +89,7 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | group_size_avg | Empty, a whole number, or `plenary` (the whole room) |
 | note | Optional note. For Other activity this is the description, then ` - `, then the note |
 | conversation_topic_task | Optional topic or task for a Conversations (CAT) line. Empty on other rows. Older files may omit this column |
+| room_layout | Room layouts chosen on setup, separated by commas. Other includes its description, for example `Other (U-shape)`. Repeated on every row. Older files may omit this column |
 
 The file is UTF-8 with a byte order mark so Excel opens the text correctly.
 

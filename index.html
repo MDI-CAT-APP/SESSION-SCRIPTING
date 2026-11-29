@@ -64,6 +64,10 @@
           <input type="text" id="observer" name="observer" autocomplete="name" enterkeyhint="next" placeholder="Your name" required>
         </div>
         <div class="field">
+          <label for="roomLayoutBtn">Room layout</label>
+          <button type="button" class="layout-pick is-empty" id="roomLayoutBtn">Select room layout</button>
+        </div>
+        <div class="field">
           <label for="participants">Estimated nr of participants</label>
           <input type="number" id="participants" name="participants" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="done" placeholder="e.g. 80">
         </div>
@@ -424,6 +428,10 @@
         <input type="text" id="setupEditObserver" autocomplete="name" enterkeyhint="next" placeholder="Your name">
       </div>
       <div class="field">
+        <label for="setupEditLayoutBtn">Room layout</label>
+        <button type="button" class="layout-pick is-empty" id="setupEditLayoutBtn">Select room layout</button>
+      </div>
+      <div class="field">
         <label for="setupEditParticipants">Number of participants (Total)</label>
         <input type="number" id="setupEditParticipants" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="done" placeholder="e.g. 80">
       </div>
@@ -452,6 +460,28 @@
         <button type="button" class="btn" id="newCancel">Cancel</button>
         <button type="button" class="btn btn-new" id="newConfirm">New session</button>
       </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="layoutModal" role="dialog" aria-modal="true" aria-labelledby="layoutTitle">
+    <div class="modal" tabindex="-1">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="layoutTitle">Room layout</h2>
+      <div class="choices" id="layoutChoices">
+        <label class="choice layout-option"><input type="checkbox" value="auditorium"> <span><span class="layout-name">Auditorium</span><span class="layout-info">Fixed tiered seating</span></span></label>
+        <label class="choice layout-option"><input type="checkbox" value="theatre"> <span><span class="layout-name">Theatre</span><span class="layout-info">Rows of chairs</span></span></label>
+        <label class="choice layout-option"><input type="checkbox" value="classroom"> <span><span class="layout-name">Classroom</span><span class="layout-info">e.g. 2 chairs behind a rectangular table</span></span></label>
+        <label class="choice layout-option"><input type="checkbox" value="dinner"> <span><span class="layout-name">Dinner tables</span><span class="layout-info">Large round tables</span></span></label>
+        <label class="choice layout-option"><input type="checkbox" value="small"> <span><span class="layout-name">Small tables</span></span></label>
+        <label class="choice layout-option"><input type="checkbox" value="standing-tables"> <span><span class="layout-name">Standing tables</span></span></label>
+        <label class="choice layout-option"><input type="checkbox" value="standing"> <span><span class="layout-name">Standing</span><span class="layout-info">No furniture</span></span></label>
+        <label class="choice layout-option"><input type="checkbox" value="other"> <span><span class="layout-name">Other</span></span></label>
+      </div>
+      <div class="field hidden" id="layoutOtherWrap">
+        <label for="layoutOtherText">Describe the layout</label>
+        <input type="text" id="layoutOtherText" autocomplete="off" placeholder="e.g. U-shape">
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="layoutDone">Done</button>
     </div>
   </div>
 

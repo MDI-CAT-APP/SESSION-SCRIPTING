@@ -94,6 +94,39 @@ body[data-view="setup"] main {
   line-height: 1.3;
 }
 
+.layout-pick {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 18px;
+  font-weight: 400;
+  height: 52px;
+  min-height: 52px;
+  max-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layout-pick.is-empty { color: var(--muted); }
+
+.layout-option { align-items: flex-start; height: auto; min-height: 52px; }
+
+.layout-option .layout-info {
+  display: none;
+  margin-top: 2px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.layout-option:has(input:checked) .layout-info { display: block; }
+
 button, input, textarea, select { font: inherit; color: inherit; }
 
 input, textarea, select { font-size: 16px; }

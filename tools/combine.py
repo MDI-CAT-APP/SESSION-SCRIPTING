@@ -30,6 +30,7 @@ COLUMNS = [
     "average_left_right_away_pct",
     "average_stayed_talking_pct",
     "room_name",
+    "room_layout",
     "room_speakers",
     "source_file",
     "segment_type",
@@ -248,6 +249,15 @@ def left_pct_from_rows(rows: list[dict[str, str]]) -> float | None:
     return None
 
 
+def room_layout_from_rows(rows: list[dict[str, str]]) -> str:
+    """Repeated room layout text. Missing on older CSVs."""
+    for row in rows:
+        text = (row.get("room_layout") or "").strip()
+        if text:
+            return text
+    return ""
+
+
 def participants_from_rows(rows: list[dict[str, str]]) -> str:
     for row in rows:
         raw = (row.get("estimated_participants") or "").strip()
@@ -333,6 +343,7 @@ def main(argv: list[str] | None = None) -> int:
                     "participants": participants_from_rows(group_rows),
                     "left_pct": left_pct_from_rows(group_rows),
                     "room_name": room_name_from_rows(group_rows),
+                    "room_layout": room_layout_from_rows(group_rows),
                     "source": path.name,
                     "rows": group_rows,
                 }
@@ -387,6 +398,7 @@ def main(argv: list[str] | None = None) -> int:
                 "participants": session["participants"],
                 "left_pct": left_pct if isinstance(left_pct, (int, float)) else None,
                 "room_name": session.get("room_name", ""),
+                "room_layout": session.get("room_layout", ""),
                 "source": session["source"],
                 "total": total,
                 "groups": groups,
@@ -455,6 +467,7 @@ def main(argv: list[str] | None = None) -> int:
                 None if not isinstance(session.get("left_pct"), (int, float)) else 100 - float(session["left_pct"])
             ),
             room_name=session.get("room_name", ""),
+            room_layout=session.get("room_layout", ""),
             source_file=session["source"],
             count=session["count"],
             total_duration_seconds=session["total"],
