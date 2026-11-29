@@ -59,10 +59,23 @@
     "participants_end",
     "session_format",
     "conference_name",
-    "predefined_format"
+    "predefined_format",
+    "location"
   ];
 
   var LENGTH_PRESETS = ["90", "60", "45", "30"];
+
+  var LOCATIONS = [
+    "Africa",
+    "America North",
+    "America Central",
+    "America South",
+    "Australia/NZ",
+    "Asia",
+    "Europe West",
+    "Europe East",
+    "Middle East"
+  ];
 
   var ROOM_LAYOUTS = [
     { id: "auditorium", label: "Auditorium" },
@@ -319,6 +332,7 @@
       updatedAt: now.toISOString(),
       title: "",
       conferenceName: "",
+      location: "",
       predefinedFormat: "",
       speakers: "",
       sessionFormat: "",
@@ -406,6 +420,19 @@
     if (session.status === "ended") return true;
     if (session.segments.length) return true;
     return !!(session.title || "").trim();
+  }
+
+  function knownLocation(value) {
+    var text = String(value || "").trim();
+    return LOCATIONS.indexOf(text) === -1 ? "" : text;
+  }
+
+  function lastLocation() {
+    for (var i = state.sessions.length - 1; i >= 0; i--) {
+      var name = knownLocation(state.sessions[i].location);
+      if (name) return name;
+    }
+    return "";
   }
 
   function lastConference() {
@@ -939,7 +966,8 @@
         session.participantsEnd == null ? "" : String(session.participantsEnd),
         csvCell(sessionFormatValue(session.speakers, session.sessionFormat)),
         csvCell((session.conferenceName || "").trim()),
-        csvCell((session.predefinedFormat || "").trim())
+        csvCell((session.predefinedFormat || "").trim()),
+        csvCell(knownLocation(session.location))
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -997,6 +1025,7 @@
       ""
     ];
     if ((session.conferenceName || "").trim()) lines.push("Conference: " + session.conferenceName.trim());
+    if (knownLocation(session.location)) lines.push("Location: " + knownLocation(session.location));
     lines.push(
       "Session: " + (session.title || "—"),
       "Room: " + ((session.roomName || "").trim() || "—"),
@@ -1137,6 +1166,7 @@
     session.updatedAt = raw.updatedAt || session.updatedAt;
     session.title = raw.title || "";
     session.conferenceName = String(raw.conferenceName || "");
+    session.location = knownLocation(raw.location);
     session.predefinedFormat = String(raw.predefinedFormat || "");
     session.speakers = raw.speakers || "";
     session.sessionFormat = sessionFormatValue(session.speakers, raw.sessionFormat);
@@ -1363,6 +1393,7 @@
     if (current && current.status === "setup") return current;
     var fresh = blankSession(lastObserver());
     fresh.conferenceName = lastConference();
+    fresh.location = lastLocation();
     state.sessions.push(fresh);
     state.currentId = fresh.id;
     return fresh;
@@ -1372,6 +1403,7 @@
     var session = draftSession();
     session.title = $("sessionTitle").value;
     session.conferenceName = $("conferenceName").value;
+    session.location = knownLocation($("location").value);
     session.predefinedFormat = $("predefinedFormat").value;
     session.speakers = $("speakers").value;
     session.sessionFormat = readSessionFormat("sessionFormat", session.speakers);
@@ -1911,6 +1943,7 @@
     var current = currentSession();
     if (isBlank(current)) {
       current.conferenceName = lastConference();
+      current.location = lastLocation();
       current.observer = lastObserver() === current.observer ? current.observer : (lastObserver() || current.observer);
       current.plannedStart = toDatetimeLocal(new Date());
       current.plannedStartEdited = false;
@@ -1934,6 +1967,7 @@
     }
     var fresh = blankSession(lastObserver());
     fresh.conferenceName = lastConference();
+    fresh.location = lastLocation();
     state.sessions.push(fresh);
     state.currentId = fresh.id;
     state.screen = null;
@@ -1964,6 +1998,7 @@
     var session = currentSession();
     if (!session || session.status !== "ended") return;
     $("setupEditConference").value = session.conferenceName || "";
+    $("setupEditLocation").value = knownLocation(session.location);
     $("setupEditPredefined").value = session.predefinedFormat || "";
     $("setupEditTitle").value = session.title || "";
     $("setupEditSpeakers").value = session.speakers || "";
@@ -2009,6 +2044,7 @@
       return;
     }
     session.conferenceName = $("setupEditConference").value.trim();
+    session.location = knownLocation($("setupEditLocation").value);
     session.predefinedFormat = $("setupEditPredefined").value.trim();
     session.title = title;
     session.speakers = $("setupEditSpeakers").value;
@@ -2066,7 +2102,7 @@
   }
 
   function showPast() {
-    if (document.body.dataset.view === "setup" && ($("conferenceName").value || $("predefinedFormat").value || $("sessionTitle").value || $("observer").value || $("speakers").value || $("participants").value || $("roomName").value)) {
+    if (document.body.dataset.view === "setup" && ($("conferenceName").value || $("location").value || $("predefinedFormat").value || $("sessionTitle").value || $("observer").value || $("speakers").value || $("participants").value || $("roomName").value)) {
       persistSetupFromForm();
     }
     if (document.body.dataset.view === "live") {
@@ -2322,13 +2358,16 @@
     var conferenceLine = (session.conferenceName || "").trim()
       ? '<p class="avg-line">Conference: ' + escapeHtml(session.conferenceName.trim()) + "</p>"
       : "";
+    var locationLine = knownLocation(session.location)
+      ? '<p class="avg-line">Location: ' + escapeHtml(knownLocation(session.location)) + "</p>"
+      : "";
     var predefinedLine = (session.predefinedFormat || "").trim()
       ? '<p class="avg-line">Pre-defined session format: ' + escapeHtml(session.predefinedFormat.trim()) + "</p>"
       : "";
     var formatLine = speakersList(session).length >= 2
       ? '<p class="avg-line">Multi speaker format: ' + escapeHtml(sessionFormatValue(session.speakers, session.sessionFormat) || "—") + "</p>"
       : "";
-    return conferenceLine + formatLine + predefinedLine +
+    return conferenceLine + locationLine + formatLine + predefinedLine +
       '<p class="avg-line">Estimated participants (at start): ' + escapeHtml(session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)) + "</p>" +
       '<p class="avg-line">Participants at end of session: ' + escapeHtml(session.participantsEnd == null ? "—" : String(session.participantsEnd)) + "</p>" +
       '<div class="total-head"><h2>Totals</h2><div class="session-len" data-total-seconds="' + totals.totalSeconds + '">' +
@@ -2392,6 +2431,7 @@
     var model = session || {
       title: "",
       conferenceName: lastConference(),
+      location: lastLocation(),
       speakers: "",
       plannedStart: pendingSetupStart || toDatetimeLocal(new Date()),
       observer: lastObserver(),
@@ -2399,6 +2439,7 @@
       roomName: ""
     };
     setIdle("conferenceName", model.conferenceName || "");
+    setIdle("location", knownLocation(model.location));
     setIdle("predefinedFormat", model.predefinedFormat || "");
     setIdle("sessionTitle", model.title);
     setIdle("speakers", model.speakers);
@@ -2687,6 +2728,7 @@
     ev.preventDefault();
     var session = draftSession();
     session.conferenceName = $("conferenceName").value.trim();
+    session.location = knownLocation($("location").value);
     session.predefinedFormat = $("predefinedFormat").value.trim();
     session.title = $("sessionTitle").value.trim();
     session.speakers = $("speakers").value;
@@ -2727,7 +2769,7 @@
 
   function bind() {
     $("setupForm").addEventListener("submit", startTiming);
-    ["conferenceName", "predefinedFormat", "sessionTitle", "speakers", "roomName", "plannedStart", "observer", "participants"].forEach(function (id) {
+    ["conferenceName", "location", "predefinedFormat", "sessionTitle", "speakers", "roomName", "plannedStart", "observer", "participants"].forEach(function (id) {
       $(id).addEventListener("input", function () {
         if (id === "plannedStart") markPlannedStartEdited();
         $("setupError").textContent = "";

@@ -81,7 +81,9 @@ body[data-view="setup"] main {
 }
 
 #setupForm input,
-#setupForm textarea {
+#setupForm textarea,
+#setupForm select,
+#setupEditLocation {
   font-size: 18px;
   height: 52px;
   min-height: 52px;

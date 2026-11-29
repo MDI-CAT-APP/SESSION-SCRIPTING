@@ -57,6 +57,7 @@ COLUMNS = [
     "session_format",
     "conference_name",
     "predefined_format",
+    "location",
 ]
 
 REQUIRED = {
@@ -310,7 +311,7 @@ def _rows_from_reader(reader: csv.DictReader) -> list[dict[str, str]]:
         raise ValueError("missing header")
     headers = {norm_header(name) for name in reader.fieldnames}
     # Older exports may include closing_mixed and a per-activity end column.
-    # conversation_topic_task, room_layout, planned_length_min, session_end, engagement, planned_start, participants_end, session_format, conference_name, and predefined_format may be present or absent. None of these is required.
+    # conversation_topic_task, room_layout, planned_length_min, session_end, engagement, planned_start, participants_end, session_format, conference_name, predefined_format, and location may be present or absent. None of these is required.
     if not REQUIRED.issubset(headers) or not ({"group_size", "group_size_avg"} & headers):
         raise ValueError("not a Session Script export")
     rows: list[dict[str, str]] = []
@@ -394,6 +395,15 @@ def predefined_format_from_rows(rows: list[dict[str, str]]) -> str:
     """Pre-defined session format. Missing on older CSVs."""
     for row in rows:
         text = (row.get("predefined_format") or "").strip()
+        if text:
+            return text
+    return ""
+
+
+def location_from_rows(rows: list[dict[str, str]]) -> str:
+    """Region. Missing on older CSVs."""
+    for row in rows:
+        text = (row.get("location") or "").strip()
         if text:
             return text
     return ""
@@ -545,6 +555,7 @@ def main(argv: list[str] | None = None) -> int:
                     "session_format": session_format_from_rows(group_rows),
                     "conference_name": conference_name_from_rows(group_rows),
                     "predefined_format": predefined_format_from_rows(group_rows),
+                    "location": location_from_rows(group_rows),
                     "source": path.name,
                     "rows": group_rows,
                 }
@@ -614,6 +625,7 @@ def main(argv: list[str] | None = None) -> int:
                 "session_format": session.get("session_format", ""),
                 "conference_name": session.get("conference_name", ""),
                 "predefined_format": session.get("predefined_format", ""),
+                "location": session.get("location", ""),
                 "source": session["source"],
                 "total": total,
                 "groups": groups,
@@ -692,6 +704,7 @@ def main(argv: list[str] | None = None) -> int:
             session_format=session.get("session_format", ""),
             conference_name=session.get("conference_name", ""),
             predefined_format=session.get("predefined_format", ""),
+            location=session.get("location", ""),
             source_file=session["source"],
             count=session["count"],
             total_duration_seconds=session["total"],
