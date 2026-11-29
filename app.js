@@ -731,13 +731,30 @@
     return null;
   }
 
+  function legacyLayoutId(id) {
+    var key = String(id || "").trim().toLowerCase();
+    if (key === "large round tables" || key === "dinner tables" || key === "large round (dinner) tables") return "dinner";
+    return knownLayout(id) ? id : "";
+  }
+
   function normalizeRoomLayouts(raw) {
     if (!Array.isArray(raw)) return [];
     var out = [];
     raw.forEach(function (id) {
-      if (knownLayout(id) && out.indexOf(id) === -1) out.push(id);
+      var mapped = legacyLayoutId(id);
+      if (mapped && out.indexOf(mapped) === -1) out.push(mapped);
     });
     return out;
+  }
+
+  function normalizeLayoutOther(text, layouts) {
+    var raw = String(text || "").trim();
+    if (legacyLayoutId(raw) !== "dinner") return raw;
+    if (layouts.indexOf("dinner") === -1) layouts.push("dinner");
+    var chips = layouts.indexOf("u-shape") !== -1 || layouts.indexOf("standing-tables") !== -1 || layouts.indexOf("standing") !== -1;
+    var otherAt = layouts.indexOf("other");
+    if (!chips && otherAt !== -1) layouts.splice(otherAt, 1);
+    return "";
   }
 
   function layoutSummaryFrom(ids, otherText) {
@@ -1221,7 +1238,7 @@
     session.participantsEnd = parseParticipants(raw.participantsEnd);
     session.roomName = raw.roomName || "";
     session.roomLayouts = normalizeRoomLayouts(raw.roomLayouts);
-    session.roomLayoutOther = String(raw.roomLayoutOther || "");
+    session.roomLayoutOther = normalizeLayoutOther(raw.roomLayoutOther, session.roomLayouts);
     session.plannedLengthChoice = normalizeLengthChoice(raw.plannedLengthChoice);
     session.plannedLengthMin = plannedMinutesFor(session.plannedLengthChoice, raw.plannedLengthMin);
     session.status = raw.status === "ended" || raw.status === "live" ? raw.status : "setup";

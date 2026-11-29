@@ -445,10 +445,31 @@ def planned_start_from_rows(rows: list[dict[str, str]]) -> str:
     return ""
 
 
+def canonical_room_layout(text: str) -> str:
+    """Map the removed large-round explanation, and the old Dinner tables name, onto one label."""
+    renames = {
+        "large round tables": "Large Round (dinner) Tables",
+        "dinner tables": "Large Round (dinner) Tables",
+    }
+    parts = []
+    for part in (text or "").split(","):
+        item = part.strip()
+        if not item:
+            continue
+        if item.lower().startswith("other (") and item.endswith(")"):
+            inner = item[7:-1].strip()
+            item = renames.get(inner.lower(), "Other (" + inner + ")")
+        else:
+            item = renames.get(item.lower(), item)
+        if item not in parts:
+            parts.append(item)
+    return ", ".join(parts)
+
+
 def room_layout_from_rows(rows: list[dict[str, str]]) -> str:
     """Repeated room layout text. Missing on older CSVs."""
     for row in rows:
-        text = (row.get("room_layout") or "").strip()
+        text = canonical_room_layout(row.get("room_layout") or "")
         if text:
             return text
     return ""
