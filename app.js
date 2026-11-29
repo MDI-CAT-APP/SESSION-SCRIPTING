@@ -664,7 +664,7 @@
     if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks" || type === "Feedback") return "Passive";
     if (type === "Survey") return "Active";
     if (type === "Other activity" || type === "Drawing") {
-      if (otherHeadIs(seg, ["watching a video", "watch video", "panel discussion / panel debate", "panel"])) return "Passive";
+      if (otherHeadIs(seg, ["watching a video", "watch video", "panel discussion / panel debate", "panel", "eating", "drinking"])) return "Passive";
       if (otherHeadIs(seg, ["drawing", "game", "physical activity", "voting", "vote", "typing text on device", "writing", "reading"])) return "Active";
       return "Unclassified";
     }

@@ -129,7 +129,7 @@ _INTERACTIVE_NAMES = {
     "conversations about the topic (cat)",
 }
 _ACTIVE_HEADS = {"drawing", "game", "physical activity", "voting", "vote", "survey", "other: drawing", "typing text on device", "writing", "reading"}
-_PASSIVE_HEADS = {"watching a video", "watch video", "panel discussion / panel debate", "panel"}
+_PASSIVE_HEADS = {"watching a video", "watch video", "panel discussion / panel debate", "panel", "eating", "drinking"}
 
 
 def activity_head(text: str) -> str:
