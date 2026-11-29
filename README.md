@@ -32,9 +32,9 @@ The log is saved on the phone as you go. Reloading the page does not clear it.
 
 **End session** is the bar at the bottom of the timing screen. The sheet asks **After the session closed**.
 
-A slider runs from 0 to 100 in steps of 10, starting at 50. The thumb is the share who stayed talking: green fills from the left up to the thumb, and the red remainder is who left right away. The readout sits above the slider, stayed in green and left-right-away in red. A comment is optional. **Number of participants (Total)** is filled in from the estimate and, if you save, replaces that estimate.
+A slider runs from 0 to 100 in steps of 10, starting at 50. The thumb is the share who stayed talking: green fills from the left up to the thumb, and the red remainder is who left right away. The readout sits above the slider, stayed in green and left-right-away in red. A comment is optional. **Number of participants at end of session** starts from the setup estimate. Saving it keeps that estimate and stores the end count separately.
 
-**Save** stores the slider, the comment, and the participant count, then ends the session. **Skip** ends the session and stores none of that. **Cancel** leaves the session running.
+**Save** stores the slider, the comment, and the end-of-session count, then ends the session. **Skip** ends the session and stores none of that. **Cancel** leaves the session running.
 
 When you confirm, the running activity ends and the session is archived on the phone. Ending also saves the two files. On a computer or Android phone the text report downloads first, and the spreadsheet about one second later. On an iPhone the share sheet opens with both files. Ending does not show a saved-files message. **Email to Maarten** and **Share** are unchanged:
 
@@ -79,7 +79,7 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | --- | --- |
 | session | Session title |
 | observer | Observer name |
-| estimated_participants | Optional whole number from setup, corrected from Number of participants (Total) when the session is saved. The same value is repeated on every row of that session |
+| estimated_participants | Optional whole number from setup. Repeated on every row. Saving the end-of-session count does not change this column |
 | left_right_away_pct | Share who left right away, 0–100. Repeated on every row. Blank when the question was skipped or the session still has an older written answer |
 | room_name | Room name from setup. Repeated on every row of that session |
 | room_speakers | Speaker names, separated by `; ` |
@@ -95,6 +95,7 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | session_end | When the session ended, `YYYY-MM-DD HH:MM:SS`. Repeated on every row. Empty while the session is still running. Older files may omit this column and may still include a per-activity `end` column |
 | engagement | Passive, Active, Interactive, or Unclassified. One value per activity row. Older files may omit this column |
 | planned_start | Planned session start, `YYYY-MM-DD HH:MM`, including the date. Repeated on every row. Older files may omit this column |
+| participants_end | Number of participants at the end of the session. Empty when that question was skipped. Repeated on every row. Older files may omit this column |
 
 The file is UTF-8 with a byte order mark so Excel opens the text correctly.
 
@@ -118,7 +119,7 @@ The summary is one sheet with a `section` column:
 
 - **segment_type** — each activity across all files, including Participants feedback and Closing remarks: count, total seconds, average seconds, share of all recorded time, average group size, and how many lines were plenary
 - **bucket** — the same roll-up the phone report uses (presentation includes introduction, Participants feedback is its own total, Q&A includes participant questions)
-- **session** — one row per exported session: total time, average group size, room name, the estimated number of participants, and the average left-right-away and stayed-talking shares when the CSV has them
+- **session** — one row per exported session: total time, average group size, room name, the setup estimate, the end-of-session participant count when the CSV has it, and the average left-right-away and stayed-talking shares when the CSV has them
 - **session_segment** — each activity inside one session, with that session's share of time
 - **total** — everything added together, including the average of those shares across sessions that recorded one
 

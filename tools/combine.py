@@ -53,6 +53,7 @@ COLUMNS = [
     "interactive_min",
     "unclassified_min",
     "planned_start",
+    "participants_end",
 ]
 
 REQUIRED = {
@@ -307,7 +308,7 @@ def _rows_from_reader(reader: csv.DictReader) -> list[dict[str, str]]:
         raise ValueError("missing header")
     headers = {norm_header(name) for name in reader.fieldnames}
     # Older exports may include closing_mixed and a per-activity end column.
-    # conversation_topic_task, room_layout, planned_length_min, session_end, engagement, and planned_start may be present or absent. None of these is required.
+    # conversation_topic_task, room_layout, planned_length_min, session_end, engagement, planned_start, and participants_end may be present or absent. None of these is required.
     if not REQUIRED.issubset(headers) or not ({"group_size", "group_size_avg"} & headers):
         raise ValueError("not a Session Script export")
     rows: list[dict[str, str]] = []
@@ -405,17 +406,33 @@ def room_layout_from_rows(rows: list[dict[str, str]]) -> str:
     return ""
 
 
+def whole_count(raw: str) -> str:
+    text = (raw or "").strip()
+    if not text:
+        return ""
+    try:
+        count = int(round(float(text)))
+    except ValueError:
+        return ""
+    if count < 0:
+        return ""
+    return str(count)
+
+
 def participants_from_rows(rows: list[dict[str, str]]) -> str:
     for row in rows:
-        raw = (row.get("estimated_participants") or "").strip()
-        if not raw:
-            continue
-        try:
-            count = int(round(float(raw)))
-        except ValueError:
-            continue
-        if count >= 0:
-            return str(count)
+        count = whole_count(row.get("estimated_participants") or "")
+        if count:
+            return count
+    return ""
+
+
+def participants_end_from_rows(rows: list[dict[str, str]]) -> str:
+    """End-of-session count. Missing on older CSVs that only have the setup estimate."""
+    for row in rows:
+        count = whole_count(row.get("participants_end") or "")
+        if count:
+            return count
     return ""
 
 
@@ -488,6 +505,7 @@ def main(argv: list[str] | None = None) -> int:
                     "observer": observer,
                     "room": room,
                     "participants": participants_from_rows(group_rows),
+                    "participants_end": participants_end_from_rows(group_rows),
                     "left_pct": left_pct_from_rows(group_rows),
                     "room_name": room_name_from_rows(group_rows),
                     "room_layout": room_layout_from_rows(group_rows),
@@ -553,6 +571,7 @@ def main(argv: list[str] | None = None) -> int:
                 "observer": session["observer"],
                 "room": session["room"],
                 "participants": session["participants"],
+                "participants_end": session.get("participants_end", ""),
                 "left_pct": left_pct if isinstance(left_pct, (int, float)) else None,
                 "room_name": session.get("room_name", ""),
                 "room_layout": session.get("room_layout", ""),
@@ -624,6 +643,7 @@ def main(argv: list[str] | None = None) -> int:
             observer=session["observer"],
             room_speakers=session["room"],
             estimated_participants=session["participants"],
+            participants_end=session.get("participants_end", ""),
             average_left_right_away_pct=format_pct(session["left_pct"] if isinstance(session.get("left_pct"), (int, float)) else None),
             average_stayed_talking_pct=format_pct(
                 None if not isinstance(session.get("left_pct"), (int, float)) else 100 - float(session["left_pct"])
