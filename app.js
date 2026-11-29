@@ -70,6 +70,7 @@
     { id: "classroom", label: "Classroom" },
     { id: "dinner", label: "Dinner tables" },
     { id: "small", label: "Small tables" },
+    { id: "u-shape", label: "U-shape" },
     { id: "standing-tables", label: "Standing tables" },
     { id: "standing", label: "Standing participants" },
     { id: "other", label: "Other" }
@@ -692,7 +693,7 @@
       if (list.indexOf(item.id) === -1) return;
       if (item.id === "other") {
         var extra = String(otherText || "").trim();
-        var chipOn = list.indexOf("small") !== -1 || list.indexOf("standing-tables") !== -1 || list.indexOf("standing") !== -1;
+        var chipOn = list.indexOf("u-shape") !== -1 || list.indexOf("standing-tables") !== -1 || list.indexOf("standing") !== -1;
         if (extra) parts.push("Other (" + extra + ")");
         else if (!chipOn) parts.push("Other");
       } else {
@@ -733,7 +734,7 @@
     var list = ids || [];
     if (String(otherText || "").trim()) return true;
     if (list.indexOf("other") !== -1) return true;
-    return list.indexOf("small") !== -1 || list.indexOf("standing-tables") !== -1 || list.indexOf("standing") !== -1;
+    return list.indexOf("u-shape") !== -1 || list.indexOf("standing-tables") !== -1 || list.indexOf("standing") !== -1;
   }
 
   function syncLayoutInfo() {
