@@ -60,16 +60,30 @@
           <input type="datetime-local" id="plannedStart" name="plannedStart" required>
         </div>
         <div class="field">
-          <label for="observer">Your name (observer)</label>
-          <input type="text" id="observer" name="observer" autocomplete="name" enterkeyhint="next" placeholder="Your name" required>
-        </div>
-        <div class="field">
           <label for="roomLayoutBtn">Room layout</label>
           <button type="button" class="layout-pick is-empty" id="roomLayoutBtn">Select room layout</button>
         </div>
         <div class="field">
           <label for="participants">Estimated nr of participants</label>
-          <input type="number" id="participants" name="participants" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="done" placeholder="e.g. 80">
+          <input type="number" id="participants" name="participants" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="next" placeholder="e.g. 80">
+        </div>
+        <div class="field">
+          <label id="lengthLabel">Planned length in minutes</label>
+          <div class="length-choices" id="lengthChoices" role="radiogroup" aria-labelledby="lengthLabel">
+            <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="90">90</button>
+            <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="60">60</button>
+            <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="45">45</button>
+            <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="30">30</button>
+            <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="other">Other</button>
+          </div>
+          <div class="length-other hidden" id="lengthOtherWrap">
+            <label for="lengthOther">Minutes</label>
+            <input type="number" id="lengthOther" inputmode="numeric" min="1" max="999" step="1" enterkeyhint="next" placeholder="Minutes">
+          </div>
+        </div>
+        <div class="field">
+          <label for="observer">Your name (observer)</label>
+          <input type="text" id="observer" name="observer" autocomplete="name" enterkeyhint="done" placeholder="Your name" required>
         </div>
         <p class="form-error" id="setupError" role="alert"></p>
         <button type="submit" class="btn btn-primary btn-block" id="startBtn">Next</button>
@@ -424,16 +438,30 @@
         <input type="datetime-local" id="setupEditPlanned">
       </div>
       <div class="field">
-        <label for="setupEditObserver">Your name (observer)</label>
-        <input type="text" id="setupEditObserver" autocomplete="name" enterkeyhint="next" placeholder="Your name">
-      </div>
-      <div class="field">
         <label for="setupEditLayoutBtn">Room layout</label>
         <button type="button" class="layout-pick is-empty" id="setupEditLayoutBtn">Select room layout</button>
       </div>
       <div class="field">
         <label for="setupEditParticipants">Number of participants (Total)</label>
-        <input type="number" id="setupEditParticipants" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="done" placeholder="e.g. 80">
+        <input type="number" id="setupEditParticipants" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="next" placeholder="e.g. 80">
+      </div>
+      <div class="field">
+        <label id="setupEditLengthLabel">Planned length in minutes</label>
+        <div class="length-choices" id="setupEditLengthChoices" role="radiogroup" aria-labelledby="setupEditLengthLabel">
+          <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="90">90</button>
+          <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="60">60</button>
+          <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="45">45</button>
+          <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="30">30</button>
+          <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="other">Other</button>
+        </div>
+        <div class="length-other hidden" id="setupEditLengthOtherWrap">
+          <label for="setupEditLengthOther">Minutes</label>
+          <input type="number" id="setupEditLengthOther" inputmode="numeric" min="1" max="999" step="1" enterkeyhint="done" placeholder="Minutes">
+        </div>
+      </div>
+      <div class="field">
+        <label for="setupEditObserver">Your name (observer)</label>
+        <input type="text" id="setupEditObserver" autocomplete="name" enterkeyhint="next" placeholder="Your name">
       </div>
       <div class="field">
         <p class="question" id="setupEditCloseLabel">After the session closed</p>

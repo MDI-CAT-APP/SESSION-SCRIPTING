@@ -53,8 +53,11 @@
     "group_size_avg",
     "note",
     "conversation_topic_task",
-    "room_layout"
+    "room_layout",
+    "planned_length_min"
   ];
+
+  var LENGTH_PRESETS = ["90", "60", "45", "30"];
 
   var ROOM_LAYOUTS = [
     { id: "auditorium", label: "Auditorium" },
@@ -293,6 +296,8 @@
       roomName: "",
       roomLayouts: [],
       roomLayoutOther: "",
+      plannedLengthChoice: "",
+      plannedLengthMin: null,
       status: "setup",
       segments: [],
       closing: null,
@@ -344,6 +349,8 @@
     if (session.estimatedParticipants != null) return false;
     if ((session.roomName || "").trim()) return false;
     if (session.roomLayouts && session.roomLayouts.length) return false;
+    if (session.plannedLengthChoice) return false;
+    if (session.plannedLengthMin != null) return false;
     if (session.closing) return false;
     return true;
   }
@@ -635,6 +642,68 @@
     closeModal("layoutModal");
   }
 
+  function normalizeLengthChoice(choice) {
+    var value = String(choice || "");
+    if (value === "other" || LENGTH_PRESETS.indexOf(value) !== -1) return value;
+    return "";
+  }
+
+  function parseLengthMinutes(value) {
+    if (value == null || String(value).trim() === "") return null;
+    var n = Math.round(Number(value));
+    if (!isFinite(n) || n < 1 || n > 999) return null;
+    return n;
+  }
+
+  function plannedMinutesFor(choice, raw) {
+    if (LENGTH_PRESETS.indexOf(choice) !== -1) return parseLengthMinutes(choice);
+    if (choice === "other") return parseLengthMinutes(raw);
+    return null;
+  }
+
+  function plannedLengthText(session) {
+    if (!session || session.plannedLengthMin == null) return "";
+    return session.plannedLengthMin + " min";
+  }
+
+  function readLength(rootId, inputId) {
+    var root = $(rootId);
+    var selected = root ? root.querySelector('[aria-checked="true"]') : null;
+    var choice = normalizeLengthChoice(selected ? selected.getAttribute("data-length") : "");
+    var input = $(inputId);
+    return { choice: choice, minutes: plannedMinutesFor(choice, input ? input.value : "") };
+  }
+
+  function paintLength(rootId, wrapId, inputId, choice, minutes) {
+    var root = $(rootId);
+    if (!root) return;
+    var picked = normalizeLengthChoice(choice);
+    var buttons = root.querySelectorAll("[data-length]");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute("aria-checked", buttons[i].getAttribute("data-length") === picked ? "true" : "false");
+    }
+    $(wrapId).classList.toggle("hidden", picked !== "other");
+    if (picked === "other") setIdle(inputId, minutes == null ? "" : String(minutes));
+  }
+
+  function chooseLength(ev, target) {
+    var button = ev.target.closest("[data-length]");
+    if (!button) return;
+    var choice = button.getAttribute("data-length");
+    if (target === "edit") {
+      var kept = $("setupEditLengthOther").value;
+      paintLength("setupEditLengthChoices", "setupEditLengthOtherWrap", "setupEditLengthOther", choice, parseLengthMinutes(kept));
+      if (choice !== "other") $("setupEditLengthOther").value = kept;
+      if (choice === "other") $("setupEditLengthOther").focus();
+      return;
+    }
+    var typed = $("lengthOther").value;
+    paintLength("lengthChoices", "lengthOtherWrap", "lengthOther", choice, parseLengthMinutes(typed));
+    if (choice !== "other") $("lengthOther").value = typed;
+    persistSetupFromForm();
+    if (choice === "other") $("lengthOther").focus();
+  }
+
   function csvCell(value) {
     var text = value == null ? "" : String(value);
     if (/^[=+\-@\t]/.test(text)) text = "'" + text;
@@ -662,7 +731,8 @@
         csvCell(csvGroupAvg(seg)),
         csvCell(exportNoteText(seg)),
         csvCell(seg.type === "Conversation" ? (seg.conversationTopic || "") : ""),
-        csvCell(layoutSummary(session))
+        csvCell(layoutSummary(session)),
+        session.plannedLengthMin == null ? "" : String(session.plannedLengthMin)
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -731,6 +801,7 @@
       "Estimated participants: " + (session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)),
       "Date: " + formatDateLong(planned || first || new Date(session.createdAt || Date.now())),
       "Planned start: " + (planned ? formatHM(planned) : "—"),
+      "Planned length: " + (plannedLengthText(session) || "—"),
       "Actual start: " + (first ? formatHMS(first) : "—"),
       "End: " + (lastEnd ? formatHMS(lastEnd) : "—"),
       "Duration: " + (totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "—"),
@@ -858,6 +929,8 @@
     session.roomName = raw.roomName || "";
     session.roomLayouts = normalizeRoomLayouts(raw.roomLayouts);
     session.roomLayoutOther = String(raw.roomLayoutOther || "");
+    session.plannedLengthChoice = normalizeLengthChoice(raw.plannedLengthChoice);
+    session.plannedLengthMin = plannedMinutesFor(session.plannedLengthChoice, raw.plannedLengthMin);
     session.status = raw.status === "ended" || raw.status === "live" ? raw.status : "setup";
     session.segments = Array.isArray(raw.segments) ? raw.segments.map(normalizeSegment).filter(Boolean) : [];
     session.closing = normalizeClosing(raw.closing);
@@ -1076,6 +1149,9 @@
     session.observer = $("observer").value;
     session.estimatedParticipants = parseParticipants($("participants").value);
     session.roomName = $("roomName").value;
+    var length = readLength("lengthChoices", "lengthOther");
+    session.plannedLengthChoice = length.choice;
+    session.plannedLengthMin = length.minutes;
     if (!session.roomLayouts) session.roomLayouts = [];
     session.updatedAt = new Date().toISOString();
     save();
@@ -1523,6 +1599,8 @@
       current.roomName = "";
       current.roomLayouts = [];
       current.roomLayoutOther = "";
+      current.plannedLengthChoice = "";
+      current.plannedLengthMin = null;
       current.updatedAt = new Date().toISOString();
       state.screen = null;
       exportNote = { text: "", error: false };
@@ -1568,6 +1646,7 @@
     $("setupEditParticipants").value = session.estimatedParticipants == null ? "" : String(session.estimatedParticipants);
     layoutDraft = { ids: (session.roomLayouts || []).slice(), other: session.roomLayoutOther || "" };
     paintLayoutButton("setupEditLayoutBtn", layoutDraft.ids, layoutDraft.other);
+    paintLength("setupEditLengthChoices", "setupEditLengthOtherWrap", "setupEditLengthOther", session.plannedLengthChoice || "", session.plannedLengthMin);
     var closing = session.closing;
     var hasPct = !!(closing && typeof closing.leftRightAwayPct === "number");
     paintCloseSlider("setupEditCloseSlider", "setupEditCloseStayed", "setupEditCloseLeft", hasPct ? 100 - closing.leftRightAwayPct : 50);
@@ -1608,6 +1687,9 @@
     session.estimatedParticipants = parseParticipants($("setupEditParticipants").value);
     session.roomLayouts = (layoutDraft.ids || []).slice();
     session.roomLayoutOther = layoutDraft.other || "";
+    var length = readLength("setupEditLengthChoices", "setupEditLengthOther");
+    session.plannedLengthChoice = length.choice;
+    session.plannedLengthMin = length.minutes;
     var hasPct = !!(session.closing && typeof session.closing.leftRightAwayPct === "number");
     if (hasPct || setupEditCloseTouched) {
       var keptComment = session.closing && session.closing.comment ? session.closing.comment : "";
@@ -1945,6 +2027,7 @@
     setIdle("participants", model.estimatedParticipants == null ? "" : String(model.estimatedParticipants));
     setIdle("roomName", model.roomName || "");
     paintLayoutButton("roomLayoutBtn", model.roomLayouts || [], model.roomLayoutOther || "");
+    paintLength("lengthChoices", "lengthOtherWrap", "lengthOther", model.plannedLengthChoice || "", model.plannedLengthMin);
   }
 
   function renderLive(session) {
@@ -2221,6 +2304,9 @@
     session.observer = $("observer").value.trim();
     session.estimatedParticipants = parseParticipants($("participants").value);
     session.roomName = $("roomName").value.trim();
+    var length = readLength("lengthChoices", "lengthOther");
+    session.plannedLengthChoice = length.choice;
+    session.plannedLengthMin = length.minutes;
     if (!session.title) {
       $("setupError").textContent = "Add a session title.";
       $("sessionTitle").focus();
@@ -2256,6 +2342,12 @@
         persistSetupFromForm();
       });
       $(id).addEventListener("change", persistSetupFromForm);
+    });
+    $("lengthChoices").addEventListener("click", function (ev) { chooseLength(ev, "setup"); });
+    $("setupEditLengthChoices").addEventListener("click", function (ev) { chooseLength(ev, "edit"); });
+    $("lengthOther").addEventListener("input", function () {
+      $("setupError").textContent = "";
+      persistSetupFromForm();
     });
     $("roomLayoutBtn").addEventListener("click", function () { openLayoutSheet("setup"); });
     $("setupEditLayoutBtn").addEventListener("click", function () { openLayoutSheet("edit"); });

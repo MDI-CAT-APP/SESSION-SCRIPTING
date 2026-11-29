@@ -115,6 +115,44 @@ body[data-view="setup"] main {
 
 .layout-pick.is-empty { color: var(--muted); }
 
+.length-choices {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.length-choice {
+  appearance: none;
+  height: 52px;
+  min-height: 52px;
+  min-width: 0;
+  padding: 0 2px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.length-choice[aria-checked="true"] {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fffefb;
+}
+
+.length-other {
+  margin-top: 10px;
+}
+
+.length-other input {
+  font-size: 18px;
+  height: 52px;
+  min-height: 52px;
+  max-height: 52px;
+}
+
 .layout-option { align-items: flex-start; height: auto; min-height: 52px; }
 
 .layout-option .layout-info {

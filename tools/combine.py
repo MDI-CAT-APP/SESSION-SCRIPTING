@@ -31,6 +31,7 @@ COLUMNS = [
     "average_stayed_talking_pct",
     "room_name",
     "room_layout",
+    "planned_length_min",
     "room_speakers",
     "source_file",
     "segment_type",
@@ -184,7 +185,7 @@ def _rows_from_reader(reader: csv.DictReader) -> list[dict[str, str]]:
     if not reader.fieldnames:
         raise ValueError("missing header")
     headers = {norm_header(name) for name in reader.fieldnames}
-    # Older exports may include closing_mixed. conversation_topic_task may be present or absent. Neither is required.
+    # Older exports may include closing_mixed. conversation_topic_task, room_layout, and planned_length_min may be present or absent. None of these is required.
     if not REQUIRED.issubset(headers) or not ({"group_size", "group_size_avg"} & headers):
         raise ValueError("not a Session Script export")
     rows: list[dict[str, str]] = []
@@ -247,6 +248,21 @@ def left_pct_from_rows(rows: list[dict[str, str]]) -> float | None:
         if 0 <= value <= 100:
             return value
     return None
+
+
+def planned_length_from_rows(rows: list[dict[str, str]]) -> str:
+    """Repeated planned length in minutes. Missing on older CSVs."""
+    for row in rows:
+        raw = (row.get("planned_length_min") or "").strip()
+        if not raw:
+            continue
+        try:
+            minutes = int(round(float(raw)))
+        except ValueError:
+            continue
+        if minutes > 0:
+            return str(minutes)
+    return ""
 
 
 def room_layout_from_rows(rows: list[dict[str, str]]) -> str:
@@ -344,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
                     "left_pct": left_pct_from_rows(group_rows),
                     "room_name": room_name_from_rows(group_rows),
                     "room_layout": room_layout_from_rows(group_rows),
+                    "planned_length_min": planned_length_from_rows(group_rows),
                     "source": path.name,
                     "rows": group_rows,
                 }
@@ -399,6 +416,7 @@ def main(argv: list[str] | None = None) -> int:
                 "left_pct": left_pct if isinstance(left_pct, (int, float)) else None,
                 "room_name": session.get("room_name", ""),
                 "room_layout": session.get("room_layout", ""),
+                "planned_length_min": session.get("planned_length_min", ""),
                 "source": session["source"],
                 "total": total,
                 "groups": groups,
@@ -468,6 +486,7 @@ def main(argv: list[str] | None = None) -> int:
             ),
             room_name=session.get("room_name", ""),
             room_layout=session.get("room_layout", ""),
+            planned_length_min=session.get("planned_length_min", ""),
             source_file=session["source"],
             count=session["count"],
             total_duration_seconds=session["total"],
