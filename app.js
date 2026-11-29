@@ -872,7 +872,7 @@
       "Room layout: " + (layoutSummary(session) || "—"),
       "Speakers: " + (speakersList(session).join(", ") || "—"),
       "Observer: " + (session.observer || "—"),
-      "Estimated participants (setup): " + (session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)),
+      "Estimated participants (at start): " + (session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)),
       "Participants at end of session: " + (session.participantsEnd == null ? "—" : String(session.participantsEnd)),
       "Date: " + formatDateLong(planned || first || new Date(session.createdAt || Date.now())),
       "Planned start: " + (planned ? formatPlannedStart(planned) : "—"),
@@ -2131,7 +2131,7 @@
     }).join("");
     var avg = formatAvg(totals.averageGroup);
     var comment = session.closing && session.closing.comment ? "<br>" + escapeHtml(session.closing.comment) : "";
-    return '<p class="avg-line">Estimated participants (setup): ' + escapeHtml(session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)) + "</p>" +
+    return '<p class="avg-line">Estimated participants (at start): ' + escapeHtml(session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)) + "</p>" +
       '<p class="avg-line">Participants at end of session: ' + escapeHtml(session.participantsEnd == null ? "—" : String(session.participantsEnd)) + "</p>" +
       '<div class="total-head"><h2>Totals</h2><div class="session-len" data-total-seconds="' + totals.totalSeconds + '">' +
       escapeHtml(totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "0 min") + "</div></div>" +

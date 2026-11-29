@@ -1058,12 +1058,15 @@ body[data-view="live"] .live-footer { display: block; }
 .closing-line strong { display: block; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); font-weight: 750; }
 
 .engagement-kicker {
-  margin: 12px 0 6px;
-  font-size: 0.78rem;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
+  margin: 16px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid #000;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #000;
 }
 
 .avg-line {
