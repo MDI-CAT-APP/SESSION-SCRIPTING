@@ -43,15 +43,16 @@ When you confirm, the running activity ends and the session is archived on the p
 
 Example: `261128_Opening-Keynote_Maarten.txt`. The first name is the first word of the observer field. If the title is empty the name uses `session`. If the observer field is empty, that part is left off.
 
-The report lists every activity and these totals, with the share of the session. A category is left out when its time is 0 seconds. The Past sessions chart does the same:
+The report lists every activity and these totals, with the share of the session. A category is left out when its time is 0 seconds. The ended totals and the text report use:
 
-- Presentation (including introduction)
+- Presentation (including introduction and closing remarks)
 - Conversations (CAT)
 - Participants feedback
 - Q&A (including participant questions)
 - Survey
-- Closing remarks
 - Other (including Drawing)
+
+The on-screen label stays **Presentation (incl. introduction)**. Closing remarks has no separate total row. The Past sessions chart still lists each activity that has time, including Closing remarks on its own.
 
 It also includes the average group size (only activities that have one) and what happened after the session closed. An older session that still has a written answer shows that answer. A skipped answer is shown as —.
 

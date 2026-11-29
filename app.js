@@ -22,12 +22,11 @@
   ];
 
   var BUCKETS = [
-    { id: "presentation", label: "Presentation (incl. introduction)", types: ["Introduction", "Presentation"] },
+    { id: "presentation", label: "Presentation (incl. introduction)", types: ["Introduction", "Presentation", "Closing remarks"] },
     { id: "conversation", label: "Conversations (CAT)", types: ["Conversation"] },
     { id: "feedback", label: "Participants feedback", types: ["Feedback"] },
     { id: "qa", label: "Q&A (incl. participant questions)", types: ["Q&A", "Participant question"] },
     { id: "survey", label: "Survey", types: ["Survey"] },
-    { id: "closing", label: "Closing remarks", types: ["Closing remarks"] },
     { id: "other", label: "Other", types: ["Other activity"] }
   ];
 
