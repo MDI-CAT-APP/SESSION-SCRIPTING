@@ -359,10 +359,10 @@ def format_pct(value: float | None) -> str:
 
 
 def left_pct_from_rows(rows: list[dict[str, str]]) -> float | None:
-    """One left-right-away percent for the session. Missing on older CSVs."""
+    """One left-right-away percent for the session. '-' means the slider was not moved."""
     for row in rows:
         raw = (row.get("left_right_away_pct") or "").strip()
-        if not raw:
+        if not raw or raw in {"-", "—"}:
             continue
         try:
             value = float(raw)

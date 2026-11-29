@@ -99,6 +99,7 @@
   var noteSegmentId = null;
   var editingId = null;
   var setupEditCloseTouched = false;
+  var closeTouched = false;
   var layoutTarget = "setup";
   var layoutDraft = { ids: [], other: "" };
   var setupVisitKey = null;
@@ -933,7 +934,8 @@
 
   function closingCsv(session) {
     var closing = session && session.closing;
-    if (!closing || typeof closing.leftRightAwayPct !== "number") return "";
+    if (!closing) return "";
+    if (typeof closing.leftRightAwayPct !== "number") return "-";
     return String(closing.leftRightAwayPct);
   }
 
@@ -945,7 +947,8 @@
       return stayed + "% stayed talking, " + left + "% left right away";
     }
     if (session.closing.answer === "Other") return "Other — " + (session.closing.otherText || "");
-    return session.closing.answer || "—";
+    if (session.closing.answer) return session.closing.answer;
+    return "-";
   }
 
   function buildReport(session) {
@@ -1564,6 +1567,7 @@
         render();
       }
     }
+    closeTouched = false;
     paintCloseSlider("closeSlider", "closeStayed", "closeLeft", 50);
     $("closingComment").value = "";
     var endCount = session.participantsEnd != null ? session.participantsEnd : session.estimatedParticipants;
@@ -1676,7 +1680,7 @@
     if (storeClose) {
       session.participantsEnd = parseParticipants($("closeParticipants").value);
       session.closing = {
-        leftRightAwayPct: paintCloseSlider("closeSlider", "closeStayed", "closeLeft", $("closeSlider").value),
+        leftRightAwayPct: closeTouched ? paintCloseSlider("closeSlider", "closeStayed", "closeLeft", $("closeSlider").value) : null,
         answer: "",
         otherText: "",
         comment: $("closingComment").value.trim()
@@ -2737,9 +2741,18 @@
     });
 
     $("closeSlider").addEventListener("input", function () {
+      closeTouched = true;
+      paintCloseSlider("closeSlider", "closeStayed", "closeLeft", $("closeSlider").value);
+    });
+    $("closeSlider").addEventListener("change", function () {
+      closeTouched = true;
       paintCloseSlider("closeSlider", "closeStayed", "closeLeft", $("closeSlider").value);
     });
     $("setupEditCloseSlider").addEventListener("input", function () {
+      setupEditCloseTouched = true;
+      paintCloseSlider("setupEditCloseSlider", "setupEditCloseStayed", "setupEditCloseLeft", $("setupEditCloseSlider").value);
+    });
+    $("setupEditCloseSlider").addEventListener("change", function () {
       setupEditCloseTouched = true;
       paintCloseSlider("setupEditCloseSlider", "setupEditCloseStayed", "setupEditCloseLeft", $("setupEditCloseSlider").value);
     });

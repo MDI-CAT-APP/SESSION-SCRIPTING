@@ -81,7 +81,7 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | session | Session title |
 | observer | Observer name |
 | estimated_participants | Optional whole number from setup. Repeated on every row. Saving the end-of-session count does not change this column |
-| left_right_away_pct | Share who left right away, 0–100. Repeated on every row. Blank when the question was skipped or the session still has an older written answer |
+| left_right_away_pct | Share who left right away, 0–100, when the slider was moved. `-` when the session was saved without moving it. Blank when the question was skipped or the session still has an older written answer. Repeated on every row |
 | room_name | Room name from setup. Repeated on every row of that session |
 | room_speakers | Speaker names, separated by `; ` |
 | segment_type | Introduction, Presentation, Conversations (CAT), Participant question, Q&A, Participants feedback, Survey, Closing remarks, or Other activity. Older files may say Conversation for CAT and Feedback for Participants feedback. A former Drawing line is Other activity, with Drawing in the note |
