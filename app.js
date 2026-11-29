@@ -55,7 +55,8 @@
     "room_layout",
     "planned_length_min",
     "session_end",
-    "engagement"
+    "engagement",
+    "planned_start"
   ];
 
   var LENGTH_PRESETS = ["90", "60", "45", "30"];
@@ -99,6 +100,8 @@
   var setupEditCloseTouched = false;
   var layoutTarget = "setup";
   var layoutDraft = { ids: [], other: "" };
+  var setupVisitKey = null;
+  var pendingSetupStart = "";
   var editOtherGroupKept = null;
   var deletingId = null;
 
@@ -292,6 +295,7 @@
       title: "",
       speakers: "",
       plannedStart: toDatetimeLocal(now),
+      plannedStartEdited: false,
       observer: observer || "",
       estimatedParticipants: null,
       roomName: "",
@@ -777,9 +781,14 @@
     return null;
   }
 
+  function formatPlannedStart(d) {
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + formatHM(d);
+  }
+
   function buildCsv(session) {
     var room = speakersList(session).join("; ");
     var sessionEnd = sessionEndDate(session);
+    var planned = parseDatetimeLocal(session.plannedStart);
     var lines = [CSV_HEADERS.join(",")];
     orderedSegments(session).forEach(function (seg) {
       var secs = segmentSeconds(seg);
@@ -800,7 +809,8 @@
         csvCell(layoutSummary(session)),
         session.plannedLengthMin == null ? "" : String(session.plannedLengthMin),
         csvCell(sessionEnd ? formatStamp(sessionEnd) : ""),
-        csvCell(engagementOf(seg))
+        csvCell(engagementOf(seg)),
+        csvCell(planned ? formatPlannedStart(planned) : "")
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -861,7 +871,7 @@
       "Observer: " + (session.observer || "—"),
       "Estimated participants: " + (session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)),
       "Date: " + formatDateLong(planned || first || new Date(session.createdAt || Date.now())),
-      "Planned start: " + (planned ? formatHM(planned) : "—"),
+      "Planned start: " + (planned ? formatPlannedStart(planned) : "—"),
       "Planned length: " + (plannedLengthText(session) || "—"),
       "Actual start: " + (first ? formatHMS(first) : "—"),
       "Session end: " + (sessionEnd ? formatHM(sessionEnd) : "—"),
@@ -987,6 +997,7 @@
     session.title = raw.title || "";
     session.speakers = raw.speakers || "";
     session.plannedStart = raw.plannedStart || session.plannedStart;
+    session.plannedStartEdited = !!raw.plannedStartEdited;
     session.observer = raw.observer || "";
     session.estimatedParticipants = parseParticipants(raw.estimatedParticipants);
     session.roomName = raw.roomName || "";
@@ -1656,6 +1667,7 @@
     if (isBlank(current)) {
       current.observer = lastObserver() === current.observer ? current.observer : (lastObserver() || current.observer);
       current.plannedStart = toDatetimeLocal(new Date());
+      current.plannedStartEdited = false;
       current.title = "";
       current.speakers = "";
       current.estimatedParticipants = null;
@@ -2084,11 +2096,34 @@
       '<button type="button" class="btn btn-danger" data-delete>Delete</button></div></article>';
   }
 
+  function markPlannedStartEdited() {
+    var session = draftSession();
+    session.plannedStartEdited = true;
+  }
+
+  function ensurePlannedStart(session) {
+    var key = session ? session.id : "new";
+    if (setupVisitKey === key || (session && setupVisitKey === "new")) {
+      setupVisitKey = key;
+      return;
+    }
+    setupVisitKey = key;
+    if (session && session.plannedStartEdited) return;
+    var now = toDatetimeLocal(new Date());
+    if (session) {
+      session.plannedStart = now;
+      session.updatedAt = new Date().toISOString();
+      save();
+    } else {
+      pendingSetupStart = now;
+    }
+  }
+
   function renderSetup(session) {
     var model = session || {
       title: "",
       speakers: "",
-      plannedStart: toDatetimeLocal(new Date()),
+      plannedStart: pendingSetupStart || toDatetimeLocal(new Date()),
       observer: lastObserver(),
       estimatedParticipants: null,
       roomName: ""
@@ -2221,7 +2256,13 @@
     document.body.dataset.view = view;
     $("pastBtn").textContent = view === "past" ? "Back" : "Past";
     $("pastBtn").setAttribute("aria-label", view === "past" ? "Back to the session" : "Past sessions");
-    if (view === "setup") renderSetup(session && session.status === "setup" ? session : null);
+    if (view === "setup") {
+      var setupSession = session && session.status === "setup" ? session : null;
+      ensurePlannedStart(setupSession);
+      renderSetup(setupSession);
+    } else {
+      setupVisitKey = null;
+    }
     if (view === "live") renderLive(session);
     if (view === "report") renderReport(session);
     if (view === "past") renderPast();
@@ -2411,10 +2452,14 @@
     $("setupForm").addEventListener("submit", startTiming);
     ["sessionTitle", "speakers", "roomName", "plannedStart", "observer", "participants"].forEach(function (id) {
       $(id).addEventListener("input", function () {
+        if (id === "plannedStart") markPlannedStartEdited();
         $("setupError").textContent = "";
         persistSetupFromForm();
       });
-      $(id).addEventListener("change", persistSetupFromForm);
+      $(id).addEventListener("change", function () {
+        if (id === "plannedStart") markPlannedStartEdited();
+        persistSetupFromForm();
+      });
     });
     $("lengthChoices").addEventListener("click", function (ev) { chooseLength(ev, "setup"); });
     $("setupEditLengthChoices").addEventListener("click", function (ev) { chooseLength(ev, "edit"); });

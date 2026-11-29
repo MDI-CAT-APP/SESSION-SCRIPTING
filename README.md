@@ -94,6 +94,7 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | planned_length_min | Planned length in whole minutes. Empty when none was chosen. Repeated on every row. Older files may omit this column |
 | session_end | When the session ended, `YYYY-MM-DD HH:MM:SS`. Repeated on every row. Empty while the session is still running. Older files may omit this column and may still include a per-activity `end` column |
 | engagement | Passive, Active, Interactive, or Unclassified. One value per activity row. Older files may omit this column |
+| planned_start | Planned session start, `YYYY-MM-DD HH:MM`, including the date. Repeated on every row. Older files may omit this column |
 
 The file is UTF-8 with a byte order mark so Excel opens the text correctly.
 
