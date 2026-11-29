@@ -268,11 +268,13 @@
     <div class="modal" tabindex="-1">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="modal-top">
-        <h2 id="otherTitle">Other activity</h2>
+        <div class="modal-heading">
+          <h2 id="otherTitle">Other activity</h2>
+          <label for="otherText" class="note-required">Note required</label>
+        </div>
         <button type="button" class="btn btn-ghost" id="otherCancel">Cancel</button>
       </div>
       <div class="field">
-        <label for="otherText">Note <span class="req">Required</span></label>
         <div class="chip-row" id="otherQuick">
           <button type="button" class="chip" data-other-quick="Drawing">Drawing</button>
           <button type="button" class="chip" data-other-quick="Game">Game</button>
