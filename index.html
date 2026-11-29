@@ -133,28 +133,94 @@
       <details class="card details" id="liveDetails">
         <summary>Session details</summary>
         <div class="field">
+          <label for="liveConference">Conference name</label>
+          <input type="text" id="liveConference" autocomplete="off" enterkeyhint="next" placeholder="e.g. Annual meeting">
+        </div>
+        <div class="field">
+          <label for="liveLocation">Location</label>
+          <select id="liveLocation">
+            <option value="">Select region</option>
+            <option>Africa</option>
+            <option>America North</option>
+            <option>America Central</option>
+            <option>America South</option>
+            <option>Australia/NZ</option>
+            <option>Asia</option>
+            <option>Europe West</option>
+            <option>Europe East</option>
+            <option>Middle East</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="livePlanned">Planned session start</label>
+          <input type="datetime-local" id="livePlanned" step="60">
+        </div>
+        <div class="field">
           <label for="liveTitle">Session title</label>
-          <input type="text" id="liveTitle" autocomplete="off">
+          <input type="text" id="liveTitle" autocomplete="off" enterkeyhint="next" placeholder="Session title">
         </div>
         <div class="field">
           <label for="liveSpeakers">Speaker name(s)</label>
-          <textarea id="liveSpeakers" rows="3" placeholder="Separate names by a comma"></textarea>
+          <textarea id="liveSpeakers" rows="3" placeholder="Separate names by a comma" enterkeyhint="next"></textarea>
+        </div>
+        <div class="field hidden" id="liveFormatWrap">
+          <p class="label" id="liveFormatLabel">Multi speaker format</p>
+          <div class="format-choices" role="radiogroup" aria-labelledby="liveFormatLabel">
+            <label class="format-option"><input type="radio" name="liveSessionFormat" value="Panel"> Panel</label>
+            <label class="format-option"><input type="radio" name="liveSessionFormat" value="Serial presentations"> Serial presentations</label>
+            <label class="format-option"><input type="radio" name="liveSessionFormat" value="Presentations plus closing-panel"> Presentations plus closing-panel</label>
+          </div>
         </div>
         <div class="field">
           <label for="liveRoomName">Room name</label>
-          <input type="text" id="liveRoomName" autocomplete="off" placeholder="e.g. Hall 2">
+          <input type="text" id="liveRoomName" autocomplete="off" enterkeyhint="next" placeholder="e.g. Hall 2">
         </div>
         <div class="field">
-          <label for="livePlanned">Planned start</label>
-          <input type="datetime-local" id="livePlanned">
+          <label for="livePredefined">Pre-defined session format (if there is one)</label>
+          <input type="text" id="livePredefined" autocomplete="off" enterkeyhint="next" placeholder="Optional">
         </div>
         <div class="field">
-          <label for="liveObserver">Your name (observer)</label>
-          <input type="text" id="liveObserver" autocomplete="name">
+          <label for="liveLayoutBtn">Room layout</label>
+          <button type="button" class="layout-pick is-empty" id="liveLayoutBtn">Describe furniture setup</button>
+        </div>
+        <div class="field">
+          <label id="liveLengthLabel">Planned length in minutes</label>
+          <div class="length-choices" id="liveLengthChoices" role="radiogroup" aria-labelledby="liveLengthLabel">
+            <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="90">90</button>
+            <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="60">60</button>
+            <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="45">45</button>
+            <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="30">30</button>
+            <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="other">Other</button>
+          </div>
+          <div class="length-other hidden" id="liveLengthOtherWrap">
+            <label for="liveLengthOther">Minutes</label>
+            <input type="number" id="liveLengthOther" inputmode="numeric" min="1" max="999" step="1" enterkeyhint="next" placeholder="Minutes">
+          </div>
         </div>
         <div class="field">
           <label for="liveParticipants">Estimated nr of participants</label>
-          <input type="number" id="liveParticipants" inputmode="numeric" min="0" max="99999" step="1" placeholder="e.g. 80">
+          <input type="number" id="liveParticipants" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="next" placeholder="e.g. 80">
+        </div>
+        <div class="field">
+          <label for="liveObserver">Your name (observer)</label>
+          <input type="text" id="liveObserver" autocomplete="name" enterkeyhint="done" placeholder="Your name">
+        </div>
+        <div id="liveEndedFields" class="hidden">
+          <div class="field">
+            <label for="liveParticipantsEnd">Number of participants at close of session</label>
+            <input type="number" id="liveParticipantsEnd" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="next" placeholder="e.g. 60">
+          </div>
+          <div class="field">
+            <p class="question" id="liveCloseLabel">After the session closed</p>
+            <p class="hint hidden" id="liveCloseLegacy"></p>
+            <p class="close-readout" id="liveCloseReadout">
+              <span class="stayed" id="liveCloseStayed">50% stayed talking</span>
+              <span class="left" id="liveCloseLeft">50% left right away</span>
+            </p>
+            <div class="close-track">
+              <input type="range" class="close-range" id="liveCloseSlider" min="0" max="100" step="10" value="50" aria-labelledby="liveCloseLabel" aria-describedby="liveCloseReadout">
+            </div>
+          </div>
         </div>
       </details>
 

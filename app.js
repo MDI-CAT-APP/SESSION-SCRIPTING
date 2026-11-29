@@ -116,6 +116,7 @@
   var noteSegmentId = null;
   var editingId = null;
   var setupEditCloseTouched = false;
+  var liveCloseTouched = false;
   var closeTouched = false;
   var layoutTarget = "setup";
   var layoutDraft = { ids: [], other: "" };
@@ -837,7 +838,8 @@
       other = layoutDraft.other || "";
     } else {
       var session = currentSession();
-      if (session && session.status === "setup") {
+      var usable = session && (target === "live" ? session.status !== "setup" : session.status === "setup");
+      if (usable) {
         ids = session.roomLayouts || [];
         other = session.roomLayoutOther || "";
       }
@@ -851,6 +853,14 @@
     if (layoutTarget === "edit") {
       layoutDraft = { ids: picked.ids.slice(), other: picked.other };
       paintLayoutButton("setupEditLayoutBtn", layoutDraft.ids, layoutDraft.other);
+    } else if (layoutTarget === "live") {
+      var live = currentSession();
+      if (live) {
+        live.roomLayouts = picked.ids.slice();
+        live.roomLayoutOther = picked.other;
+        paintLayoutButton("liveLayoutBtn", live.roomLayouts, live.roomLayoutOther);
+        onLiveDetails();
+      }
     } else {
       var session = draftSession();
       session.roomLayouts = picked.ids.slice();
@@ -914,6 +924,14 @@
       paintLength("setupEditLengthChoices", "setupEditLengthOtherWrap", "setupEditLengthOther", choice, parseLengthMinutes(kept));
       if (choice !== "other") $("setupEditLengthOther").value = kept;
       if (choice === "other") $("setupEditLengthOther").focus();
+      return;
+    }
+    if (target === "live") {
+      var liveKept = $("liveLengthOther").value;
+      paintLength("liveLengthChoices", "liveLengthOtherWrap", "liveLengthOther", choice, parseLengthMinutes(liveKept));
+      if (choice !== "other") $("liveLengthOther").value = liveKept;
+      onLiveDetails();
+      if (choice === "other") $("liveLengthOther").focus();
       return;
     }
     var typed = $("lengthOther").value;
@@ -2466,12 +2484,31 @@
 
   function renderLive(session) {
     renderStrip(session);
+    setIdle("liveConference", session.conferenceName || "");
+    setIdle("liveLocation", knownLocation(session.location));
+    setIdle("livePlanned", session.plannedStart);
     setIdle("liveTitle", session.title);
     setIdle("liveSpeakers", session.speakers);
+    syncFormatUI("liveFormatWrap", "liveSessionFormat", session.speakers, session.sessionFormat);
     setIdle("liveRoomName", session.roomName || "");
-    setIdle("livePlanned", session.plannedStart);
-    setIdle("liveObserver", session.observer);
+    setIdle("livePredefined", session.predefinedFormat || "");
+    paintLayoutButton("liveLayoutBtn", session.roomLayouts || [], session.roomLayoutOther || "");
+    paintLength("liveLengthChoices", "liveLengthOtherWrap", "liveLengthOther", session.plannedLengthChoice || "", session.plannedLengthMin);
     setIdle("liveParticipants", session.estimatedParticipants == null ? "" : String(session.estimatedParticipants));
+    setIdle("liveObserver", session.observer);
+    var ended = session.status === "ended";
+    $("liveEndedFields").classList.toggle("hidden", !ended);
+    if (ended) {
+      setIdle("liveParticipantsEnd", session.participantsEnd == null ? "" : String(session.participantsEnd));
+      var closing = session.closing;
+      var hasPct = !!(closing && typeof closing.leftRightAwayPct === "number");
+      if (document.activeElement !== $("liveCloseSlider")) {
+        paintCloseSlider("liveCloseSlider", "liveCloseStayed", "liveCloseLeft", hasPct ? 100 - closing.leftRightAwayPct : 50);
+      }
+      var legacy = closing && !hasPct && closing.answer ? "Saved answer: " + closingAnswerText(session) + ". Move the slider to replace it." : "";
+      $("liveCloseLegacy").textContent = legacy;
+      $("liveCloseLegacy").classList.toggle("hidden", !legacy);
+    }
     renderRunning(session);
     renderLog($("logList"), null, session);
     $("logSection").classList.toggle("hidden", session.segments.length === 0);
@@ -2722,16 +2759,36 @@
 
   function onLiveDetails() {
     var session = currentSession();
-    if (!session) return;
+    if (!session || session.status === "setup") return;
+    session.conferenceName = $("liveConference").value;
+    session.location = knownLocation($("liveLocation").value);
+    session.plannedStart = $("livePlanned").value;
     session.title = $("liveTitle").value;
     session.speakers = $("liveSpeakers").value;
-    session.sessionFormat = sessionFormatValue(session.speakers, session.sessionFormat);
+    session.sessionFormat = readSessionFormat("liveSessionFormat", session.speakers);
+    syncFormatUI("liveFormatWrap", "liveSessionFormat", session.speakers, session.sessionFormat);
     session.roomName = $("liveRoomName").value;
-    session.plannedStart = $("livePlanned").value;
+    session.predefinedFormat = $("livePredefined").value;
     session.observer = $("liveObserver").value;
     session.estimatedParticipants = parseParticipants($("liveParticipants").value);
+    var length = readLength("liveLengthChoices", "liveLengthOther");
+    session.plannedLengthChoice = length.choice;
+    session.plannedLengthMin = length.minutes;
+    if (session.status === "ended") {
+      session.participantsEnd = parseParticipants($("liveParticipantsEnd").value);
+      var hasPct = !!(session.closing && typeof session.closing.leftRightAwayPct === "number");
+      if (hasPct || liveCloseTouched) {
+        var keptComment = session.closing && session.closing.comment ? session.closing.comment : "";
+        session.closing = {
+          leftRightAwayPct: paintCloseSlider("liveCloseSlider", "liveCloseStayed", "liveCloseLeft", $("liveCloseSlider").value),
+          answer: "",
+          otherText: "",
+          comment: keptComment
+        };
+      }
+      session.dirtyExport = true;
+    }
     session.updatedAt = new Date().toISOString();
-    if (session.status === "ended") session.dirtyExport = true;
     save();
     if (document.body.dataset.view === "live") renderStrip(session);
   }
@@ -2819,9 +2876,22 @@
     $("setupPastBtn").addEventListener("click", showPast);
     $("pastBtn").addEventListener("click", togglePast);
 
-    ["liveTitle", "liveSpeakers", "liveRoomName", "livePlanned", "liveObserver", "liveParticipants"].forEach(function (id) {
+    ["liveConference", "liveLocation", "livePlanned", "liveTitle", "liveSpeakers", "liveRoomName", "livePredefined", "liveObserver", "liveParticipants", "liveParticipantsEnd", "liveLengthOther"].forEach(function (id) {
       $(id).addEventListener("input", onLiveDetails);
       $(id).addEventListener("change", onLiveDetails);
+    });
+    document.querySelectorAll('input[name="liveSessionFormat"]').forEach(function (radio) {
+      radio.addEventListener("change", onLiveDetails);
+    });
+    $("liveLengthChoices").addEventListener("click", function (ev) { chooseLength(ev, "live"); });
+    $("liveLayoutBtn").addEventListener("click", function () { openLayoutSheet("live"); });
+    $("liveCloseSlider").addEventListener("input", function () {
+      liveCloseTouched = true;
+      onLiveDetails();
+    });
+    $("liveCloseSlider").addEventListener("change", function () {
+      liveCloseTouched = true;
+      onLiveDetails();
     });
 
     $("activityGrid").addEventListener("click", function (ev) {
