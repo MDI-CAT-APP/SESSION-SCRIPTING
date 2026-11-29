@@ -78,10 +78,6 @@
           <button type="button" class="layout-pick is-empty" id="roomLayoutBtn">Describe furniture setup</button>
         </div>
         <div class="field">
-          <label for="participants">Estimated nr of participants</label>
-          <input type="number" id="participants" name="participants" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="next" placeholder="e.g. 80">
-        </div>
-        <div class="field">
           <label id="lengthLabel">Planned length in minutes</label>
           <div class="length-choices" id="lengthChoices" role="radiogroup" aria-labelledby="lengthLabel">
             <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="90">90</button>
@@ -94,6 +90,10 @@
             <label for="lengthOther">Minutes</label>
             <input type="number" id="lengthOther" inputmode="numeric" min="1" max="999" step="1" enterkeyhint="next" placeholder="Minutes">
           </div>
+        </div>
+        <div class="field">
+          <label for="participants">Estimated nr of participants</label>
+          <input type="number" id="participants" name="participants" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="next" placeholder="e.g. 80">
         </div>
         <div class="field">
           <label for="observer">Your name (observer)</label>
@@ -464,14 +464,6 @@
         <button type="button" class="layout-pick is-empty" id="setupEditLayoutBtn">Describe furniture setup</button>
       </div>
       <div class="field">
-        <label for="setupEditParticipants">Estimated nr of participants</label>
-        <input type="number" id="setupEditParticipants" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="next" placeholder="e.g. 80">
-      </div>
-      <div class="field">
-        <label for="setupEditParticipantsEnd">Number of participants at end of session</label>
-        <input type="number" id="setupEditParticipantsEnd" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="next" placeholder="e.g. 60">
-      </div>
-      <div class="field">
         <label id="setupEditLengthLabel">Planned length in minutes</label>
         <div class="length-choices" id="setupEditLengthChoices" role="radiogroup" aria-labelledby="setupEditLengthLabel">
           <button type="button" class="length-choice" role="radio" aria-checked="false" data-length="90">90</button>
@@ -486,8 +478,16 @@
         </div>
       </div>
       <div class="field">
+        <label for="setupEditParticipants">Estimated nr of participants</label>
+        <input type="number" id="setupEditParticipants" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="next" placeholder="e.g. 80">
+      </div>
+      <div class="field">
         <label for="setupEditObserver">Your name (observer)</label>
         <input type="text" id="setupEditObserver" autocomplete="name" enterkeyhint="next" placeholder="Your name">
+      </div>
+      <div class="field">
+        <label for="setupEditParticipantsEnd">Number of participants at end of session</label>
+        <input type="number" id="setupEditParticipantsEnd" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="next" placeholder="e.g. 60">
       </div>
       <div class="field">
         <p class="question" id="setupEditCloseLabel">After the session closed</p>

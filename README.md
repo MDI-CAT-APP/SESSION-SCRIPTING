@@ -8,7 +8,7 @@ Up to four observers can each keep their own log. Nothing is uploaded by itself.
 
 Open `index.html` on the phone, or run the optional server below and open that address.
 
-1. Enter the **session title**, **speaker name(s)** (one name per line, or separated by a comma, semicolon, or “and”), the **room name**, the **planned session start** (date and time), the **room layout**, and, if you know it, the **estimated nr of participants** and the **planned length in minutes** (90, 60, 45, 30, or another number). With two or more speakers, choose a **multi speaker format**: Panel, Serial presentations, or Presentations plus end panel. **Your name** is the last field.
+1. Enter the **session title**, **speaker name(s)** (one name per line, or separated by a comma, semicolon, or “and”), the **room name**, the **planned session start** (date and time), the **room layout**, the **planned length in minutes** (90, 60, 45, 30, or another number), and, if you know it, the **estimated nr of participants**. With two or more speakers, choose a **multi speaker format**: Panel, Serial presentations, or Presentations plus end panel. **Your name** is the last field.
 2. Tap **Next**. That opens the activity screen and does not start the clock.
 3. Tap an activity to start timing. That first tap is the actual start, and the first activity begins then. Each later tap ends the activity that was running and starts the next one.
 
