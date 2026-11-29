@@ -80,12 +80,11 @@ SEGMENT_TYPES = [
 ]
 
 BUCKETS = [
-    ("Presentation (incl. introduction)", ["Introduction", "Presentation"]),
+    ("Presentation (incl. introduction, closing remarks)", ["Introduction", "Presentation", "Closing remarks"]),
     ("Conversations (CAT)", ["Conversations (CAT)", "Conversations About the Topic (CAT)", "Conversation"]),
     ("Participants feedback", ["Participants feedback", "Participant feedback", "Feedback"]),
     ("Q&A (incl. participant questions)", ["Q&A", "Participant question"]),
     ("Survey", ["Survey"]),
-    ("Closing remarks", ["Closing remarks"]),
     ("Other", ["Other activity", "Other: Drawing", "Drawing"]),
 ]
 

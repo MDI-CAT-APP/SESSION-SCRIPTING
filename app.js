@@ -22,7 +22,7 @@
   ];
 
   var BUCKETS = [
-    { id: "presentation", label: "Presentation (incl. introduction)", types: ["Introduction", "Presentation", "Closing remarks"] },
+    { id: "presentation", label: "Presentation (incl. introduction, closing remarks)", types: ["Introduction", "Presentation", "Closing remarks"] },
     { id: "conversation", label: "Conversations (CAT)", types: ["Conversation"] },
     { id: "feedback", label: "Participants feedback", types: ["Feedback"] },
     { id: "qa", label: "Q&A (incl. participant questions)", types: ["Q&A", "Participant question"] },

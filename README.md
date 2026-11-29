@@ -52,7 +52,7 @@ The report lists every activity and these totals, with the share of the session.
 - Survey
 - Other (including Drawing)
 
-The on-screen label stays **Presentation (incl. introduction)**. Closing remarks has no separate total row. The Past sessions chart still lists each activity that has time, including Closing remarks on its own.
+The on-screen label is **Presentation (incl. introduction, closing remarks)**. Closing remarks has no separate total row. The Past sessions chart still lists each activity that has time, including Closing remarks on its own.
 
 It also includes the average group size (only activities that have one) and what happened after the session closed. An older session that still has a written answer shows that answer. A skipped answer is shown as —.
 
@@ -119,7 +119,7 @@ Python 3 only. No packages to install.
 The summary is one sheet with a `section` column:
 
 - **segment_type** — each activity across all files, including Participants feedback and Closing remarks: count, total seconds, average seconds, share of all recorded time, average group size, and how many lines were plenary
-- **bucket** — the same roll-up the phone report uses (presentation includes introduction, Participants feedback is its own total, Q&A includes participant questions)
+- **bucket** — the same roll-up the phone report uses (presentation includes introduction and closing remarks, Participants feedback is its own total, Q&A includes participant questions)
 - **session** — one row per exported session: total time, average group size, room name, the setup estimate, the end-of-session participant count when the CSV has it, and the average left-right-away and stayed-talking shares when the CSV has them
 - **session_segment** — each activity inside one session, with that session's share of time
 - **total** — everything added together, including the average of those shares across sessions that recorded one
