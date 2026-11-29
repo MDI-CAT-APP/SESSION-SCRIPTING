@@ -81,7 +81,7 @@
     { id: "auditorium", label: "Auditorium" },
     { id: "theatre", label: "Theatre" },
     { id: "classroom", label: "Classroom" },
-    { id: "dinner", label: "Dinner tables" },
+    { id: "dinner", label: "Large Round (dinner) Tables" },
     { id: "small", label: "Small tables" },
     { id: "u-shape", label: "U-shape" },
     { id: "standing-tables", label: "Standing tables" },
