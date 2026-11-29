@@ -76,7 +76,7 @@ SEGMENT_TYPES = [
     "Conversations (CAT)",
     "Participant question",
     "Q&A",
-    "Participants feedback",
+    "Participants feedback plenary",
     "Survey",
     "Closing remarks",
     "Other: Drawing",
@@ -86,7 +86,7 @@ SEGMENT_TYPES = [
 BUCKETS = [
     ("Presentation (incl. introduction, closing remarks)", ["Introduction", "Presentation", "Closing remarks"]),
     ("Conversations (CAT)", ["Conversations (CAT)", "Conversations About the Topic (CAT)", "Conversation"]),
-    ("Participants feedback", ["Participants feedback", "Participant feedback", "Feedback"]),
+    ("Participants feedback plenary", ["Participants feedback plenary", "Participants feedback", "Participant feedback", "Feedback"]),
     ("Q&A (incl. participant questions)", ["Q&A", "Participant question"]),
     ("Survey", ["Survey"]),
     ("Other", ["Other activity", "Other: Drawing", "Drawing"]),
@@ -99,8 +99,8 @@ def canonical_segment_type(row: dict[str, str]) -> str:
     note = (row.get("note") or "").strip()
     if name in {"Conversation", "Conversations (CAT)", "Conversations About the Topic (CAT)"}:
         return "Conversations (CAT)"
-    if name in {"Feedback", "Participant feedback", "Participants feedback"}:
-        return "Participants feedback"
+    if name in {"Feedback", "Participant feedback", "Participants feedback", "Participants feedback plenary"}:
+        return "Participants feedback plenary"
     if name == "Drawing" or name == "Other: Drawing":
         return "Other: Drawing"
     if name == "Other activity" and (note == "Drawing" or note.startswith("Drawing - ")):
@@ -118,16 +118,18 @@ _PASSIVE_NAMES = {
     "question from a participant",
     "q&a",
     "closing remarks",
+    "feedback",
+    "participant feedback",
+    "participants feedback",
+    "participants feedback plenary",
 }
 _INTERACTIVE_NAMES = {
     "conversation",
     "conversations (cat)",
     "conversations about the topic (cat)",
-    "feedback",
-    "participant feedback",
-    "participants feedback",
 }
-_ACTIVE_HEADS = {"drawing", "game", "physical activity", "voting", "vote", "survey", "other: drawing"}
+_ACTIVE_HEADS = {"drawing", "game", "physical activity", "voting", "vote", "survey", "other: drawing", "typing text on device", "reading"}
+_PASSIVE_HEADS = {"watching a video"}
 
 
 def activity_head(text: str) -> str:
@@ -141,12 +143,13 @@ def classify_activity(name: str, note: str) -> str:
         return "Passive"
     if key in _INTERACTIVE_NAMES:
         return "Interactive"
-    if key in _ACTIVE_HEADS or activity_head(key) in _ACTIVE_HEADS:
-        return "Active"
     label = note
     if key.startswith("other activity:"):
         label = name.split(":", 1)[1]
-    if activity_head(label) in _ACTIVE_HEADS or activity_head(note) in _ACTIVE_HEADS:
+    heads = {activity_head(key), activity_head(label), activity_head(note)}
+    if heads & _PASSIVE_HEADS:
+        return "Passive"
+    if heads & _ACTIVE_HEADS or key in _ACTIVE_HEADS:
         return "Active"
     return "Unclassified"
 

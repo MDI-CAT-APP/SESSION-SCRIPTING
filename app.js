@@ -24,7 +24,7 @@
   var BUCKETS = [
     { id: "presentation", label: "Presentation (incl. introduction, closing remarks)", types: ["Introduction", "Presentation", "Closing remarks"] },
     { id: "conversation", label: "Conversations (CAT)", types: ["Conversation"] },
-    { id: "feedback", label: "Participants feedback", types: ["Feedback"] },
+    { id: "feedback", label: "Participants feedback plenary", types: ["Feedback"] },
     { id: "qa", label: "Q&A (incl. participant questions)", types: ["Q&A", "Participant question"] },
     { id: "survey", label: "Survey", types: ["Survey"] },
     { id: "other", label: "Other", types: ["Other activity"] }
@@ -101,6 +101,7 @@
     "Feedback": "Feedback",
     "Participant feedback": "Feedback",
     "Participants feedback": "Feedback",
+    "Participants feedback plenary": "Feedback",
     "Q&A": "Q&A",
     "Survey": "Survey",
     "Other activity": "Other activity"
@@ -616,7 +617,7 @@
 
   function activityLabel(type) {
     if (type === "Conversation") return "Conversations (CAT)";
-    if (type === "Feedback") return "Participants feedback";
+    if (type === "Feedback") return "Participants feedback plenary";
     return type || "";
   }
 
@@ -627,19 +628,25 @@
     return activityLabel(seg.type);
   }
 
-  function activeOtherText(text) {
-    var head = String(text || "").trim().toLowerCase().split(" - ")[0].trim();
-    return head === "drawing" || head === "game" || head === "physical activity" || head === "voting" || head === "vote";
+  function otherHead(text) {
+    return String(text || "").trim().toLowerCase().split(" - ")[0].trim();
+  }
+
+  function otherHeadIs(seg, names) {
+    var label = otherHead(seg && seg.otherLabel);
+    var note = otherHead(seg && seg.note);
+    return names.indexOf(label) !== -1 || names.indexOf(note) !== -1;
   }
 
   function engagementOf(seg) {
     var type = seg && seg.type;
     if (type === "Conversation") return "Interactive";
-    if (type === "Feedback") return "Interactive";
-    if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks") return "Passive";
+    if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks" || type === "Feedback") return "Passive";
     if (type === "Survey") return "Active";
     if (type === "Other activity" || type === "Drawing") {
-      return activeOtherText(seg.otherLabel) || activeOtherText(seg.note) ? "Active" : "Unclassified";
+      if (otherHeadIs(seg, ["watching a video"])) return "Passive";
+      if (otherHeadIs(seg, ["drawing", "game", "physical activity", "voting", "vote", "typing text on device", "reading"])) return "Active";
+      return "Unclassified";
     }
     return "Unclassified";
   }
@@ -1097,7 +1104,7 @@
 
   function normalizeSegment(raw) {
     if (!raw || typeof raw !== "object" || !raw.start) return null;
-    var storedType = raw.type === "Conversations About the Topic (CAT)" || raw.type === "Conversations (CAT)" ? "Conversation" : raw.type === "Participant feedback" || raw.type === "Participants feedback" ? "Feedback" : raw.type;
+    var storedType = raw.type === "Conversations About the Topic (CAT)" || raw.type === "Conversations (CAT)" ? "Conversation" : raw.type === "Participant feedback" || raw.type === "Participants feedback" || raw.type === "Participants feedback plenary" ? "Feedback" : raw.type;
     var legacyDrawing = storedType === "Drawing";
     var type = legacyDrawing || ACTIVITY_TYPES.indexOf(storedType) === -1 ? "Other activity" : storedType;
     var otherLabel = (raw.otherLabel || "").trim();
