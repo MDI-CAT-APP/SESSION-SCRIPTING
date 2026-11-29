@@ -69,6 +69,10 @@
           </select>
         </div>
         <div class="field">
+          <label for="plannedStart">Planned session start</label>
+          <input type="datetime-local" id="plannedStart" name="plannedStart" step="60" required>
+        </div>
+        <div class="field">
           <label for="sessionTitle">Session title</label>
           <input type="text" id="sessionTitle" name="sessionTitle" autocomplete="off" enterkeyhint="next" placeholder="Session title" required>
         </div>
@@ -87,10 +91,6 @@
         <div class="field">
           <label for="roomName">Room name</label>
           <input type="text" id="roomName" name="roomName" autocomplete="off" enterkeyhint="next" placeholder="e.g. Hall 2">
-        </div>
-        <div class="field">
-          <label for="plannedStart">Planned session start</label>
-          <input type="datetime-local" id="plannedStart" name="plannedStart" step="60" required>
         </div>
         <div class="field">
           <label for="predefinedFormat">Pre-defined session format (if there is one)</label>
@@ -478,6 +478,10 @@
         </select>
       </div>
       <div class="field">
+        <label for="setupEditPlanned">Planned session start</label>
+        <input type="datetime-local" id="setupEditPlanned">
+      </div>
+      <div class="field">
         <label for="setupEditTitle">Session title</label>
         <input type="text" id="setupEditTitle" autocomplete="off" enterkeyhint="next" placeholder="e.g. Opening keynote">
       </div>
@@ -496,10 +500,6 @@
       <div class="field">
         <label for="setupEditRoom">Room name</label>
         <input type="text" id="setupEditRoom" autocomplete="off" enterkeyhint="next" placeholder="e.g. Hall 2">
-      </div>
-      <div class="field">
-        <label for="setupEditPlanned">Planned session start</label>
-        <input type="datetime-local" id="setupEditPlanned">
       </div>
       <div class="field">
         <label for="setupEditPredefined">Pre-defined session format (if there is one)</label>
