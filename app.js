@@ -56,7 +56,8 @@
     "session_end",
     "engagement",
     "planned_start",
-    "participants_end"
+    "participants_end",
+    "session_format"
   ];
 
   var LENGTH_PRESETS = ["90", "60", "45", "30"];
@@ -295,6 +296,7 @@
       updatedAt: now.toISOString(),
       title: "",
       speakers: "",
+      sessionFormat: "",
       plannedStart: toDatetimeLocal(now),
       plannedStartEdited: false,
       observer: observer || "",
@@ -389,11 +391,37 @@
     return "";
   }
 
-  function speakersList(session) {
-    return String(session.speakers || "")
-      .split(/\r?\n/)
-      .map(function (line) { return line.trim(); })
+  var SESSION_FORMATS = ["Panel", "Serial presentations", "Presentations plus end panel"];
+
+  function parseSpeakerNames(text) {
+    return String(text || "")
+      .split(/\r?\n|[,;]|\s+and\s+/i)
+      .map(function (part) { return part.trim(); })
       .filter(Boolean);
+  }
+
+  function speakersList(session) {
+    return parseSpeakerNames(session && session.speakers);
+  }
+
+  function sessionFormatValue(speakersText, stored) {
+    if (parseSpeakerNames(speakersText).length < 2) return "";
+    return SESSION_FORMATS.indexOf(stored) === -1 ? "" : stored;
+  }
+
+  function readSessionFormat(radioName, speakersText) {
+    var picked = document.querySelector('input[name="' + radioName + '"]:checked');
+    return sessionFormatValue(speakersText, picked ? picked.value : "");
+  }
+
+  function syncFormatUI(wrapId, radioName, speakersText, stored) {
+    var wrap = $(wrapId);
+    if (!wrap) return;
+    var value = sessionFormatValue(speakersText, stored);
+    var show = parseSpeakerNames(speakersText).length >= 2;
+    wrap.classList.toggle("hidden", !show);
+    var radios = document.querySelectorAll('input[name="' + radioName + '"]');
+    for (var i = 0; i < radios.length; i++) radios[i].checked = show && radios[i].value === value;
   }
 
   function segmentSeconds(seg) {
@@ -875,7 +903,8 @@
         csvCell(sessionEnd ? formatStamp(sessionEnd) : ""),
         csvCell(engagementOf(seg)),
         csvCell(planned ? formatPlannedStart(planned) : ""),
-        session.participantsEnd == null ? "" : String(session.participantsEnd)
+        session.participantsEnd == null ? "" : String(session.participantsEnd),
+        csvCell(sessionFormatValue(session.speakers, session.sessionFormat))
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -933,6 +962,7 @@
       "Room: " + ((session.roomName || "").trim() || "—"),
       "Room layout: " + (layoutSummary(session) || "—"),
       "Speakers: " + (speakersList(session).join(", ") || "—"),
+      "Session format: " + (sessionFormatValue(session.speakers, session.sessionFormat) || "—"),
       "Observer: " + (session.observer || "—"),
       "Estimated participants (at start): " + (session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)),
       "Participants at end of session: " + (session.participantsEnd == null ? "—" : String(session.participantsEnd)),
@@ -1062,6 +1092,7 @@
     session.updatedAt = raw.updatedAt || session.updatedAt;
     session.title = raw.title || "";
     session.speakers = raw.speakers || "";
+    session.sessionFormat = sessionFormatValue(session.speakers, raw.sessionFormat);
     session.plannedStart = raw.plannedStart || session.plannedStart;
     session.plannedStartEdited = !!raw.plannedStartEdited;
     session.observer = raw.observer || "";
@@ -1293,6 +1324,7 @@
     var session = draftSession();
     session.title = $("sessionTitle").value;
     session.speakers = $("speakers").value;
+    session.sessionFormat = readSessionFormat("sessionFormat", session.speakers);
     session.plannedStart = $("plannedStart").value;
     session.observer = $("observer").value;
     session.estimatedParticipants = parseParticipants($("participants").value);
@@ -1832,6 +1864,7 @@
       current.plannedStartEdited = false;
       current.title = "";
       current.speakers = "";
+      current.sessionFormat = "";
       current.estimatedParticipants = null;
       current.participantsEnd = null;
       current.roomName = "";
@@ -1878,6 +1911,7 @@
     if (!session || session.status !== "ended") return;
     $("setupEditTitle").value = session.title || "";
     $("setupEditSpeakers").value = session.speakers || "";
+    syncFormatUI("setupEditFormatWrap", "setupEditFormat", session.speakers, session.sessionFormat);
     $("setupEditRoom").value = session.roomName || "";
     $("setupEditPlanned").value = session.plannedStart || "";
     $("setupEditObserver").value = session.observer || "";
@@ -1920,6 +1954,7 @@
     }
     session.title = title;
     session.speakers = $("setupEditSpeakers").value;
+    session.sessionFormat = readSessionFormat("setupEditFormat", session.speakers);
     session.roomName = $("setupEditRoom").value.trim();
     session.plannedStart = planned;
     session.observer = observer;
@@ -2226,7 +2261,8 @@
     }).join("");
     var avg = formatAvg(totals.averageGroup);
     var comment = session.closing && session.closing.comment ? "<br>" + escapeHtml(session.closing.comment) : "";
-    return '<p class="avg-line">Estimated participants (at start): ' + escapeHtml(session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)) + "</p>" +
+    return '<p class="avg-line">Session format: ' + escapeHtml(sessionFormatValue(session.speakers, session.sessionFormat) || "—") + "</p>" +
+      '<p class="avg-line">Estimated participants (at start): ' + escapeHtml(session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)) + "</p>" +
       '<p class="avg-line">Participants at end of session: ' + escapeHtml(session.participantsEnd == null ? "—" : String(session.participantsEnd)) + "</p>" +
       '<div class="total-head"><h2>Totals</h2><div class="session-len" data-total-seconds="' + totals.totalSeconds + '">' +
       escapeHtml(totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "0 min") + "</div></div>" +
@@ -2296,6 +2332,7 @@
     };
     setIdle("sessionTitle", model.title);
     setIdle("speakers", model.speakers);
+    syncFormatUI("formatWrap", "sessionFormat", model.speakers, model.sessionFormat);
     setIdle("plannedStart", model.plannedStart || toDatetimeLocal(new Date()));
     setIdle("observer", model.observer);
     setIdle("participants", model.estimatedParticipants == null ? "" : String(model.estimatedParticipants));
@@ -2565,6 +2602,7 @@
     if (!session) return;
     session.title = $("liveTitle").value;
     session.speakers = $("liveSpeakers").value;
+    session.sessionFormat = sessionFormatValue(session.speakers, session.sessionFormat);
     session.roomName = $("liveRoomName").value;
     session.plannedStart = $("livePlanned").value;
     session.observer = $("liveObserver").value;
@@ -2580,6 +2618,7 @@
     var session = draftSession();
     session.title = $("sessionTitle").value.trim();
     session.speakers = $("speakers").value;
+    session.sessionFormat = readSessionFormat("sessionFormat", session.speakers);
     session.plannedStart = $("plannedStart").value || toDatetimeLocal(new Date());
     session.observer = $("observer").value.trim();
     session.estimatedParticipants = parseParticipants($("participants").value);
@@ -2621,11 +2660,21 @@
         if (id === "plannedStart") markPlannedStartEdited();
         $("setupError").textContent = "";
         persistSetupFromForm();
+        if (id === "speakers") {
+          var current = currentSession();
+          syncFormatUI("formatWrap", "sessionFormat", $("speakers").value, current ? current.sessionFormat : "");
+        }
       });
       $(id).addEventListener("change", function () {
         if (id === "plannedStart") markPlannedStartEdited();
         persistSetupFromForm();
       });
+    });
+    document.querySelectorAll('input[name="sessionFormat"]').forEach(function (radio) {
+      radio.addEventListener("change", persistSetupFromForm);
+    });
+    $("setupEditSpeakers").addEventListener("input", function () {
+      syncFormatUI("setupEditFormatWrap", "setupEditFormat", $("setupEditSpeakers").value, readSessionFormat("setupEditFormat", $("setupEditSpeakers").value));
     });
     $("lengthChoices").addEventListener("click", function (ev) { chooseLength(ev, "setup"); });
     $("setupEditLengthChoices").addEventListener("click", function (ev) { chooseLength(ev, "edit"); });

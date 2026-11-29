@@ -51,6 +51,14 @@
           <label for="speakers">Speaker name(s)</label>
           <textarea id="speakers" name="speakers" rows="3" placeholder="One name per line" enterkeyhint="next"></textarea>
         </div>
+        <div class="field hidden" id="formatWrap">
+          <p class="label" id="formatLabel">Session format</p>
+          <div class="format-choices" role="radiogroup" aria-labelledby="formatLabel">
+            <label class="format-option"><input type="radio" name="sessionFormat" value="Panel"> Panel</label>
+            <label class="format-option"><input type="radio" name="sessionFormat" value="Serial presentations"> Serial presentations</label>
+            <label class="format-option"><input type="radio" name="sessionFormat" value="Presentations plus end panel"> Presentations plus end panel</label>
+          </div>
+        </div>
         <div class="field">
           <label for="roomName">Room name</label>
           <input type="text" id="roomName" name="roomName" autocomplete="off" enterkeyhint="next" placeholder="e.g. Hall 2">
@@ -428,6 +436,14 @@
       <div class="field">
         <label for="setupEditSpeakers">Speaker name(s)</label>
         <textarea id="setupEditSpeakers" rows="3" placeholder="One name per line" enterkeyhint="next"></textarea>
+      </div>
+      <div class="field hidden" id="setupEditFormatWrap">
+        <p class="label" id="setupEditFormatLabel">Session format</p>
+        <div class="format-choices" role="radiogroup" aria-labelledby="setupEditFormatLabel">
+          <label class="format-option"><input type="radio" name="setupEditFormat" value="Panel"> Panel</label>
+          <label class="format-option"><input type="radio" name="setupEditFormat" value="Serial presentations"> Serial presentations</label>
+          <label class="format-option"><input type="radio" name="setupEditFormat" value="Presentations plus end panel"> Presentations plus end panel</label>
+        </div>
       </div>
       <div class="field">
         <label for="setupEditRoom">Room name</label>
