@@ -18,16 +18,19 @@
     "Feedback",
     "Survey",
     "Closing remarks",
+    "Writing",
+    "Reading",
+    "Drawing",
     "Other activity"
   ];
 
   var BUCKETS = [
     { id: "presentation", label: "Presentation (incl. introduction, closing remarks)", types: ["Introduction", "Presentation", "Closing remarks"] },
     { id: "conversation", label: "Conversations (CAT)", types: ["Conversation"] },
-    { id: "feedback", label: "Participants feedback plenary", types: ["Feedback"] },
+    { id: "feedback", label: "Plenary feedback", types: ["Feedback"] },
     { id: "qa", label: "Q&A (incl. participant questions)", types: ["Q&A", "Participant question"] },
     { id: "survey", label: "Survey", types: ["Survey"] },
-    { id: "other", label: "Other", types: ["Other activity"] }
+    { id: "other", label: "Other", types: ["Other activity", "Writing", "Reading", "Drawing"] }
   ];
 
   var CLOSING_OPTIONS = [
@@ -103,6 +106,7 @@
     "Participant feedback": "Feedback",
     "Participants feedback": "Feedback",
     "Participants feedback plenary": "Feedback",
+    "Plenary feedback": "Feedback",
     "Q&A": "Q&A",
     "Survey": "Survey",
     "Other activity": "Other activity"
@@ -625,13 +629,15 @@
 
   function activityLabel(type) {
     if (type === "Conversation") return "Conversations (CAT)";
-    if (type === "Feedback") return "Participants feedback plenary";
+    if (type === "Feedback") return "Plenary feedback";
     return type || "";
   }
 
   var OTHER_LABELS = {
     "typing text on device": "Writing",
     "writing": "Writing",
+    "reading": "Reading",
+    "drawing": "Drawing",
     "watching a video": "Watch video",
     "watch video": "Watch video",
     "panel discussion / panel debate": "Panel discussion",
@@ -640,6 +646,12 @@
     "panel interview": "Panel interview",
     "panel debate": "Panel debate"
   };
+
+  function promotedDeskActivity(label) {
+    var name = canonicalOtherLabel(label);
+    if (name === "Writing" || name === "Reading" || name === "Drawing") return name;
+    return "";
+  }
 
   function canonicalOtherLabel(text) {
     var raw = String(text || "").trim();
@@ -672,8 +684,8 @@
     var type = seg && seg.type;
     if (type === "Conversation") return "Interactive";
     if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks" || type === "Feedback") return "Passive";
-    if (type === "Survey") return "Active";
-    if (type === "Other activity" || type === "Drawing") {
+    if (type === "Survey" || type === "Writing" || type === "Reading" || type === "Drawing") return "Active";
+    if (type === "Other activity") {
       if (otherHeadIs(seg, ["watching a video", "watch video", "panel discussion / panel debate", "panel", "panel discussion", "panel interview", "panel debate", "eating", "drinking"])) return "Passive";
       if (otherHeadIs(seg, ["drawing", "game", "physical activity", "voting", "vote", "typing text on device", "writing", "reading", "dancing"])) return "Active";
       return "Unclassified";
@@ -1169,11 +1181,14 @@
 
   function normalizeSegment(raw) {
     if (!raw || typeof raw !== "object" || !raw.start) return null;
-    var storedType = raw.type === "Conversations About the Topic (CAT)" || raw.type === "Conversations (CAT)" ? "Conversation" : raw.type === "Participant feedback" || raw.type === "Participants feedback" || raw.type === "Participants feedback plenary" ? "Feedback" : raw.type;
-    var legacyDrawing = storedType === "Drawing";
-    var type = legacyDrawing || ACTIVITY_TYPES.indexOf(storedType) === -1 ? "Other activity" : storedType;
+    var storedType = raw.type === "Conversations About the Topic (CAT)" || raw.type === "Conversations (CAT)" ? "Conversation" : raw.type === "Participant feedback" || raw.type === "Participants feedback" || raw.type === "Participants feedback plenary" || raw.type === "Plenary feedback" ? "Feedback" : raw.type;
+    var type = ACTIVITY_TYPES.indexOf(storedType) === -1 ? "Other activity" : storedType;
     var otherLabel = canonicalOtherLabel(raw.otherLabel);
-    if (legacyDrawing && !otherLabel) otherLabel = "Drawing";
+    var promoted = type === "Other activity" ? promotedDeskActivity(otherLabel) : "";
+    if (promoted) {
+      type = promoted;
+      otherLabel = "";
+    }
     if (type === "Other activity" && storedType !== "Other activity" && !otherLabel) otherLabel = String(storedType || "");
     var storedSize = parseGroupSize(raw.groupSize);
     var avg = normalizeGroupAvg(raw.groupSizeAvg, storedSize);

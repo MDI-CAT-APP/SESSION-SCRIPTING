@@ -12,9 +12,9 @@ Open `index.html` on the phone, or run the optional server below and open that a
 2. Tap **Next**. That opens the activity screen and does not start the clock.
 3. Tap an activity to start timing. That first tap is the actual start, and the first activity begins then. Each later tap ends the activity that was running and starts the next one.
 
-Each activity is Passive, Active, Interactive, or Unclassified. Introduction, Presentation, Participant question, Q&A, Closing remarks, and Participants feedback plenary are Passive. Survey, and Other activity labelled Drawing, Game, Physical activity, Voting, Writing, Reading, or Dancing, are Active. Watch video, Panel interview, Panel discussion, Panel debate, Eating, and Drinking are Passive. Older files may still say Typing text on device, Watching a video, Panel, or Panel discussion / panel debate. Panel and Panel discussion / panel debate are kept as Panel discussion. Conversations (CAT) is Interactive. Any other Other activity text is Unclassified. There is no separate break, voting, or setup button.
+Each activity is Passive, Active, Interactive, or Unclassified. Introduction, Presentation, Participant question, Q&A, Closing remarks, and Plenary feedback are Passive. Survey, Writing, Reading, Drawing, and Other activity labelled Game, Physical activity, Voting, or Dancing, are Active. Watch video, Panel interview, Panel discussion, Panel debate, Eating, and Drinking are Passive. Older files may still say Typing text on device, Watching a video, Panel, or Panel discussion / panel debate. Panel and Panel discussion / panel debate are kept as Panel discussion. Feedback, Participant feedback, Participants feedback, and Participants feedback plenary are kept as Plenary feedback. Conversations (CAT) is Interactive. Any other Other activity text is Unclassified. There is no separate break, voting, or setup button.
 
-Activities: Introduction, Presentation, Conversations (CAT), Participant question, Q&A, Participants feedback plenary, Survey, Closing remarks, and Other activity. Older logs stored CAT as Conversation and Participants feedback plenary as Feedback; the phone still keeps those keys and shows the current names. Tapping an activity starts it at once. Other activity opens a sheet first: the note is required, Cancel leaves the previous activity running, and the quick picks are tiles: Panel interview, Panel discussion, and Panel debate; Writing, Reading, and Drawing; Game, Physical activity, and Watch video; Eating, Drinking, and Dancing, so the line can read Other activity: Drawing. Older logs that used a separate Drawing category are kept as that same line.
+Activities: Introduction, Presentation, Conversations (CAT), Participant question, Q&A, Plenary feedback, Writing, Reading, Drawing, Survey, Closing remarks, and Other activity. Older logs stored CAT as Conversation and Plenary feedback as Feedback. Tapping an activity starts it at once. Writing, Reading, and Drawing start on the first tap. Other activity opens a sheet first: the note is required, Cancel leaves the previous activity running, and the quick picks are tiles: Panel interview, Panel discussion, and Panel debate; Game, Physical activity, and Watch video; Eating, Drinking, and Dancing. Older logs that stored Drawing, Writing, or Reading inside Other activity are kept as those activities.
 
 The on-screen log is a dense list: one 13px line per activity, with its start time, name, and length. It does not show an end time. A running line shows the live length. A note or group size is shortened on that same line. The full text and group size are in Edit. In the text report and on the ended page, a start is `14h30`, a length is `12min34` (or `1h05min09` past an hour), and the session end is `Session end: 15h45`.
 
@@ -47,7 +47,7 @@ The report lists every activity and these totals, with the share of the session.
 
 - Presentation (including introduction and closing remarks)
 - Conversations (CAT)
-- Participants feedback plenary
+- Plenary feedback
 - Q&A (including participant questions)
 - Survey
 - Other (including Drawing)
@@ -84,7 +84,7 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | left_right_away_pct | Share who left right away, 0–100, when the slider was moved. `-` when the session was saved without moving it. Blank when the question was skipped or the session still has an older written answer. Repeated on every row |
 | room_name | Room name from setup. Repeated on every row of that session |
 | room_speakers | Speaker names, separated by `; ` |
-| segment_type | Introduction, Presentation, Conversations (CAT), Participant question, Q&A, Participants feedback plenary, Survey, Closing remarks, or Other activity. Older files may say Conversation for CAT, and Feedback or Participants feedback for Participants feedback plenary. A former Drawing line is Other activity, with Drawing in the note |
+| segment_type | Introduction, Presentation, Conversations (CAT), Participant question, Q&A, Plenary feedback, Writing, Reading, Drawing, Survey, Closing remarks, or Other activity. Older files may say Conversation for CAT, and Feedback, Participant feedback, Participants feedback, or Participants feedback plenary for Plenary feedback. Older Writing, Reading, and Drawing lines may be Other activity, with that name in the note |
 | start | Local activity start, `YYYY-MM-DD HH:MM` |
 | duration_seconds | Whole seconds |
 | group_size | Empty, or a whole number. Empty when the group size avg is plenary |
@@ -123,8 +123,8 @@ Python 3 only. No packages to install.
 
 The summary is one sheet with a `section` column:
 
-- **segment_type** — each activity across all files, including Participants feedback plenary and Closing remarks: count, total seconds, average seconds, share of all recorded time, average group size, and how many lines were plenary
-- **bucket** — the same roll-up the phone report uses (presentation includes introduction and closing remarks, Participants feedback plenary is its own total, Q&A includes participant questions)
+- **segment_type** — each activity across all files, including Plenary feedback and Closing remarks: count, total seconds, average seconds, share of all recorded time, average group size, and how many lines were plenary
+- **bucket** — the same roll-up the phone report uses (presentation includes introduction and closing remarks, Plenary feedback is its own total, Q&A includes participant questions)
 - **session** — one row per exported session: total time, average group size, room name, the setup estimate, the end-of-session participant count when the CSV has it, and the average left-right-away and stayed-talking shares when the CSV has them
 - **session_segment** — each activity inside one session, with that session's share of time
 - **total** — everything added together, including the average of those shares across sessions that recorded one

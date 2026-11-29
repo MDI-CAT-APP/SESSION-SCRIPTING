@@ -77,20 +77,22 @@ SEGMENT_TYPES = [
     "Conversations (CAT)",
     "Participant question",
     "Q&A",
-    "Participants feedback plenary",
+    "Plenary feedback",
     "Survey",
     "Closing remarks",
-    "Other: Drawing",
+    "Writing",
+    "Reading",
+    "Drawing",
     "Other activity",
 ]
 
 BUCKETS = [
     ("Presentation (incl. introduction, closing remarks)", ["Introduction", "Presentation", "Closing remarks"]),
     ("Conversations (CAT)", ["Conversations (CAT)", "Conversations About the Topic (CAT)", "Conversation"]),
-    ("Participants feedback plenary", ["Participants feedback plenary", "Participants feedback", "Participant feedback", "Feedback"]),
+    ("Plenary feedback", ["Plenary feedback", "Participants feedback plenary", "Participants feedback", "Participant feedback", "Feedback"]),
     ("Q&A (incl. participant questions)", ["Q&A", "Participant question"]),
     ("Survey", ["Survey"]),
-    ("Other", ["Other activity", "Other: Drawing", "Drawing"]),
+    ("Other", ["Other activity", "Other: Drawing", "Drawing", "Writing", "Reading"]),
 ]
 
 
@@ -100,12 +102,20 @@ def canonical_segment_type(row: dict[str, str]) -> str:
     note = (row.get("note") or "").strip()
     if name in {"Conversation", "Conversations (CAT)", "Conversations About the Topic (CAT)"}:
         return "Conversations (CAT)"
-    if name in {"Feedback", "Participant feedback", "Participants feedback", "Participants feedback plenary"}:
-        return "Participants feedback plenary"
-    if name == "Drawing" or name == "Other: Drawing":
-        return "Other: Drawing"
-    if name == "Other activity" and (note == "Drawing" or note.startswith("Drawing - ")):
-        return "Other: Drawing"
+    if name in {"Feedback", "Participant feedback", "Participants feedback", "Participants feedback plenary", "Plenary feedback"}:
+        return "Plenary feedback"
+    if name in {"Writing", "Reading", "Drawing"}:
+        return name
+    if name == "Other: Drawing":
+        return "Drawing"
+    if name == "Other activity":
+        head = activity_head(note)
+        if head in {"writing", "typing text on device"}:
+            return "Writing"
+        if head == "reading":
+            return "Reading"
+        if head == "drawing":
+            return "Drawing"
     return name
 
 
@@ -123,6 +133,7 @@ _PASSIVE_NAMES = {
     "participant feedback",
     "participants feedback",
     "participants feedback plenary",
+    "plenary feedback",
 }
 _INTERACTIVE_NAMES = {
     "conversation",
