@@ -792,6 +792,12 @@ input:focus, textarea:focus, select:focus {
 
 .undo-btn:disabled { opacity: 0.4; }
 
+.quick-picks {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
 .activity-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
