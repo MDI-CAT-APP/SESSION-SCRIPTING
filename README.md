@@ -12,6 +12,8 @@ Open `index.html` on the phone, or run the optional server below and open that a
 2. Tap **Next**. That opens the activity screen and does not start the clock.
 3. Tap an activity to start timing. That first tap is the actual start, and the first activity begins then. Each later tap ends the activity that was running and starts the next one.
 
+Each activity is Passive, Active, Interactive, or Unclassified. Introduction, Presentation, Participant question, Q&A, and Closing remarks are Passive. Survey, and Other activity labelled Drawing, Game, Physical activity, or Voting, are Active. Conversations (CAT) and Participants feedback are Interactive. Any other Other activity text is Unclassified. There is no separate break, voting, or setup button.
+
 Activities: Introduction, Presentation, Conversations (CAT), Participant question, Q&A, Participants feedback, Survey, Closing remarks, and Other activity. Older logs stored CAT as Conversation and Participants feedback as Feedback; the phone still keeps those keys and shows the current names. Tapping an activity starts it at once. Other activity opens a sheet first: the note is required, Cancel leaves the previous activity running, and Drawing, Game, and Physical activity are quick picks, so the line can read Other activity: Drawing. Older logs that used a separate Drawing category are kept as that same line.
 
 The on-screen log is a dense list: one 13px line per activity, with its start time, name, and length. It does not show an end time. A running line shows the live length. A note or group size is shortened on that same line. The full text and group size are in Edit. The text report uses the same start time and duration, and the session end as `Session end: HH:MM`.
@@ -91,6 +93,7 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | room_layout | Room layouts chosen on setup, separated by commas. Other includes its description, for example `Other (U-shape)`. Repeated on every row. Older files may omit this column |
 | planned_length_min | Planned length in whole minutes. Empty when none was chosen. Repeated on every row. Older files may omit this column |
 | session_end | When the session ended, `YYYY-MM-DD HH:MM:SS`. Repeated on every row. Empty while the session is still running. Older files may omit this column and may still include a per-activity `end` column |
+| engagement | Passive, Active, Interactive, or Unclassified. One value per activity row. Older files may omit this column |
 
 The file is UTF-8 with a byte order mark so Excel opens the text correctly.
 

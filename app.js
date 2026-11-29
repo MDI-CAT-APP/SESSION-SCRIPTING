@@ -54,7 +54,8 @@
     "conversation_topic_task",
     "room_layout",
     "planned_length_min",
-    "session_end"
+    "session_end",
+    "engagement"
   ];
 
   var LENGTH_PRESETS = ["90", "60", "45", "30"];
@@ -520,6 +521,56 @@
     return activityLabel(seg.type);
   }
 
+  function activeOtherText(text) {
+    var head = String(text || "").trim().toLowerCase().split(" - ")[0].trim();
+    return head === "drawing" || head === "game" || head === "physical activity" || head === "voting" || head === "vote";
+  }
+
+  function engagementOf(seg) {
+    var type = seg && seg.type;
+    if (type === "Conversation") return "Interactive";
+    if (type === "Feedback") return "Interactive";
+    if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks") return "Passive";
+    if (type === "Survey") return "Active";
+    if (type === "Other activity" || type === "Drawing") {
+      return activeOtherText(seg.otherLabel) || activeOtherText(seg.note) ? "Active" : "Unclassified";
+    }
+    return "Unclassified";
+  }
+
+  function engagementDuration(seconds) {
+    return seconds ? formatSeconds(seconds) : "0 min";
+  }
+
+  function engagementTotals(session) {
+    var order = ["Passive", "Active", "Interactive", "Unclassified"];
+    var seconds = { Passive: 0, Active: 0, Interactive: 0, Unclassified: 0 };
+    (session && session.segments ? session.segments : []).forEach(function (seg) {
+      var secs = segmentSeconds(seg);
+      if (secs == null) return;
+      var name = engagementOf(seg);
+      if (seconds[name] == null) name = "Unclassified";
+      seconds[name] += secs;
+    });
+    var total = 0;
+    order.forEach(function (name) { total += seconds[name]; });
+    var present = order.filter(function (name) { return seconds[name] > 0; });
+    var tenths = shareTenths(present.map(function (name) { return seconds[name]; }), total);
+    var share = {};
+    present.forEach(function (name, index) { share[name] = tenths[index]; });
+    return order.map(function (name) {
+      return { name: name, seconds: seconds[name], tenths: share[name] || 0 };
+    });
+  }
+
+  function engagementSummaryLines(session) {
+    return engagementTotals(session).filter(function (row) {
+      return row.name !== "Unclassified" || row.seconds > 0;
+    }).map(function (row) {
+      return row.name + ": " + engagementDuration(row.seconds) + " (" + (row.tenths / 10).toFixed(1) + "%)";
+    });
+  }
+
   function exportNoteText(seg) {
     var label = (seg.otherLabel || "").trim();
     var note = (seg.note || "").trim();
@@ -748,7 +799,8 @@
         csvCell(seg.type === "Conversation" ? (seg.conversationTopic || "") : ""),
         csvCell(layoutSummary(session)),
         session.plannedLengthMin == null ? "" : String(session.plannedLengthMin),
-        csvCell(sessionEnd ? formatStamp(sessionEnd) : "")
+        csvCell(sessionEnd ? formatStamp(sessionEnd) : ""),
+        csvCell(engagementOf(seg))
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -757,7 +809,7 @@
   function segmentScriptLine(seg) {
     var start = formatHMS(new Date(seg.start));
     var extra = groupPhrase(seg);
-    var label = segmentLabel(seg);
+    var label = segmentLabel(seg) + " [" + engagementOf(seg) + "]";
     if (!seg.end) return start + " (running) " + label + extra;
     return start + " (" + formatSeconds(segmentSeconds(seg)) + ") " + label + extra;
   }
@@ -823,6 +875,8 @@
       lines.push(bucket.label + ": " + formatSeconds(bucket.seconds) + " (" + (bucket.tenths / 10).toFixed(1) + "%)");
     });
     lines.push("Average group size: " + (formatAvg(totals.averageGroup) || "—"));
+    lines.push("", "ENGAGEMENT");
+    engagementSummaryLines(session).forEach(function (line) { lines.push(line); });
     lines.push("", "ACTIVITIES");
     if (!segs.length) {
       lines.push("(no activities)");
@@ -1999,6 +2053,14 @@
       '<div class="total-head"><h2>Totals</h2><div class="session-len" data-total-seconds="' + totals.totalSeconds + '">' +
       escapeHtml(totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "0 min") + "</div></div>" +
       rows +
+      '<p class="engagement-kicker">Engagement</p>' +
+      engagementTotals(session).filter(function (row) { return row.name !== "Unclassified" || row.seconds > 0; }).map(function (row) {
+        var pct = (row.tenths / 10).toFixed(1);
+        return '<div class="total-row" data-engagement="' + row.name + '" data-seconds="' + row.seconds + '" data-percent="' + pct + '">' +
+          '<div class="top"><strong>' + escapeHtml(row.name) + '</strong><span class="nums">' +
+          escapeHtml(engagementDuration(row.seconds)) + " · " + pct + "%</span></div>" +
+          '<div class="bar" aria-hidden="true"><span style="width:' + pct + '%"></span></div></div>';
+      }).join("") +
       '<p class="avg-line" data-group-avg="' + escapeHtml(avg == null ? "" : avg) + '">Average group size: ' +
       escapeHtml(avg == null ? "—" : avg) + "</p>" +
       (totals.plenaryCount ? '<p class="avg-line">Plenary (whole room): ' + totals.plenaryCount + "</p>" : "") +

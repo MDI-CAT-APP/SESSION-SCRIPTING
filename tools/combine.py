@@ -47,6 +47,11 @@ COLUMNS = [
     "average_group_size",
     "plenary_count",
     "session_total_seconds",
+    "engagement",
+    "passive_min",
+    "active_min",
+    "interactive_min",
+    "unclassified_min",
 ]
 
 REQUIRED = {
@@ -96,6 +101,63 @@ def canonical_segment_type(row: dict[str, str]) -> str:
     if name == "Other activity" and (note == "Drawing" or note.startswith("Drawing - ")):
         return "Other: Drawing"
     return name
+
+
+ENGAGEMENT_NAMES = ("Passive", "Active", "Interactive", "Unclassified")
+_ENGAGEMENT_CANON = {name.lower(): name for name in ENGAGEMENT_NAMES}
+_PASSIVE_NAMES = {
+    "introduction",
+    "presentation",
+    "presentations",
+    "participant question",
+    "question from a participant",
+    "q&a",
+    "closing remarks",
+}
+_INTERACTIVE_NAMES = {
+    "conversation",
+    "conversations (cat)",
+    "conversations about the topic (cat)",
+    "feedback",
+    "participant feedback",
+    "participants feedback",
+}
+_ACTIVE_HEADS = {"drawing", "game", "physical activity", "voting", "vote", "survey", "other: drawing"}
+
+
+def activity_head(text: str) -> str:
+    return (text or "").strip().lower().split(" - ")[0].strip()
+
+
+def classify_activity(name: str, note: str) -> str:
+    """Same engagement mapping as the phone app. Used when a CSV has no engagement column."""
+    key = (name or "").strip().lower()
+    if key in _PASSIVE_NAMES:
+        return "Passive"
+    if key in _INTERACTIVE_NAMES:
+        return "Interactive"
+    if key in _ACTIVE_HEADS or activity_head(key) in _ACTIVE_HEADS:
+        return "Active"
+    label = note
+    if key.startswith("other activity:"):
+        label = name.split(":", 1)[1]
+    if activity_head(label) in _ACTIVE_HEADS or activity_head(note) in _ACTIVE_HEADS:
+        return "Active"
+    return "Unclassified"
+
+
+def engagement_for(row: dict[str, str]) -> str:
+    explicit = _ENGAGEMENT_CANON.get((row.get("engagement") or "").strip().lower())
+    if explicit:
+        return explicit
+    return classify_activity(row.get("segment_type") or "", row.get("note") or "")
+
+
+def format_minutes(seconds: int) -> str:
+    if seconds <= 0:
+        return "0"
+    text = f"{seconds / 60:.2f}".rstrip("0").rstrip(".")
+    return text or "0"
 
 
 def bucket_for(segment_type: str) -> str:
@@ -244,7 +306,7 @@ def _rows_from_reader(reader: csv.DictReader) -> list[dict[str, str]]:
         raise ValueError("missing header")
     headers = {norm_header(name) for name in reader.fieldnames}
     # Older exports may include closing_mixed and a per-activity end column.
-    # conversation_topic_task, room_layout, planned_length_min, and session_end may be present or absent. None of these is required.
+    # conversation_topic_task, room_layout, planned_length_min, session_end, and engagement may be present or absent. None of these is required.
     if not REQUIRED.issubset(headers) or not ({"group_size", "group_size_avg"} & headers):
         raise ValueError("not a Session Script export")
     rows: list[dict[str, str]] = []
@@ -438,6 +500,7 @@ def main(argv: list[str] | None = None) -> int:
     grand_groups: list[int] = []
     grand_plenary = 0
     left_pcts: list[float] = []
+    grand_engagement = {name: 0 for name in ENGAGEMENT_NAMES}
     session_stats = []
 
     for session in sessions:
@@ -446,11 +509,17 @@ def main(argv: list[str] | None = None) -> int:
         total = 0
         groups: list[int] = []
         plenary_count = 0
+        engagement_seconds = {name: 0 for name in ENGAGEMENT_NAMES}
+        engagement_by_type: dict[str, set[str]] = defaultdict(set)
         for row in session["rows"]:  # type: ignore[index]
             seconds = row_seconds(row)
             if seconds is None:
                 continue
             segment_type = canonical_segment_type(row)
+            kind = engagement_for(row)
+            engagement_seconds[kind] += seconds
+            grand_engagement[kind] += seconds
+            engagement_by_type[segment_type].add(kind)
             group, plenary = group_from_row(row)
             by_type[segment_type].add(seconds, group, plenary)
             by_bucket[bucket_for(segment_type)].add(seconds, group, plenary)
@@ -484,6 +553,8 @@ def main(argv: list[str] | None = None) -> int:
                 "plenary": plenary_count,
                 "by_type": by_type,
                 "count": sum(bucket.count for bucket in by_type.values()),
+                "engagement_seconds": engagement_seconds,
+                "engagement_by_type": engagement_by_type,
             }
         )
 
@@ -556,9 +627,15 @@ def main(argv: list[str] | None = None) -> int:
             average_group_size=average_group(session["groups"]),
             plenary_count=session["plenary"],
             session_total_seconds=session["total"],
+            passive_min=format_minutes(session["engagement_seconds"]["Passive"]),
+            active_min=format_minutes(session["engagement_seconds"]["Active"]),
+            interactive_min=format_minutes(session["engagement_seconds"]["Interactive"]),
+            unclassified_min=format_minutes(session["engagement_seconds"]["Unclassified"]),
         )
+        by_engagement = session["engagement_by_type"]
         for name, share in zip(names, shares):
             bucket = by_type[name]
+            kinds = by_engagement.get(name) or set()
             add(
                 "session_segment",
                 session=session["title"],
@@ -566,6 +643,7 @@ def main(argv: list[str] | None = None) -> int:
                 room_speakers=session["room"],
                 source_file=session["source"],
                 segment_type=name,
+                engagement=next(iter(kinds)) if len(kinds) == 1 else "",
                 count=bucket.count,
                 total_duration_seconds=bucket.seconds,
                 average_duration_seconds=average_seconds(bucket.seconds, bucket.count),
@@ -590,6 +668,10 @@ def main(argv: list[str] | None = None) -> int:
         average_group_size=average_group(grand_groups),
         plenary_count=grand_plenary,
         session_total_seconds=grand_seconds,
+        passive_min=format_minutes(grand_engagement["Passive"]),
+        active_min=format_minutes(grand_engagement["Active"]),
+        interactive_min=format_minutes(grand_engagement["Interactive"]),
+        unclassified_min=format_minutes(grand_engagement["Unclassified"]),
     )
 
     output.parent.mkdir(parents=True, exist_ok=True)
