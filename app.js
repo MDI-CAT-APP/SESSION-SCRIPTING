@@ -176,8 +176,9 @@
     return s + " s";
   }
 
-  function formatElapsed(startIso) {
-    var ms = Date.now() - new Date(startIso).getTime();
+  function formatElapsed(startIso, endIso) {
+    var endMs = endIso ? new Date(endIso).getTime() : Date.now();
+    var ms = endMs - new Date(startIso).getTime();
     if (!isFinite(ms) || ms < 0) ms = 0;
     var total = Math.floor(ms / 1000);
     var h = Math.floor(total / 3600);
@@ -309,6 +310,7 @@
       segments: [],
       closing: null,
       endedAt: null,
+      endHoldAt: null,
       lastFiles: null,
       dirtyExport: false
     };
@@ -340,6 +342,17 @@
       if (!session.segments[i].end) return session.segments[i];
     }
     return null;
+  }
+
+  function heldSegment(session) {
+    if (!session || session.status === "ended" || !session.endHoldAt) return null;
+    var last = session.segments[session.segments.length - 1];
+    if (!last || last.end !== session.endHoldAt) return null;
+    return last;
+  }
+
+  function shownRunning(session) {
+    return runningSegment(session) || heldSegment(session);
   }
 
   function orderedSegments(session) {
@@ -1014,6 +1027,13 @@
     session.segments = Array.isArray(raw.segments) ? raw.segments.map(normalizeSegment).filter(Boolean) : [];
     session.closing = normalizeClosing(raw.closing);
     session.endedAt = raw.endedAt || null;
+    session.endHoldAt = raw.endHoldAt || null;
+    if (session.status === "live" && session.endHoldAt) {
+      var held = session.segments[session.segments.length - 1];
+      if (held && held.end === session.endHoldAt) held.end = null;
+      if (session.endedAt === session.endHoldAt) session.endedAt = null;
+      session.endHoldAt = null;
+    }
     session.lastFiles = raw.lastFiles && raw.lastFiles.txtName ? raw.lastFiles : null;
     session.dirtyExport = !!raw.dirtyExport;
     return session;
@@ -1450,13 +1470,38 @@
   function openEnd() {
     var session = currentSession();
     if (!session || session.status !== "live" || !session.segments.length) return;
-    captureRunningFields();
-    save();
+    if (!session.endHoldAt) {
+      captureRunningFields();
+      var running = runningSegment(session);
+      if (running) {
+        var iso = new Date().toISOString();
+        running.end = iso;
+        session.endedAt = iso;
+        session.endHoldAt = iso;
+        session.updatedAt = iso;
+        save();
+        render();
+      }
+    }
     paintCloseSlider("closeSlider", "closeStayed", "closeLeft", 50);
     $("closingComment").value = "";
     var endCount = session.participantsEnd != null ? session.participantsEnd : session.estimatedParticipants;
     $("closeParticipants").value = endCount == null ? "" : String(endCount);
     openModal("endModal");
+  }
+
+  function cancelEnd() {
+    var session = currentSession();
+    if (session && session.status === "live" && session.endHoldAt) {
+      var last = session.segments[session.segments.length - 1];
+      if (last && last.end === session.endHoldAt) last.end = null;
+      if (session.endedAt === session.endHoldAt) session.endedAt = null;
+      session.endHoldAt = null;
+      session.updatedAt = new Date().toISOString();
+      save();
+      render();
+    }
+    closeModal("endModal");
   }
 
   function isIOS() {
@@ -1544,9 +1589,9 @@
     var session = currentSession();
     if (!session || session.status !== "live" || !session.segments.length) return;
     captureRunningFields();
-    var when = new Date();
-    var running = runningSegment(session);
-    if (running) running.end = when.toISOString();
+    var last = session.segments[session.segments.length - 1];
+    var whenIso = (last && last.end) || session.endHoldAt || session.endedAt || new Date().toISOString();
+    if (last && !last.end) last.end = whenIso;
     if (storeClose) {
       session.participantsEnd = parseParticipants($("closeParticipants").value);
       session.closing = {
@@ -1559,7 +1604,8 @@
       session.closing = null;
     }
     session.status = "ended";
-    session.endedAt = when.toISOString();
+    session.endedAt = (last && last.end) || whenIso;
+    session.endHoldAt = null;
     session.updatedAt = session.endedAt;
     state.screen = null;
     closeModal("endModal");
@@ -2048,12 +2094,12 @@
 
   function renderRunning(session) {
     var card = $("runningCard");
-    var seg = runningSegment(session);
+    var seg = shownRunning(session);
     var key = seg ? [seg.id, seg.type, seg.otherLabel || "", seg.groupSizeAvg || ""].join("|") : "none";
     markPressed(seg ? seg.type : "");
     if (card.getAttribute("data-key") === key && card.contains(document.activeElement)) {
       var ticking = $("runTimer");
-      if (ticking && seg) ticking.textContent = formatElapsed(seg.start);
+      if (ticking && seg) ticking.textContent = formatElapsed(seg.start, seg.end);
       var undoLive = $("undoBtn");
       if (undoLive) undoLive.disabled = !session.segments.length;
       return;
@@ -2089,7 +2135,7 @@
     card.innerHTML =
       '<p class="run-kicker"><span class="run-dot" aria-hidden="true"></span><span class="run-kicker-label">Running:</span><span class="run-kicker-name">' + escapeHtml(segmentLabel(seg)) + "</span></p>" +
       '<div class="run-clock-row">' +
-        '<p class="run-timer" id="runTimer">' + escapeHtml(formatElapsed(seg.start)) + "</p>" +
+        '<p class="run-timer" id="runTimer">' + escapeHtml(formatElapsed(seg.start, seg.end)) + "</p>" +
         '<div class="run-actions">' +
           '<button type="button" class="undo-btn" id="runNotesBtn">Note</button>' +
           '<button type="button" class="undo-btn" id="undoBtn">Undo last tap</button>' +
@@ -2598,11 +2644,11 @@
       setupEditCloseTouched = true;
       paintCloseSlider("setupEditCloseSlider", "setupEditCloseStayed", "setupEditCloseLeft", $("setupEditCloseSlider").value);
     });
-    $("endCancel").addEventListener("click", function () { closeModal("endModal"); });
+    $("endCancel").addEventListener("click", cancelEnd);
     $("endSkip").addEventListener("click", function () { finalizeSession(false); });
     $("endSave").addEventListener("click", function () { finalizeSession(true); });
     $("endModal").addEventListener("click", function (ev) {
-      if (ev.target === $("endModal")) closeModal("endModal");
+      if (ev.target === $("endModal")) cancelEnd();
     });
 
     $("editType").addEventListener("change", toggleEditFields);
@@ -2680,7 +2726,7 @@
       else if (!$("lineDeleteModal").classList.contains("hidden")) closeModal("lineDeleteModal");
       else if (!$("noteModal").classList.contains("hidden")) skipNoteSheet();
       else if (!$("otherModal").classList.contains("hidden")) cancelOther();
-      else if (!$("endModal").classList.contains("hidden")) closeModal("endModal");
+      else if (!$("endModal").classList.contains("hidden")) cancelEnd();
       else if (!$("editModal").classList.contains("hidden")) {
         editingId = null;
         closeModal("editModal");
@@ -2721,7 +2767,9 @@
 
   function tick() {
     if (document.body.dataset.view !== "live") return;
-    var seg = runningSegment(currentSession());
+    var session = currentSession();
+    if (session && session.endHoldAt) return;
+    var seg = runningSegment(session);
     if (!seg) return;
     var label = formatElapsed(seg.start);
     var timer = $("runTimer");
