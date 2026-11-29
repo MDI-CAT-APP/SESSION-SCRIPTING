@@ -16,7 +16,7 @@ Each activity is Passive, Active, Interactive, or Unclassified. Introduction, Pr
 
 Activities: Introduction, Presentation, Conversations (CAT), Participant question, Q&A, Participants feedback, Survey, Closing remarks, and Other activity. Older logs stored CAT as Conversation and Participants feedback as Feedback; the phone still keeps those keys and shows the current names. Tapping an activity starts it at once. Other activity opens a sheet first: the note is required, Cancel leaves the previous activity running, and Drawing, Game, and Physical activity are quick picks, so the line can read Other activity: Drawing. Older logs that used a separate Drawing category are kept as that same line.
 
-The on-screen log is a dense list: one 13px line per activity, with its start time, name, and length. It does not show an end time. A running line shows the live length. A note or group size is shortened on that same line. The full text and group size are in Edit. The text report uses the same start time and duration, and the session end as `Session end: HH:MM`.
+The on-screen log is a dense list: one 13px line per activity, with its start time, name, and length. It does not show an end time. A running line shows the live length. A note or group size is shortened on that same line. The full text and group size are in Edit. In the text report and on the ended page, a start is `14h30`, a length is `12min34` (or `1h05min09` past an hour), and the session end is `Session end: 15h45`.
 
 A second tap on the same activity within 2 seconds is ignored. **Undo last tap** removes the last activity and starts the previous one again.
 

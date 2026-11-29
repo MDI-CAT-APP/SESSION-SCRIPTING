@@ -139,6 +139,20 @@
     return pad(d.getHours()) + ":" + pad(d.getMinutes());
   }
 
+  function formatReportClock(d) {
+    return pad(d.getHours()) + "h" + pad(d.getMinutes());
+  }
+
+  function formatReportLength(total) {
+    total = Math.round(Number(total) || 0);
+    if (total < 0) total = 0;
+    var h = Math.floor(total / 3600);
+    var m = Math.floor((total % 3600) / 60);
+    var s = total % 60;
+    if (h > 0) return h + "h" + pad(m) + "min" + pad(s);
+    return m + "min" + pad(s);
+  }
+
   function formatStamp(d) {
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
       " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
@@ -147,16 +161,6 @@
   function formatStampHM(d) {
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
       " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
-  }
-
-  function formatClock(total) {
-    total = Math.round(Number(total) || 0);
-    if (total < 0) total = 0;
-    var h = Math.floor(total / 3600);
-    var m = Math.floor((total % 3600) / 60);
-    var s = total % 60;
-    if (h > 0) return h + ":" + pad(m) + ":" + pad(s);
-    return pad(m) + ":" + pad(s);
   }
 
   function formatDateLong(d) {
@@ -927,11 +931,11 @@
   }
 
   function segmentScriptLine(seg) {
-    var start = formatHM(new Date(seg.start));
+    var start = formatReportClock(new Date(seg.start));
     var extra = groupPhrase(seg);
     var label = segmentLabel(seg) + " [" + engagementOf(seg) + "]";
     if (!seg.end) return start + " (running) " + label + extra;
-    return start + " (" + formatClock(segmentSeconds(seg)) + ") " + label + extra;
+    return start + " (" + formatReportLength(segmentSeconds(seg)) + ") " + label + extra;
   }
 
   function topicLine(seg) {
@@ -992,7 +996,7 @@
       "Planned start: " + (planned ? formatPlannedStart(planned) : "—"),
       "Planned length: " + (plannedLengthText(session) || "—"),
       "Actual start: " + (first ? formatHMS(first) : "—"),
-      "Session end: " + (sessionEnd ? formatHM(sessionEnd) : "—"),
+      "Session end: " + (sessionEnd ? formatReportClock(sessionEnd) : "—"),
       "Duration: " + (totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "—"),
       "",
       "After the session closed: " + closingAnswerText(session)
@@ -2068,16 +2072,16 @@
   function liveLength(startIso) {
     var ms = Date.now() - new Date(startIso).getTime();
     var total = !isFinite(ms) || ms < 0 ? 0 : Math.floor(ms / 1000);
-    return formatClock(total);
+    return formatReportLength(total);
   }
 
   function segmentItemHtml(seg) {
     var ended = !!seg.end;
     var badge = ended
-      ? '<span class="dur">' + escapeHtml(formatClock(segmentSeconds(seg))) + "</span>"
+      ? '<span class="dur">' + escapeHtml(formatReportLength(segmentSeconds(seg))) + "</span>"
       : '<span class="dur" data-live-start="' + escapeHtml(seg.start) + '">' + escapeHtml(liveLength(seg.start)) + "</span>";
     var suffix = logSuffix(seg);
-    var started = seg.start ? formatHM(new Date(seg.start)) : "";
+    var started = seg.start ? formatReportClock(new Date(seg.start)) : "";
     return '<li class="log-item" data-id="' + escapeHtml(seg.id) + '" data-type="' + escapeHtml(seg.type) + '" data-running="' + (ended ? "false" : "true") + '" data-seconds="' + (ended ? String(segmentSeconds(seg)) : "") + '">' +
       '<button type="button" class="log-line" data-edit="' + escapeHtml(seg.id) + '">' +
         (started ? '<span class="log-time">' + escapeHtml(started) + "</span>" : "") +
