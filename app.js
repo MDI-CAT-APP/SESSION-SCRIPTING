@@ -58,7 +58,8 @@
     "planned_start",
     "participants_end",
     "session_format",
-    "conference_name"
+    "conference_name",
+    "predefined_format"
   ];
 
   var LENGTH_PRESETS = ["90", "60", "45", "30"];
@@ -317,6 +318,7 @@
       updatedAt: now.toISOString(),
       title: "",
       conferenceName: "",
+      predefinedFormat: "",
       speakers: "",
       sessionFormat: "",
       plannedStart: toDatetimeLocal(now),
@@ -935,7 +937,8 @@
         csvCell(planned ? formatPlannedStart(planned) : ""),
         session.participantsEnd == null ? "" : String(session.participantsEnd),
         csvCell(sessionFormatValue(session.speakers, session.sessionFormat)),
-        csvCell((session.conferenceName || "").trim())
+        csvCell((session.conferenceName || "").trim()),
+        csvCell((session.predefinedFormat || "").trim())
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -1002,6 +1005,7 @@
     if (speakersList(session).length >= 2) {
       lines.push("Multi speaker format: " + (sessionFormatValue(session.speakers, session.sessionFormat) || "—"));
     }
+    if ((session.predefinedFormat || "").trim()) lines.push("Pre-defined session format: " + session.predefinedFormat.trim());
     lines.push(
       "Observer: " + (session.observer || "—"),
       "Estimated participants (at start): " + (session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)),
@@ -1132,6 +1136,7 @@
     session.updatedAt = raw.updatedAt || session.updatedAt;
     session.title = raw.title || "";
     session.conferenceName = String(raw.conferenceName || "");
+    session.predefinedFormat = String(raw.predefinedFormat || "");
     session.speakers = raw.speakers || "";
     session.sessionFormat = sessionFormatValue(session.speakers, raw.sessionFormat);
     session.plannedStart = raw.plannedStart || session.plannedStart;
@@ -1366,6 +1371,7 @@
     var session = draftSession();
     session.title = $("sessionTitle").value;
     session.conferenceName = $("conferenceName").value;
+    session.predefinedFormat = $("predefinedFormat").value;
     session.speakers = $("speakers").value;
     session.sessionFormat = readSessionFormat("sessionFormat", session.speakers);
     session.plannedStart = $("plannedStart").value;
@@ -1910,6 +1916,7 @@
       current.title = "";
       current.speakers = "";
       current.sessionFormat = "";
+      current.predefinedFormat = "";
       current.estimatedParticipants = null;
       current.participantsEnd = null;
       current.roomName = "";
@@ -1956,6 +1963,7 @@
     var session = currentSession();
     if (!session || session.status !== "ended") return;
     $("setupEditConference").value = session.conferenceName || "";
+    $("setupEditPredefined").value = session.predefinedFormat || "";
     $("setupEditTitle").value = session.title || "";
     $("setupEditSpeakers").value = session.speakers || "";
     syncFormatUI("setupEditFormatWrap", "setupEditFormat", session.speakers, session.sessionFormat);
@@ -2000,6 +2008,7 @@
       return;
     }
     session.conferenceName = $("setupEditConference").value.trim();
+    session.predefinedFormat = $("setupEditPredefined").value.trim();
     session.title = title;
     session.speakers = $("setupEditSpeakers").value;
     session.sessionFormat = readSessionFormat("setupEditFormat", session.speakers);
@@ -2056,7 +2065,7 @@
   }
 
   function showPast() {
-    if (document.body.dataset.view === "setup" && ($("conferenceName").value || $("sessionTitle").value || $("observer").value || $("speakers").value || $("participants").value || $("roomName").value)) {
+    if (document.body.dataset.view === "setup" && ($("conferenceName").value || $("predefinedFormat").value || $("sessionTitle").value || $("observer").value || $("speakers").value || $("participants").value || $("roomName").value)) {
       persistSetupFromForm();
     }
     if (document.body.dataset.view === "live") {
@@ -2312,10 +2321,13 @@
     var conferenceLine = (session.conferenceName || "").trim()
       ? '<p class="avg-line">Conference: ' + escapeHtml(session.conferenceName.trim()) + "</p>"
       : "";
+    var predefinedLine = (session.predefinedFormat || "").trim()
+      ? '<p class="avg-line">Pre-defined session format: ' + escapeHtml(session.predefinedFormat.trim()) + "</p>"
+      : "";
     var formatLine = speakersList(session).length >= 2
       ? '<p class="avg-line">Multi speaker format: ' + escapeHtml(sessionFormatValue(session.speakers, session.sessionFormat) || "—") + "</p>"
       : "";
-    return conferenceLine + formatLine +
+    return conferenceLine + formatLine + predefinedLine +
       '<p class="avg-line">Estimated participants (at start): ' + escapeHtml(session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)) + "</p>" +
       '<p class="avg-line">Participants at end of session: ' + escapeHtml(session.participantsEnd == null ? "—" : String(session.participantsEnd)) + "</p>" +
       '<div class="total-head"><h2>Totals</h2><div class="session-len" data-total-seconds="' + totals.totalSeconds + '">' +
@@ -2386,6 +2398,7 @@
       roomName: ""
     };
     setIdle("conferenceName", model.conferenceName || "");
+    setIdle("predefinedFormat", model.predefinedFormat || "");
     setIdle("sessionTitle", model.title);
     setIdle("speakers", model.speakers);
     syncFormatUI("formatWrap", "sessionFormat", model.speakers, model.sessionFormat);
@@ -2673,6 +2686,7 @@
     ev.preventDefault();
     var session = draftSession();
     session.conferenceName = $("conferenceName").value.trim();
+    session.predefinedFormat = $("predefinedFormat").value.trim();
     session.title = $("sessionTitle").value.trim();
     session.speakers = $("speakers").value;
     session.sessionFormat = readSessionFormat("sessionFormat", session.speakers);
@@ -2712,7 +2726,7 @@
 
   function bind() {
     $("setupForm").addEventListener("submit", startTiming);
-    ["conferenceName", "sessionTitle", "speakers", "roomName", "plannedStart", "observer", "participants"].forEach(function (id) {
+    ["conferenceName", "predefinedFormat", "sessionTitle", "speakers", "roomName", "plannedStart", "observer", "participants"].forEach(function (id) {
       $(id).addEventListener("input", function () {
         if (id === "plannedStart") markPlannedStartEdited();
         $("setupError").textContent = "";

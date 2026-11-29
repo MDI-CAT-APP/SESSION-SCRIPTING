@@ -78,6 +78,10 @@
           <input type="datetime-local" id="plannedStart" name="plannedStart" step="60" required>
         </div>
         <div class="field">
+          <label for="predefinedFormat">Pre-defined session format (if there is one)</label>
+          <input type="text" id="predefinedFormat" name="predefinedFormat" autocomplete="off" enterkeyhint="next" placeholder="Optional">
+        </div>
+        <div class="field">
           <label for="roomLayoutBtn">Room layout</label>
           <button type="button" class="layout-pick is-empty" id="roomLayoutBtn">Describe furniture setup</button>
         </div>
@@ -466,6 +470,10 @@
       <div class="field">
         <label for="setupEditPlanned">Planned session start</label>
         <input type="datetime-local" id="setupEditPlanned">
+      </div>
+      <div class="field">
+        <label for="setupEditPredefined">Pre-defined session format (if there is one)</label>
+        <input type="text" id="setupEditPredefined" autocomplete="off" enterkeyhint="next" placeholder="Optional">
       </div>
       <div class="field">
         <label for="setupEditLayoutBtn">Room layout</label>
