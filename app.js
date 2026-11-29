@@ -669,14 +669,26 @@
     }
   }
 
+  function layoutDetailOpen(ids, otherText) {
+    var list = ids || [];
+    if (String(otherText || "").trim()) return true;
+    if (list.indexOf("other") !== -1) return true;
+    return list.indexOf("small") !== -1 || list.indexOf("standing-tables") !== -1 || list.indexOf("standing") !== -1;
+  }
+
   function syncLayoutInfo() {
     var otherBox = layoutOtherBox();
-    $("layoutOtherWrap").classList.toggle("hidden", !(otherBox && otherBox.checked));
+    var open = !!(otherBox && otherBox.checked);
+    $("layoutChips").classList.toggle("hidden", !open);
+    $("layoutOtherWrap").classList.toggle("hidden", !open);
   }
 
   function onLayoutChoiceChange(ev) {
     var box = ev.target;
-    if (box && box.value === "other" && !box.checked) setLayoutChips([]);
+    if (box && box.value === "other" && !box.checked) {
+      setLayoutChips([]);
+      $("layoutOtherText").value = "";
+    }
     syncLayoutInfo();
   }
 
@@ -698,6 +710,8 @@
     (ids || []).forEach(function (id) { selected[id] = true; });
     var boxes = document.querySelectorAll("#layoutChoices input[type=checkbox]");
     for (var i = 0; i < boxes.length; i++) boxes[i].checked = !!selected[boxes[i].value];
+    var otherBox = layoutOtherBox();
+    if (otherBox && layoutDetailOpen(ids, otherText)) otherBox.checked = true;
     setLayoutChips(ids);
     $("layoutOtherText").value = otherText || "";
     syncLayoutInfo();
