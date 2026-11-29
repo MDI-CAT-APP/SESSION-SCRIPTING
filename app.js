@@ -452,7 +452,12 @@
     return "";
   }
 
-  var SESSION_FORMATS = ["Panel", "Serial presentations", "Presentations plus end panel"];
+  var SESSION_FORMATS = ["Panel", "Serial presentations", "Presentations plus closing-panel"];
+
+  function knownSessionFormat(stored) {
+    if (stored === "Presentations plus end panel") return "Presentations plus closing-panel";
+    return SESSION_FORMATS.indexOf(stored) === -1 ? "" : stored;
+  }
 
   function parseSpeakerNames(text) {
     return String(text || "")
@@ -467,7 +472,7 @@
 
   function sessionFormatValue(speakersText, stored) {
     if (parseSpeakerNames(speakersText).length < 2) return "";
-    return SESSION_FORMATS.indexOf(stored) === -1 ? "" : stored;
+    return knownSessionFormat(stored);
   }
 
   function readSessionFormat(radioName, speakersText) {

@@ -422,12 +422,17 @@ def conference_name_from_rows(rows: list[dict[str, str]]) -> str:
 
 
 def session_format_from_rows(rows: list[dict[str, str]]) -> str:
-    """Panel, serial, or end-panel format. Missing on older CSVs."""
-    allowed = {"Panel", "Serial presentations", "Presentations plus end panel"}
+    """Panel, serial, or closing-panel format. Missing on older CSVs. An older end-panel label is accepted."""
+    allowed = {
+        "Panel": "Panel",
+        "Serial presentations": "Serial presentations",
+        "Presentations plus end panel": "Presentations plus closing-panel",
+        "Presentations plus closing-panel": "Presentations plus closing-panel",
+    }
     for row in rows:
         text = (row.get("session_format") or "").strip()
         if text in allowed:
-            return text
+            return allowed[text]
     return ""
 
 

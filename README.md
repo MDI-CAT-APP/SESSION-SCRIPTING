@@ -8,7 +8,7 @@ Up to four observers can each keep their own log. Nothing is uploaded by itself.
 
 Open `index.html` on the phone, or run the optional server below and open that address.
 
-1. Enter the **conference name** and **location** (the next new session on this phone starts with the last ones you used), the **session title**, **speaker name(s)** (separate names by a comma; a new line, semicolon, or “and” also works), the **room name**, the **planned session start** (date and time), any **pre-defined session format**, the **room layout**, the **planned length in minutes** (90, 60, 45, 30, or another number), and, if you know it, the **estimated nr of participants**. With two or more speakers, choose a **multi speaker format**: Panel, Serial presentations, or Presentations plus end panel. **Your name** is the last field.
+1. Enter the **conference name** and **location** (the next new session on this phone starts with the last ones you used), the **session title**, **speaker name(s)** (separate names by a comma; a new line, semicolon, or “and” also works), the **room name**, the **planned session start** (date and time), any **pre-defined session format**, the **room layout**, the **planned length in minutes** (90, 60, 45, 30, or another number), and, if you know it, the **estimated nr of participants**. With two or more speakers, choose a **multi speaker format**: Panel, Serial presentations, or Presentations plus closing-panel. **Your name** is the last field.
 2. Tap **Next**. That opens the activity screen and does not start the clock.
 3. Tap an activity to start timing. That first tap is the actual start, and the first activity begins then. Each later tap ends the activity that was running and starts the next one.
 
@@ -97,7 +97,7 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | engagement | Passive, Active, Interactive, or Unclassified. One value per activity row. Older files may omit this column |
 | planned_start | Planned session start, `YYYY-MM-DD HH:MM`, including the date. Repeated on every row. Older files may omit this column |
 | participants_end | Number of participants at the close of the session. Empty when that question was skipped. Repeated on every row. Older files may omit this column |
-| session_format | Panel, Serial presentations, or Presentations plus end panel when there are two or more speakers. Empty otherwise. Repeated on every row. Older files may omit this column |
+| session_format | Panel, Serial presentations, or Presentations plus closing-panel when there are two or more speakers. Empty otherwise. Older files may say Presentations plus end panel, or omit this column |
 | conference_name | Conference name from setup. Repeated on every row. Empty when none was entered. Older files may omit this column |
 | location | Region chosen in setup. Empty when none was chosen. Repeated on every row. Older files may omit this column |
 | predefined_format | Pre-defined session format from setup, when the programme already names one. Empty otherwise. Repeated on every row. Older files may omit this column |
