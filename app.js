@@ -1105,7 +1105,7 @@
     var totals = computeTotals(session);
     var lines = [
       "SESSION SCRIPT",
-      "Meeting Design Institute",
+      "For research only",
       ""
     ];
     if ((session.conferenceName || "").trim()) lines.push("Conference: " + session.conferenceName.trim());
