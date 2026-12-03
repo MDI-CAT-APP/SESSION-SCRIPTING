@@ -1210,7 +1210,7 @@
     if ((session.predefinedFormat || "").trim()) lines.push("Pre-defined session format: " + session.predefinedFormat.trim());
     lines.push(
       "Observer: " + (session.observer || "—"),
-      "Estimated participants (at start): " + (session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)),
+      "Est. nr. of participants at start: " + (session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)),
       "Estimated participants (at close): " + (session.participantsEnd == null ? "—" : String(session.participantsEnd)),
       "Date: " + formatDateLong(planned || first || new Date(session.createdAt || Date.now())),
       "Planned start: " + clockOrDash(times.planned),
@@ -2575,7 +2575,7 @@
       ? '<p class="avg-line">Multi speaker format: ' + escapeHtml(sessionFormatValue(session.speakers, session.sessionFormat) || "—") + "</p>"
       : "";
     return conferenceLine + locationLine + formatLine + predefinedLine + clockLines +
-      '<p class="avg-line">Estimated participants (at start): ' + escapeHtml(session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)) + "</p>" +
+      '<p class="avg-line">Est. nr. of participants at start: ' + escapeHtml(session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)) + "</p>" +
       '<p class="avg-line">Estimated participants (at close): ' + escapeHtml(session.participantsEnd == null ? "—" : String(session.participantsEnd)) + "</p>" +
       '<div class="total-head"><h2>Totals</h2><div class="session-len" data-total-seconds="' + totals.totalSeconds + '">' +
       escapeHtml(totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "0 min") + "</div></div>" +
