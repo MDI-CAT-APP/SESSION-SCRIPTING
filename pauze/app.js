@@ -429,7 +429,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Conference · Location";
   }
-  function ver() { return '<span class="ver">v13</span>'; }
+  function ver() { return '<span class="ver">v14</span>'; }
   function activityText(o) {
     if (o && o.activity === "phone") return o.deviceDetail === "calling" ? "Mobile: calling" : "Mobile: on screen";
     return activityLabel(o && o.activity) || "";
@@ -478,7 +478,7 @@
   function viewBreak() {
     var chosen = draft ? draft.breakType : state.breakType;
     var tiles = BREAKS.map(function (b) { return tile("data-break", b.id, chosen === b.id, b.label, ""); }).join("");
-    return bar("Which break is this?") + '<div class="grow tiles3">' + tiles + '</div><div class="dock"><button type="button" class="btn primary" data-act="back">Back</button></div>';
+    return bar("type of brake") + '<div class="grow tiles3">' + tiles + '</div><div class="dock"><button type="button" class="btn primary" data-act="back">Back</button></div>';
   }
   function viewObs(includeTopic) {
     var sizes = "";
