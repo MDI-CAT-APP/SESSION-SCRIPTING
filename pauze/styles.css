@@ -108,7 +108,11 @@ input[type="text"] {
 .tiles2 { grid-template-columns: 1fr 1fr; }
 .tiles3 { grid-template-columns: 1fr 1fr 1fr; align-content: start; }
 .part2q { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.part2q .tile { min-height: 32px; height: 32px; max-height: 34px; font-size: 12px; }
+.part2q .tile { min-height: 30px; height: 30px; max-height: 32px; font-size: 12px; }
+.energy { display: flex; align-items: center; gap: 8px; }
+.energy .lbl { flex: 1 1 auto; }
+.energy .n { flex: 0 0 auto; min-width: 1.2em; font-weight: 800; text-align: right; }
+.energy input[type="range"] { flex: 1 1 40%; height: 24px; margin: 0; }
 .ask { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; align-content: start; }
 .ask .tile { height: auto; max-height: none; min-height: 36px; font-size: 11px; line-height: 1.15; white-space: normal; }
 .tile { min-height: 32px; font-size: 11px; line-height: 1.1; padding: 2px 4px; }

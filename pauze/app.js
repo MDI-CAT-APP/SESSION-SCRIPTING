@@ -81,7 +81,7 @@
   var formError = "";
   var part2Obs = null;
   var part2N = 0;
-  var part2Answers = { mainReason: "", mainReasonOther: "", notInSession: "", notInSessionOther: "" };
+  var part2Answers = { mainReason: "", mainReasonOther: "", notInSession: "", notInSessionOther: "", energySet: false, energy: null };
 
   function load() {
     try {
@@ -123,6 +123,35 @@
   function activityLabel(id) {
     return labelOf(TALKS, id) || labelOf(DEVICES, id) || (id === "waiting" ? ALONE.label : "");
   }
+  function energyValue(v) {
+    if (v === 0 || v === "0") return 0;
+    if (typeof v === "number" && v >= 1 && v <= 10 && v === Math.round(v)) return v;
+    if (typeof v === "string" && /^(10|[1-9])$/.test(v)) return Number(v);
+    return "-";
+  }
+  function energySummary(list) {
+    var sum = 0;
+    var answered = 0;
+    var unset = 0;
+    list.forEach(function (o) {
+      if (o.energy === "-") unset += 1;
+      else { sum += o.energy; answered += 1; }
+    });
+    var avg = answered ? String(Math.round((sum / answered) * 10) / 10) : "—";
+    return "Energy avg " + avg + " · - " + unset;
+  }
+  function energyRow() {
+    var set = part2Answers.energySet;
+    var shown = set ? String(part2Answers.energy) : "-";
+    var val = set ? part2Answers.energy : 5;
+    return '<div class="energy"><p class="lbl">My energy level is</p><input id="energy" type="range" min="0" max="10" step="1" value="' + val + '"><span class="n" id="energyRead">' + esc(shown) + "</span></div>";
+  }
+  function touchEnergy(el) {
+    part2Answers.energySet = true;
+    part2Answers.energy = Number(el.value);
+    var read = document.getElementById("energyRead");
+    if (read) read.textContent = String(part2Answers.energy);
+  }
 
   function normObs(o) {
     var activity = OLD_ACTIVITY[o.activity] || o.activity || "";
@@ -139,6 +168,7 @@
       mainReason: o.mainReason || "", mainReasonOther: o.mainReason === "other" ? (o.mainReasonOther || "") : "",
       notInSession: normBreak(o.breakType) === "during" && byId(NOT_IN, o.notInSession) ? o.notInSession : "",
       notInSessionOther: normBreak(o.breakType) === "during" && o.notInSession === "other" ? (o.notInSessionOther || "") : "",
+      energy: energyValue(o.energy),
       conference: o.conference, location: o.location, date: o.date
     };
   }
@@ -249,7 +279,7 @@
     var obs = (session.observations || []).map(normObs);
     var when = session.closedAt ? new Date(session.closedAt) : new Date();
     var lines = ["BREAK SCRIPT", "For research only", "", headerLine(session.conference, session.location, longDate(when)), "Observations: " + obs.length, "", "TOTALS"];
-    var act = {}, top = {}, br = {}, duringReasons = {}, duringN = 0, reasons = {}, away = {}, g = { m: 0, f: 0, u: 0, mid: 0, o: 0 }, sizeSum = 0;
+    var act = {}, top = {}, br = {}, duringReasons = {}, duringN = 0, reasons = {}, away = {}, energySum = 0, energyN = 0, energyUnset = 0, g = { m: 0, f: 0, u: 0, mid: 0, o: 0 }, sizeSum = 0;
     obs.forEach(function (o) {
       var an = activityText(o) || "—";
       act[an] = (act[an] || 0) + 1;
@@ -267,6 +297,8 @@
       sizeSum += o.groupSize || 0;
       if (byId(REASONS, o.mainReason)) reasons[o.mainReason] = (reasons[o.mainReason] || 0) + 1;
       if (byId(NOT_IN, o.notInSession)) away[o.notInSession] = (away[o.notInSession] || 0) + 1;
+      if (o.energy === "-") energyUnset += 1;
+      else { energySum += o.energy; energyN += 1; }
     });
     lines.push("Average group size: " + (obs.length ? String(Math.round((sizeSum / obs.length) * 10) / 10) : "—"));
     lines.push("Break type:");
@@ -286,6 +318,9 @@
     REASONS.forEach(function (item) { lines.push("  " + item.label + ": " + (reasons[item.id] || 0)); });
     lines.push("Why not in the sessions:");
     NOT_IN.forEach(function (item) { lines.push("  " + item.label + ": " + (away[item.id] || 0)); });
+    lines.push("Energy level:");
+    lines.push("  Average: " + (energyN ? String(Math.round((energySum / energyN) * 10) / 10) : "—"));
+    lines.push("  -: " + energyUnset);
     lines.push("Gender: men " + g.m + ", women " + g.f);
     lines.push("Age: <30 " + g.u + ", 30–50 " + g.mid + ", 50+ " + g.o);
     lines.push("", "OBSERVATIONS");
@@ -303,6 +338,7 @@
       if (o.mainReasonOther) lines.push("  main reason other: " + o.mainReasonOther);
       if (o.notInSession) lines.push("  why not in the sessions: " + (labelOf(NOT_IN, o.notInSession) || o.notInSession));
       if (o.notInSessionOther) lines.push("  why not in the sessions other: " + o.notInSessionOther);
+      lines.push("  energy: " + o.energy);
     });
     lines.push("");
     return lines.join("\n");
@@ -314,7 +350,7 @@
     return t;
   }
   function buildCsv(session) {
-    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic", "device_detail", "note", "topic_other", "break_type", "session_break_type", "observation_note", "main_reason", "main_reason_other", "not_in_session_reason", "not_in_session_other"];
+    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic", "device_detail", "note", "topic_other", "break_type", "session_break_type", "observation_note", "main_reason", "main_reason_other", "not_in_session_reason", "not_in_session_other", "energy_level"];
     var lines = [head.join(",")];
     (session.observations || []).map(normObs).forEach(function (o) {
       var n = counts(o);
@@ -337,7 +373,8 @@
         csvCell(labelOf(REASONS, o.mainReason)),
         csvCell(o.mainReasonOther || ""),
         csvCell(labelOf(NOT_IN, o.notInSession)),
-        csvCell(o.notInSessionOther || "")
+        csvCell(o.notInSessionOther || ""),
+        o.energy === "-" ? "-" : String(o.energy)
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -372,6 +409,7 @@
     if (o.mainReasonOther) lines.push("Main reason other: " + o.mainReasonOther);
     if (o.notInSession) lines.push("Why not in the sessions: " + (labelOf(NOT_IN, o.notInSession) || o.notInSession));
     if (o.notInSessionOther) lines.push("Why not in the sessions other: " + o.notInSessionOther);
+    lines.push("Energy level: " + o.energy);
     lines.push("Notes: " + [o.note, o.topicOther].filter(Boolean).join(" — "));
     lines.push("");
     return lines.join("\n");
@@ -432,7 +470,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Conference · Location";
   }
-  function ver() { return '<span class="ver">v16</span>'; }
+  function ver() { return '<span class="ver">v17</span>'; }
   function activityText(o) {
     if (o && o.activity === "phone") return o.deviceDetail === "calling" ? "Mobile: calling" : "Mobile: on screen";
     return activityLabel(o && o.activity) || "";
@@ -525,7 +563,9 @@
       if (q.otherKey && chosen === "other") {
         extra = '<input id="' + q.otherKey + '" class="note" type="text" placeholder="Other" value="' + esc(part2Answers[q.otherKey] || "") + '" autocomplete="off">';
       }
-      return '<p class="lbl">' + esc(q.prompt) + '</p><div class="part2q">' + tiles + "</div>" + extra;
+      var block = '<p class="lbl">' + esc(q.prompt) + '</p><div class="part2q">' + tiles + "</div>" + extra;
+      if (q.id === "mainReason") block += energyRow();
+      return block;
     }).join("");
     return '<div class="row"><h1>Part 2</h1>' + ver() + '</div><p class="sub">Optional</p><div class="grow">' + blocks + "</div>" +
       '<div class="dock"><div class="dock-btns"><button type="button" class="btn" data-act="part2-skip">Skip</button><button type="button" class="btn primary" data-act="part2-save">Save</button></div></div>';
@@ -550,6 +590,7 @@
     var reasonLine = REASONS.map(function (item) {
       return item.label + " " + all.filter(function (row) { return row.obs.mainReason === item.id; }).length;
     }).join(" · ");
+    var energyLine = energySummary(all.map(function (row) { return row.obs; }));
     var awayLine = NOT_IN.map(function (item) {
       return item.label + " " + all.filter(function (row) { return row.obs.notInSession === item.id; }).length;
     }).join(" · ");
@@ -557,6 +598,7 @@
       '<p class="sub">Breaks ' + split.breaks + " · During sessions " + split.during + "</p>" +
       '<p class="sub">' + esc(reasonLine) + "</p>" +
       '<p class="sub">' + esc(awayLine) + "</p>" +
+      '<p class="sub">' + esc(energyLine) + "</p>" +
       '<div class="card"><strong>' + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " · group " + o.groupSize + " · " + esc(labelOf(BREAKS, o.breakType) || "—") + "</strong>" +
       detail +
       esc(activityText(o) || "—") + (o.topic ? "<br>" + esc(labelOf(TOPICS, o.topic)) : "") + "</div>" +
@@ -803,18 +845,20 @@
       mainReason: "",
       mainReasonOther: "",
       notInSession: "",
-      notInSessionOther: ""
+      notInSessionOther: "",
+      energy: "-"
     };
     session.observations.push(obs);
     part2Obs = obs;
     part2N = session.observations.length;
-    part2Answers = { mainReason: "", mainReasonOther: "", notInSession: "", notInSessionOther: "" };
+    part2Answers = { mainReason: "", mainReasonOther: "", notInSession: "", notInSessionOther: "", energySet: false, energy: null };
     save();
     screen = "part2";
     render();
   }
   function finishPart2(keep) {
     readPart2();
+    if (part2Obs) part2Obs.energy = part2Answers.energySet ? part2Answers.energy : "-";
     if (keep && part2Obs) {
       part2Obs.mainReason = part2Answers.mainReason || "";
       part2Obs.mainReasonOther = part2Obs.mainReason === "other" ? (part2Answers.mainReasonOther || "") : "";
@@ -825,8 +869,8 @@
         part2Obs.notInSession = "";
         part2Obs.notInSessionOther = "";
       }
-      save();
     }
+    if (part2Obs) save();
     var obs = part2Obs;
     var n = part2N;
     var kept = obs ? (obs.breakType || state.breakType) : (state.breakType || "");
@@ -874,7 +918,15 @@
     var el = ev.target;
     if (el && el.scrollIntoView) setTimeout(function () { el.scrollIntoView({ block: "nearest" }); }, 80);
   });
-  document.getElementById("app").addEventListener("input", function () { readDay(); readNote(); readPart2(); });
+  document.getElementById("app").addEventListener("pointerdown", function (ev) {
+    if (ev.target && ev.target.id === "energy") touchEnergy(ev.target);
+  });
+  document.getElementById("app").addEventListener("input", function (ev) {
+    readDay();
+    readNote();
+    readPart2();
+    if (ev.target && ev.target.id === "energy") touchEnergy(ev.target);
+  });
   if (state.setupDay === todayKey()) screen = "home";
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", fitApp);
