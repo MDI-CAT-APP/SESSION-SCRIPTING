@@ -38,7 +38,7 @@
       <rect x="126" y="445" width="261" height="15" fill="#3E5A6C"></rect>
     </svg>
     <div class="brand">
-      <h1>Session Activity Report <span class="app-ver">v115</span></h1>
+      <h1>Session Activity Report <span class="app-ver">v116</span></h1>
     </div>
     <button type="button" class="header-btn" id="pastBtn">Past</button>
   </header>
@@ -163,11 +163,11 @@
       <details class="card details" id="liveDetails">
         <summary>Session details <span id="emptyCount" class="empty-count"></span></summary>
         <div class="field">
-          <label for="liveTitle">Session title</label>
+          <label for="liveTitle">Session title <span class="req" aria-hidden="true">*</span></label>
           <input type="text" id="liveTitle" autocomplete="off" enterkeyhint="next" placeholder="Session title">
         </div>
         <div class="field">
-          <label for="liveSpeakers">Speaker name(s)</label>
+          <label for="liveSpeakers">Speaker name(s) <span class="req" aria-hidden="true">*</span></label>
           <textarea id="liveSpeakers" rows="2" placeholder="Separate names by a comma" enterkeyhint="next"></textarea>
         </div>
         <div class="field">
@@ -189,11 +189,11 @@
           </div>
         </div>
         <div class="field">
-          <label for="liveParticipants">Est. nr. of participants at start</label>
+          <label for="liveParticipants">Est. nr. of participants at start <span class="req" aria-hidden="true">*</span></label>
           <input type="number" id="liveParticipants" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="next" placeholder="e.g. 80">
         </div>
         <div class="field">
-          <label for="liveLayoutBtn">Room layout</label>
+          <label for="liveLayoutBtn">Room layout <span class="req" aria-hidden="true">*</span></label>
           <button type="button" class="layout-pick is-empty" id="liveLayoutBtn">Furniture setup</button>
         </div>
         <div class="field">

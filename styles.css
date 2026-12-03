@@ -514,6 +514,7 @@ input:focus, textarea:focus, select:focus {
   font-size: 0.9rem;
 }
 
+.req { color: var(--danger); font-weight: 800; }
 .empty-count {
   margin-left: 8px;
   font-size: 0.75rem;

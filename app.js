@@ -1835,20 +1835,20 @@
 
   function emptyDetailItems(session) {
     var items = [];
-    if (!(session.title || "").trim()) items.push({ id: "liveTitle", label: "Session title" });
-    if (!speakersList(session).length) items.push({ id: "liveSpeakers", label: "Speaker name(s)" });
-    if (!clockValue(session.plannedStart)) items.push({ id: "livePlanned", label: "Planned start" });
-    if (session.plannedLengthMin == null) items.push({ id: "liveLengthChoices", label: "Planned duration" });
-    if (session.estimatedParticipants == null) items.push({ id: "liveParticipants", label: "Est. nr. of participants at start" });
-    if (!layoutSummary(session)) items.push({ id: "liveLayoutBtn", label: "Room layout" });
+    if (!(session.title || "").trim()) items.push({ id: "liveTitle", label: "Session title *", required: true });
+    if (!speakersList(session).length) items.push({ id: "liveSpeakers", label: "Speaker name(s) *", required: true });
+    if (session.estimatedParticipants == null) items.push({ id: "liveParticipants", label: "Est. nr. of participants at start *", required: true });
+    if (!layoutSummary(session)) items.push({ id: "liveLayoutBtn", label: "Room layout *", required: true });
+    if (!clockValue(session.plannedStart)) items.push({ id: "livePlanned", label: "Planned start", required: false });
+    if (session.plannedLengthMin == null) items.push({ id: "liveLengthChoices", label: "Planned duration", required: false });
     return items;
   }
 
   function syncEmptyCount(session) {
     var el = $("emptyCount");
     if (!el || !session) return;
-    var n = emptyDetailItems(session).length;
-    el.textContent = n ? (n + (n === 1 ? " field empty" : " fields empty")) : "";
+    var n = emptyDetailItems(session).filter(function (item) { return item.required; }).length;
+    el.textContent = n ? (n + (n === 1 ? " required field empty" : " required fields empty")) : "";
   }
 
   var dayUserOpen = null;
