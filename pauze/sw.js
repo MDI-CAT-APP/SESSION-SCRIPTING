@@ -1,5 +1,5 @@
 /* Pauze service worker. Own cache. Does not touch Session Script caches. */
-const CACHE = "pauze-v5";
+const CACHE = "pauze-v6";
 const ASSETS = ["./index.html", "./styles.css", "./app.js", "./manifest.json"];
 
 self.addEventListener("install", function (event) {
@@ -22,14 +22,11 @@ self.addEventListener("fetch", function (event) {
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (url.pathname.indexOf("/pauze/") === -1 && !url.pathname.endsWith("/pauze")) return;
-  event.respondWith(caches.match(req).then(function (cached) {
-    var fetched = fetch(req).then(function (res) {
-      if (res && res.ok) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
-      }
-      return res;
-    }).catch(function () { return cached; });
-    return cached || fetched;
-  }));
+  event.respondWith(fetch(req).then(function (res) {
+    if (res && res.ok) {
+      var copy = res.clone();
+      caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
+    }
+    return res;
+  }).catch(function () { return caches.match(req); }));
 });

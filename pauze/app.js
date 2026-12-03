@@ -53,6 +53,7 @@
   var listAt = 0;
   var exportId = null;
   var afterBreak = "obs";
+  var formError = "";
 
   function load() {
     try {
@@ -161,14 +162,21 @@
     while (draft.persons.length < draft.groupSize) draft.persons.push({ g: "", a: "" });
     draft.persons.length = draft.groupSize;
   }
-  function personsReady() {
-    if (!draft || !draft.groupSize || draft.talking === null || !draft.activity || !draft.breakType) return false;
+  function whyNotReady() {
+    if (!draft) return "Nothing to save.";
+    if (!draft.breakType) return "Choose a break type.";
+    if (!draft.groupSize) return "Choose the group size (1–6).";
+    if (draft.talking === null) return "Is a conversation going on? Choose Yes or No.";
+    syncPersons();
     for (var i = 0; i < draft.groupSize; i++) {
-      var p = draft.persons[i];
-      if (!p || (p.g !== "M" && p.g !== "W") || !byId(AGES, p.a)) return false;
+      var p = draft.persons[i] || {};
+      if (p.g !== "M" && p.g !== "W") return "Person " + (i + 1) + ": choose Man or Woman.";
+      if (!byId(AGES, p.a)) return "Person " + (i + 1) + ": choose an age band.";
     }
-    if (draft.activity === "phone" && !draft.deviceDetail) return false;
-    return true;
+    if (!draft.activity) return "Choose what they are doing.";
+    if (draft.activity === "phone" && !draft.deviceDetail) return "On mobile phone: choose In a call or Using the screen.";
+    if (isTalk(draft.activity) && !draft.topic) return "Choose what they are talking about.";
+    return "";
   }
   function readDay() {
     var c = document.getElementById("conf");
@@ -269,6 +277,35 @@
     });
     return lines.join("\r\n") + "\r\n";
   }
+  function breakSlug(id) {
+    var label = labelOf(BREAKS, id) || "break";
+    return label.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "break";
+  }
+  function obsFileName(obs, n) {
+    var d = new Date(obs.at);
+    return yymmdd(d) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + "_" + breakSlug(obs.breakType) + "_obs" + n + ".txt";
+  }
+  function obsText(obs) {
+    var o = normObs(obs);
+    var d = new Date(o.at);
+    var lines = [
+      "PAUZE SCRIPT",
+      "For research only",
+      "",
+      "Conference: " + (o.conference || ""),
+      "Location: " + (o.location || ""),
+      "Date: " + longDate(d),
+      "Break type: " + (labelOf(BREAKS, o.breakType) || ""),
+      "Group: " + o.groupSize,
+      "Persons: " + (o.persons || []).map(personCode).join("; "),
+      "Activity: " + (activityLabel(o.activity) || ""),
+      "Topic: " + (labelOf(TOPICS, o.topic) || ""),
+      "Notes: " + [o.note, o.topicOther].filter(Boolean).join(" — ")
+    ];
+    if (o.deviceDetail) lines.splice(9, 0, "Device: " + (labelOf(PHONE, o.deviceDetail) || o.deviceDetail));
+    lines.push("");
+    return lines.join("\n");
+  }
   function fileBase(session) {
     var d = new Date(session.closedAt || Date.now());
     var slug = String(session.conference || "pauze").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "pauze";
@@ -332,7 +369,8 @@
     return '<div class="nav"><button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div>";
   }
   function dock(label, act) {
-    return '<div class="dock"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div>";
+    var msg = formError ? '<p class="warn">' + esc(formError) + "</p>" : "";
+    return msg + '<div class="dock"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div>";
   }
   function tile(attr, id, on, label, hint) {
     return '<button type="button" class="tile" ' + attr + '="' + esc(id) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + (hint ? "<small>" + esc(hint) + "</small>" : "") + "</button>";
@@ -461,6 +499,7 @@
     var t = ev.target.closest("[data-act],[data-size],[data-talk],[data-kind],[data-activity],[data-device],[data-topic],[data-break]");
     if (!t) return;
     readNote();
+    if (t.getAttribute("data-act") !== "save") formError = "";
     if (t.hasAttribute("data-size")) {
       draft.groupSize = Number(t.getAttribute("data-size"));
       syncPersons();
@@ -536,7 +575,13 @@
       return;
     }
     if (act === "next-topic") {
-      if (!personsReady()) return;
+      var blocked = whyNotReady();
+      if (blocked && blocked.indexOf("talking about") === -1) {
+        formError = blocked;
+        render();
+        return;
+      }
+      formError = "";
       screen = "topic";
       render();
       return;
@@ -553,10 +598,15 @@
     }
     if (act === "save") {
       readNote();
-      if (!personsReady()) return;
-      if (isTalk(draft.activity) && !draft.topic) return;
+      var why = whyNotReady();
+      if (why) {
+        formError = why;
+        render();
+        return;
+      }
+      formError = "";
       var session = openSession();
-      session.observations.push({
+      var obs = {
         id: Date.now().toString(36),
         at: new Date().toISOString(),
         groupSize: draft.groupSize,
@@ -571,9 +621,22 @@
         topic: isTalk(draft.activity) ? draft.topic : "",
         topicOther: draft.topic === "other" ? draft.topicOther : "",
         breakType: draft.breakType || state.breakType || ""
-      });
+      };
+      session.observations.push(obs);
+      var n = session.observations.length;
+      var kept = obs.breakType;
       save();
-      flashSaved();
+      download(obsFileName(obs, n), obsText(obs), "text/plain");
+      state.breakType = kept;
+      draft = blankDraft();
+      draft.breakType = kept;
+      screen = "obs";
+      render();
+      var toast = document.createElement("div");
+      toast.className = "toast";
+      toast.textContent = "Saved";
+      document.body.appendChild(toast);
+      setTimeout(function () { if (toast.parentNode) toast.remove(); }, 900);
       return;
     }
     if (act === "del") {
@@ -640,6 +703,12 @@
   window.addEventListener("resize", fitApp);
   render();
   if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
+    var reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (reloading) return;
+      reloading = true;
+      window.location.reload();
+    });
     navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
   }
 })();

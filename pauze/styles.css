@@ -134,3 +134,4 @@ input[type="text"] {
   z-index: 5;
 }
 .note { height: 32px; font-size: 16px; }
+.warn { margin: 0; color: #9a3412; font-size: 12px; font-weight: 800; line-height: 1.2; }
