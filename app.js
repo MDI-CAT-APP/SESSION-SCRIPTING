@@ -873,7 +873,7 @@
     var el = $(buttonId);
     if (!el) return;
     var text = layoutSummaryFrom(ids || [], otherText || "");
-    el.textContent = text || "Describe furniture setup";
+    el.textContent = text || "Furniture setup";
     el.classList.toggle("is-empty", !text);
   }
 
@@ -1198,7 +1198,7 @@
       "For research only",
       ""
     ];
-    lines.push("Conference: " + ((session.conferenceName || "").trim() || "-"));
+    lines.push("Gathering: " + ((session.conferenceName || "").trim() || "-"));
     lines.push("Location: " + (knownLocation(session.location) || "-"));
     lines.push(
       "Session: " + (session.title || "-"),
@@ -1862,10 +1862,8 @@
       dayForId = session.id;
       dayUserOpen = null;
     }
-    var filled = !!((session.conferenceName || "").trim() && knownLocation(session.location) && (session.observer || "").trim());
     var focusInside = card.contains(document.activeElement);
-    var wantOpen = !filled || dayUserOpen === true || focusInside;
-    if (filled && dayUserOpen === false && !focusInside) wantOpen = false;
+    var wantOpen = dayUserOpen === true || focusInside;
     daySyncing = true;
     if (wantOpen) card.setAttribute("open", "");
     else card.removeAttribute("open");
@@ -1878,7 +1876,25 @@
     if (loc) bits.push(loc);
     if (obs) bits.push(obs);
     var summary = $("daySummary");
-    if (summary) summary.textContent = bits.length ? bits.join(" · ") : "Today";
+    if (summary) summary.textContent = bits.length ? bits.join(" · ") : "This gathering";
+  }
+
+  var detailsUserOpen = null;
+  var detailsForId = null;
+  var detailsSyncing = false;
+
+  function syncDetailsCard(session) {
+    var details = $("liveDetails");
+    if (!details || !session) return;
+    if (detailsForId !== session.id) {
+      detailsForId = session.id;
+      detailsUserOpen = null;
+    }
+    var wantOpen = detailsUserOpen === true || details.contains(document.activeElement);
+    detailsSyncing = true;
+    if (wantOpen) details.setAttribute("open", "");
+    else details.removeAttribute("open");
+    detailsSyncing = false;
   }
 
   function showEmptyFields(items) {
@@ -1893,6 +1909,7 @@
     var session = currentSession();
     var missing = session ? emptyDetailItems(session) : [];
     var details = $("liveDetails");
+    detailsUserOpen = true;
     if (details) details.setAttribute("open", "");
     var first = missing.length ? $(missing[0].id) : details;
     if (first && first.scrollIntoView) first.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -2649,7 +2666,7 @@
       '<p class="avg-line">Minutes late (start): ' + escapeHtml(delayOrDash(times.startDelay)) + "</p>" +
       '<p class="avg-line">Minutes late (end): ' + escapeHtml(delayOrDash(times.endDelay)) + "</p>" +
       '<p class="avg-line">Actual duration: ' + escapeHtml(totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "-") + "</p>";
-    var conferenceLine = '<p class="avg-line">Conference: ' + escapeHtml((session.conferenceName || "").trim() || "-") + "</p>";
+    var conferenceLine = '<p class="avg-line">Gathering: ' + escapeHtml((session.conferenceName || "").trim() || "-") + "</p>";
     var locationLine = '<p class="avg-line">Location: ' + escapeHtml(knownLocation(session.location) || "-") + "</p>";
     var predefinedLine = '<p class="avg-line">Pre-defined session format: ' + escapeHtml((session.predefinedFormat || "").trim() || "-") + "</p>";
     var formatLine = speakersList(session).length >= 2
@@ -2763,6 +2780,7 @@
     endBtn.setAttribute("aria-disabled", started ? "false" : "true");
     syncEmptyCount(session);
     syncDayCard(session);
+    syncDetailsCard(session);
   }
 
   function renderReport(session) {
@@ -3140,6 +3158,10 @@
     $("dayCard").addEventListener("toggle", function () {
       if (daySyncing) return;
       dayUserOpen = $("dayCard").open;
+    });
+    $("liveDetails").addEventListener("toggle", function () {
+      if (detailsSyncing) return;
+      detailsUserOpen = $("liveDetails").open;
     });
     $("emptyFill").addEventListener("click", fillEmptyNow);
     $("emptyClose").addEventListener("click", closeAnyway);

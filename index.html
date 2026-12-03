@@ -38,7 +38,7 @@
       <rect x="126" y="445" width="261" height="15" fill="#3E5A6C"></rect>
     </svg>
     <div class="brand">
-      <h1>Session Activity Report</h1>
+      <h1>Session Activity Report <span class="app-ver">v115</span></h1>
     </div>
     <button type="button" class="header-btn" id="pastBtn">Past</button>
   </header>
@@ -50,7 +50,7 @@
           <h2>Session setup</h2>
         </div>
         <div class="field">
-          <label for="conferenceName">Conference name</label>
+          <label for="conferenceName">Gathering name</label>
           <input type="text" id="conferenceName" name="conferenceName" autocomplete="off" enterkeyhint="next" placeholder="E.g. ASE '27">
         </div>
         <div class="field">
@@ -102,7 +102,7 @@
         </div>
         <div class="field">
           <label for="roomLayoutBtn">Room layout</label>
-          <button type="button" class="layout-pick is-empty" id="roomLayoutBtn">Describe furniture setup</button>
+          <button type="button" class="layout-pick is-empty" id="roomLayoutBtn">Furniture setup</button>
         </div>
         <div class="field">
           <label id="lengthLabel">Planned length in minutes</label>
@@ -135,9 +135,9 @@
     <section id="viewLive">
       <div class="strip" id="sessionStrip"></div>
       <details class="card details" id="dayCard">
-        <summary id="daySummary">Today</summary>
+        <summary id="daySummary">This gathering</summary>
         <div class="field">
-          <label for="liveConference">Conference name</label>
+          <label for="liveConference">Gathering name</label>
           <input type="text" id="liveConference" autocomplete="off" enterkeyhint="next" placeholder="E.g. ASE '27">
         </div>
         <div class="field">
@@ -160,7 +160,7 @@
           <input type="text" id="liveObserver" autocomplete="name" enterkeyhint="done" placeholder="Your name">
         </div>
       </details>
-      <details class="card details" id="liveDetails" open>
+      <details class="card details" id="liveDetails">
         <summary>Session details <span id="emptyCount" class="empty-count"></span></summary>
         <div class="field">
           <label for="liveTitle">Session title</label>
@@ -194,7 +194,7 @@
         </div>
         <div class="field">
           <label for="liveLayoutBtn">Room layout</label>
-          <button type="button" class="layout-pick is-empty" id="liveLayoutBtn">Describe furniture setup</button>
+          <button type="button" class="layout-pick is-empty" id="liveLayoutBtn">Furniture setup</button>
         </div>
         <div class="field">
           <label for="livePlannedEnd">Planned end <span class="opt">(optional)</span></label>
@@ -600,7 +600,7 @@
         <button type="button" class="btn btn-ghost" id="setupEditCancel">Cancel</button>
       </div>
       <div class="field">
-        <label for="setupEditConference">Conference name</label>
+        <label for="setupEditConference">Gathering name</label>
         <input type="text" id="setupEditConference" autocomplete="off" enterkeyhint="next" placeholder="E.g. ASE '27">
       </div>
       <div class="field">
@@ -652,7 +652,7 @@
       </div>
       <div class="field">
         <label for="setupEditLayoutBtn">Room layout</label>
-        <button type="button" class="layout-pick is-empty" id="setupEditLayoutBtn">Describe furniture setup</button>
+        <button type="button" class="layout-pick is-empty" id="setupEditLayoutBtn">Furniture setup</button>
       </div>
       <div class="field">
         <label id="setupEditLengthLabel">Planned length in minutes</label>
