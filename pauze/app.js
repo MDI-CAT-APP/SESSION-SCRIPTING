@@ -144,7 +144,7 @@
     var set = part2Answers.energySet;
     var shown = set ? String(part2Answers.energy) : "-";
     var val = set ? part2Answers.energy : 5;
-    return '<div class="energy"><p class="lbl">My energy level is</p><input id="energy" type="range" min="0" max="10" step="1" value="' + val + '"><span class="n" id="energyRead">' + esc(shown) + "</span></div>";
+    return '<div class="energy"><p class="lbl">My energy level is</p><span class="n" id="energyRead">' + esc(shown) + '</span><input id="energy" type="range" min="0" max="10" step="1" value="' + val + '"></div>';
   }
   function touchEnergy(el) {
     part2Answers.energySet = true;
@@ -470,7 +470,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Conference · Location";
   }
-  function ver() { return '<span class="ver">v17</span>'; }
+  function ver() { return '<span class="ver">v18</span>'; }
   function activityText(o) {
     if (o && o.activity === "phone") return o.deviceDetail === "calling" ? "Mobile: calling" : "Mobile: on screen";
     return activityLabel(o && o.activity) || "";

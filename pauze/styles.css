@@ -111,7 +111,7 @@ input[type="text"] {
 .part2q .tile { min-height: 30px; height: 30px; max-height: 32px; font-size: 12px; }
 .energy { display: flex; align-items: center; gap: 8px; }
 .energy .lbl { flex: 1 1 auto; }
-.energy .n { flex: 0 0 auto; min-width: 1.2em; font-weight: 800; text-align: right; }
+.energy .n { flex: 0 0 auto; min-width: 1.2em; font-weight: 800; text-align: left; }
 .energy input[type="range"] { flex: 1 1 40%; height: 24px; margin: 0; }
 .ask { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; align-content: start; }
 .ask .tile { height: auto; max-height: none; min-height: 36px; font-size: 11px; line-height: 1.15; white-space: normal; }

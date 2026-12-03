@@ -1,5 +1,5 @@
 /* Pauze service worker. Own cache. Does not touch Session Script caches. */
-const CACHE = "pauze-v17";
+const CACHE = "pauze-v18";
 const ASSETS = ["./index.html", "./styles.css", "./app.js", "./manifest.json"];
 
 self.addEventListener("install", function (event) {
