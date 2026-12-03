@@ -23,7 +23,8 @@
   ];
   var TALKS = [
     { id: "stranger", label: "With a stranger", hint: "new contact" },
-    { id: "colleagues", label: "With colleagues", hint: "" },
+    { id: "colleagues", label: "With colleagues (from company)", hint: "" },
+    { id: "business_partner", label: "Business partner (client, supplier)", hint: "" },
     { id: "known", label: "With known people", hint: "" },
     { id: "friends", label: "With friends", hint: "" }
   ];
@@ -362,7 +363,7 @@
         o.talking ? "yes" : "no",
         csvCell((o.persons || []).map(personCode).join(";")),
         String(n.m), String(n.f), String(n.u), String(n.mid), String(n.o),
-        csvCell(o.activity === "phone" ? "mobile" : activityLabel(o.activity)),
+        csvCell(o.activity === "phone" ? "mobile" : (o.activity === "business_partner" ? "business_partner" : activityLabel(o.activity))),
         csvCell(labelOf(TOPICS, o.topic)),
         csvCell(o.activity === "phone" ? (o.deviceDetail || "") : ""),
         csvCell(o.note || ""),
@@ -470,7 +471,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Conference · Location";
   }
-  function ver() { return '<span class="ver">v18</span>'; }
+  function ver() { return '<span class="ver">v19</span>'; }
   function activityText(o) {
     if (o && o.activity === "phone") return o.deviceDetail === "calling" ? "Mobile: calling" : "Mobile: on screen";
     return activityLabel(o && o.activity) || "";
