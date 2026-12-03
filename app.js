@@ -1681,7 +1681,7 @@
         field.value = label;
         markOtherQuick(containerId, label);
       }
-      if (saveId && $(saveId)) $(saveId).disabled = !field.value.trim();
+      if (saveId && $(saveId)) $(saveId).disabled = false;
       if (fieldId === "otherText" || fieldId === "editOther") syncDrinkingLoud(fieldId === "otherText" ? "other" : "edit");
     });
   }
@@ -1705,7 +1705,7 @@
     pendingOtherAt = when;
     $("otherText").value = "";
     setChips("otherGroupChips", "");
-    $("otherSave").disabled = true;
+    $("otherSave").disabled = false;
     $("otherLoudMusic").checked = false;
     otherLoudDismissed = false;
     syncDrinkingLoud("other");
@@ -1716,11 +1716,7 @@
 
   function confirmOther() {
     var label = $("otherText").value.trim();
-    if (!pendingOtherAt || !label) {
-      toast("Describe the activity");
-      $("otherText").focus();
-      return;
-    }
+    if (!pendingOtherAt) return;
     var session = currentSession();
     if (!session || session.status !== "live") return;
     captureRunningFields();
@@ -2841,11 +2837,6 @@
     }
     var type = $("editType").value;
     var otherLabel = type === "Other activity" ? $("editOther").value.trim() : "";
-    if (type === "Other activity" && !otherLabel) {
-      toast("Describe the activity");
-      $("editOther").focus();
-      return;
-    }
     seg.type = type;
     seg.otherLabel = canonicalOtherLabel(otherLabel);
     seg.loudMusic = seg.otherLabel === "Drinking" && $("editLoudMusic").checked;
@@ -3080,7 +3071,6 @@
 
     $("otherText").addEventListener("input", function () {
       var text = $("otherText").value.trim();
-      $("otherSave").disabled = !text;
       markOtherQuick("otherQuick", text);
       syncDrinkingLoud("other");
     });

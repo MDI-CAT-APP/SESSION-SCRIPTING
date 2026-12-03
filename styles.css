@@ -1465,16 +1465,6 @@ body[data-view="live"] .live-footer { display: block; }
   flex: 1 1 auto;
 }
 
-.note-required {
-  display: inline;
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--danger);
-  white-space: nowrap;
-}
-
 .modal-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
