@@ -117,11 +117,13 @@
     });
     return latest;
   }
-  function breakIsCurrent() {
-    if (!state.breakType || !byId(BREAKS, state.breakType)) return false;
+  function ensureBreak() {
+    if (!byId(BREAKS, state.breakType)) state.breakType = "coffee";
+    return state.breakType;
+  }
+  function breakIsStale() {
     var latest = lastObsTime();
-    if (!latest) return true;
-    return Date.now() - latest <= HOUR;
+    return !!latest && Date.now() - latest > HOUR;
   }
 
   function openSession() {
@@ -152,7 +154,7 @@
   function blankDraft() {
     return {
       groupSize: 0, talking: null, persons: [], activity: "", deviceDetail: "", note: "",
-      topic: "", topicOther: "", breakType: breakIsCurrent() ? state.breakType : "", split: false
+      topic: "", topicOther: "", breakType: ensureBreak(), split: false
     };
   }
   function syncPersons() {
@@ -333,8 +335,11 @@
     return '<button type="button" class="tile" ' + attr + '="' + esc(id) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + (hint ? "<small>" + esc(hint) + "</small>" : "") + "</button>";
   }
   function breakChip() {
-    var name = labelOf(BREAKS, draft && draft.breakType) || labelOf(BREAKS, state.breakType) || "Break";
-    return '<button type="button" class="break-label" data-act="change-break">' + esc(name) + "</button>";
+    var name = labelOf(BREAKS, draft && draft.breakType) || "Coffee break";
+    var stale = breakIsStale();
+    return '<div class="obs-top"><span class="place">' + esc(placeLabel()) + "</span>" +
+      '<button type="button" class="chip' + (stale ? " stale" : "") + '" data-act="change-break">' +
+      esc(stale ? "Still " + name + "?" : name) + "</button></div>";
   }
 
   function viewDay() {
@@ -345,15 +350,14 @@
       nav("Next", "day-ok");
   }
   function viewHome() {
-    var br = breakIsCurrent() ? '<button type="button" class="break-label" data-act="change-break">' + esc(labelOf(BREAKS, state.breakType)) + "</button>" : "";
-    return '<button type="button" class="place" data-act="edit-day">' + esc(placeLabel()) + "</button>" + br +
+    return '<button type="button" class="place" data-act="edit-day">' + esc(placeLabel()) + "</button>" +
       '<button type="button" class="btn primary big" data-act="new">New break observation</button>' +
       '<div class="nav"><button type="button" class="btn" data-act="list">Overview</button><button type="button" class="btn" data-act="finish">Finish session</button></div>';
   }
   function viewBreak() {
     var chosen = draft ? draft.breakType : state.breakType;
     var tiles = BREAKS.map(function (b) { return tile("data-break", b.id, chosen === b.id, b.label, ""); }).join("");
-    return bar("Which break is this?") + '<div class="grow tiles2">' + tiles + "</div>" + nav("Next", "next-break");
+    return bar("Which break is this?") + '<div class="grow tiles2">' + tiles + "</div>";
   }
   function viewObs(includeTopic) {
     var sizes = "";
@@ -488,6 +492,7 @@
       state.breakType = id;
       if (draft) draft.breakType = id;
       save();
+      screen = afterBreak || "obs";
       render();
       return;
     }
@@ -514,7 +519,7 @@
     }
     if (act === "change-break") {
       if (!draft) draft = blankDraft();
-      afterBreak = screen === "home" || screen === "break" ? "home" : screen;
+      afterBreak = screen === "topic" ? "topic" : "obs";
       screen = "break";
       render();
       return;
@@ -522,23 +527,7 @@
     if (act === "new") {
       openSession();
       draft = blankDraft();
-      if (!breakIsCurrent()) {
-        afterBreak = "obs";
-        draft.breakType = "";
-        screen = "break";
-      } else {
-        screen = "obs";
-      }
-      render();
-      return;
-    }
-    if (act === "next-break") {
-      var chosen = draft && draft.breakType;
-      if (!chosen) return;
-      state.breakType = chosen;
-      save();
-      screen = afterBreak === "home" ? "home" : (afterBreak === "topic" ? "topic" : "obs");
-      if (screen === "home") draft = null;
+      screen = "obs";
       render();
       return;
     }
