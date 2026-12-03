@@ -471,7 +471,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Conference · Location";
   }
-  function ver() { return '<span class="ver">v19</span>'; }
+  function ver() { return '<span class="ver">v20</span>'; }
   function activityText(o) {
     if (o && o.activity === "phone") return o.deviceDetail === "calling" ? "Mobile: calling" : "Mobile: on screen";
     return activityLabel(o && o.activity) || "";
@@ -489,9 +489,9 @@
   function dock(label, act) {
     var msg = formError ? '<p class="warn">' + esc(formError) + "</p>" : "";
     var general = '<label class="lbl" for="obsNote">Note</label><input id="obsNote" class="note" type="text" placeholder="Anything special? (optional)" value="' + esc((draft && draft.observationNote) || "") + '" autocomplete="off">';
-    var part = act === "save" ? '<button type="button" class="btn part2" data-act="part2">Part 2 (optional)</button>' : "";
+    var skip = act === "save" ? '<button type="button" class="btn" data-act="part2-skip">Skip</button>' : "";
     return '<div class="dock">' + general + msg +
-      '<div class="dock-btns"><button type="button" class="btn ghost" data-act="back">Back</button>' + part + '<button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div></div>";
+      '<div class="dock-btns"><button type="button" class="btn ghost" data-act="back">Back</button>' + skip + '<button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div></div>";
   }
   function tile(attr, id, on, label, hint) {
     return '<button type="button" class="tile" ' + attr + '="' + esc(id) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + (hint ? "<small>" + esc(hint) + "</small>" : "") + "</button>";
@@ -522,7 +522,7 @@
     var tiles = BREAKS.map(function (b) { return tile("data-break", b.id, chosen === b.id, b.label, ""); }).join("");
     return bar("type of brake") + '<div class="grow tiles3">' + tiles + '</div><div class="dock"><button type="button" class="btn primary" data-act="back">Back</button></div>';
   }
-  function viewObs(includeTopic) {
+  function viewObs() {
     var sizes = "";
     for (var n = 1; n <= 6; n++) sizes += tile("data-size", String(n), draft.groupSize === n, String(n), "");
     var people = "";
@@ -538,12 +538,11 @@
     }).join("") + tile("data-activity", "laptop", draft.activity === "laptop", "On laptop", "");
     var note = isDevice(draft.activity) ? '<input id="note" class="note" type="text" placeholder="Note (optional)" value="' + esc(draft.note) + '">' : "";
     var topic = "";
-    if (includeTopic && isTalk(draft.activity)) {
+    if (isTalk(draft.activity)) {
       topic = '<p class="lbl">What are they talking about</p><div class="tiles2">' +
         TOPICS.map(function (item) { return tile("data-topic", item.id, draft.topic === item.id, item.label, ""); }).join("") + "</div>" +
         (draft.topic === "other" ? '<input id="topicOther" class="note" type="text" placeholder="Other" value="' + esc(draft.topicOther) + '">' : "");
     }
-    var next = isTalk(draft.activity) && !includeTopic;
     return bar("Observation") + breakChip() +
       '<div class="grow">' +
       '<div class="sizes">' + sizes + "</div>" +
@@ -551,8 +550,25 @@
       '<p class="lbl">What are they doing?</p><p class="sub">Conversations</p><div class="tiles2">' + talks + "</div>" +
       '<p class="sub">Devices</p><div class="tiles2">' + devices + "</div>" + note +
       '<div class="tiles2">' + tile("data-activity", "waiting", draft.activity === "waiting", ALONE.label, ALONE.hint) + "</div>" +
-      topic + "</div>" +
-      dock(next ? "Next" : "Save", next ? "next-topic" : "save");
+      topic +
+      part2Block() + "</div>" +
+      dock("Save", "save");
+  }
+  function part2Block() {
+    var blocks = part2Questions(draft).map(function (q) {
+      var chosen = part2Answers[q.id] || "";
+      var tiles = q.options.map(function (opt) {
+        return tile("data-part", q.id + ":" + opt.id, chosen === opt.id, opt.label, "");
+      }).join("");
+      var extra = "";
+      if (q.otherKey && chosen === "other") {
+        extra = '<input id="' + q.otherKey + '" class="note" type="text" placeholder="Other" value="' + esc(part2Answers[q.otherKey] || "") + '" autocomplete="off">';
+      }
+      var block = '<p class="lbl">' + esc(q.prompt) + '</p><div class="part2q">' + tiles + "</div>" + extra;
+      if (q.id === "mainReason") block += energyRow();
+      return block;
+    }).join("");
+    return '<h2 class="part-head" id="part2">Part 2</h2><p class="sub">Optional</p>' + blocks;
   }
   function viewPart2() {
     var blocks = part2Questions(part2Obs).map(function (q) {
@@ -627,24 +643,20 @@
   }
 
   function render() {
-    var includeTopic = screen === "obs" && draft && isTalk(draft.activity) && !draft.split;
     var html = "";
     if (screen === "day") html = viewDay();
     else if (screen === "home") html = viewHome();
     else if (screen === "break") html = viewBreak();
-    else if (screen === "obs") html = viewObs(includeTopic);
+    else if (screen === "obs") html = viewObs();
     else if (screen === "topic") html = viewTopic();
     else if (screen === "part2") html = viewPart2();
     else if (screen === "list") html = viewList();
     else if (screen === "done") html = viewDone();
     var app = document.getElementById("app");
-    app.className = screen === "day" ? "day" : "";
+    app.className = screen === "day" ? "day" : (screen === "obs" ? "scroll" : "");
+    document.documentElement.classList.toggle("obs-page", screen === "obs");
     app.innerHTML = html;
     fitApp();
-    if (screen === "obs" && draft && isTalk(draft.activity) && !draft.split && app.scrollHeight > app.clientHeight + 1) {
-      draft.split = true;
-      render();
-    }
   }
 
   function flashSaved() {
@@ -758,14 +770,7 @@
       return;
     }
     if (act === "next-topic") {
-      var blocked = whyNotReady();
-      if (blocked && blocked.indexOf("talking about") === -1) {
-        formError = blocked;
-        render();
-        return;
-      }
-      formError = "";
-      screen = "topic";
+      screen = "obs";
       render();
       return;
     }
@@ -779,12 +784,8 @@
       render();
       return;
     }
-    if (act === "save" || act === "part2") {
-      openPart2();
-      return;
-    }
-    if (act === "part2-skip") { finishPart2(false); return; }
-    if (act === "part2-save") { finishPart2(true); return; }
+    if (act === "save" || act === "part2" || act === "part2-save") { commitObs(true); return; }
+    if (act === "part2-skip") { commitObs(false); return; }
     if (act === "del") {
       var sess = sessionById(t.getAttribute("data-sid"));
       var oid = t.getAttribute("data-oid");
@@ -816,8 +817,13 @@
       if (other) part2Answers[q.otherKey] = other.value;
     });
   }
-  function openPart2() {
+  function freshPart2() {
+    part2Obs = null;
+    part2Answers = { mainReason: "", mainReasonOther: "", notInSession: "", notInSessionOther: "", energySet: false, energy: null };
+  }
+  function commitObs(keep) {
     readNote();
+    readPart2();
     var why = whyNotReady();
     if (why) {
       formError = why;
@@ -847,39 +853,25 @@
       mainReasonOther: "",
       notInSession: "",
       notInSessionOther: "",
-      energy: "-"
+      energy: part2Answers.energySet ? part2Answers.energy : "-"
     };
-    session.observations.push(obs);
-    part2Obs = obs;
-    part2N = session.observations.length;
-    part2Answers = { mainReason: "", mainReasonOther: "", notInSession: "", notInSessionOther: "", energySet: false, energy: null };
-    save();
-    screen = "part2";
-    render();
-  }
-  function finishPart2(keep) {
-    readPart2();
-    if (part2Obs) part2Obs.energy = part2Answers.energySet ? part2Answers.energy : "-";
-    if (keep && part2Obs) {
-      part2Obs.mainReason = part2Answers.mainReason || "";
-      part2Obs.mainReasonOther = part2Obs.mainReason === "other" ? (part2Answers.mainReasonOther || "") : "";
-      if (normBreak(part2Obs.breakType) === "during") {
-        part2Obs.notInSession = part2Answers.notInSession || "";
-        part2Obs.notInSessionOther = part2Obs.notInSession === "other" ? (part2Answers.notInSessionOther || "") : "";
-      } else {
-        part2Obs.notInSession = "";
-        part2Obs.notInSessionOther = "";
+    if (keep) {
+      obs.mainReason = part2Answers.mainReason || "";
+      obs.mainReasonOther = obs.mainReason === "other" ? (part2Answers.mainReasonOther || "") : "";
+      if (normBreak(obs.breakType) === "during") {
+        obs.notInSession = part2Answers.notInSession || "";
+        obs.notInSessionOther = obs.notInSession === "other" ? (part2Answers.notInSessionOther || "") : "";
       }
     }
-    if (part2Obs) save();
-    var obs = part2Obs;
-    var n = part2N;
-    var kept = obs ? (obs.breakType || state.breakType) : (state.breakType || "");
-    if (obs) download(obsFileName(obs, n), obsText(obs), "text/plain");
-    part2Obs = null;
+    session.observations.push(obs);
+    var n = session.observations.length;
+    var kept = obs.breakType || state.breakType || "";
     state.breakType = kept;
+    save();
+    download(obsFileName(obs, n), obsText(obs), "text/plain");
     draft = blankDraft();
     draft.breakType = kept;
+    freshPart2();
     screen = "obs";
     render();
     var toast = document.createElement("div");
@@ -896,11 +888,14 @@
   function fitApp() {
     var app = document.getElementById("app");
     if (!app) return;
-    if (app.classList.contains("day")) {
+    if (app.classList.contains("day") || app.classList.contains("scroll")) {
       app.style.height = "";
       app.style.maxHeight = "";
       app.style.top = "";
       app.style.position = "";
+      app.style.left = "";
+      app.style.right = "";
+      app.style.width = "";
       return;
     }
     var vv = window.visualViewport;

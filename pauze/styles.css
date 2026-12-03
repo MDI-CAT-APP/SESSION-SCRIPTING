@@ -6,6 +6,12 @@ html, body {
   color: #1c1917;
   font-family: system-ui, sans-serif;
 }
+html.obs-page,
+html.obs-page body {
+  height: auto;
+  min-height: 100%;
+  overflow: auto;
+}
 #app {
   height: 100dvh;
   max-height: 100dvh;
@@ -22,6 +28,14 @@ html, body {
   max-height: 50vh;
   max-height: 50dvh;
 }
+#app.scroll {
+  height: auto;
+  max-height: none;
+  min-height: 100dvh;
+  overflow: visible;
+}
+#app.scroll .grow { overflow: visible; flex: 0 0 auto; }
+.part-head { margin: 8px 0 0; font-size: 15px; line-height: 1.1; }
 h1 { margin: 0; font-size: 15px; line-height: 1.1; }
 .sub { margin: 0; font-size: 11px; color: #57534e; }
 .row { display: flex; gap: 4px; align-items: center; }
