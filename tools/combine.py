@@ -83,6 +83,7 @@ SEGMENT_TYPES = [
     "Q&A",
     "Plenary feedback",
     "Survey",
+    "Vote: with device",
     "Vote: show of hands",
     "Closing remarks",
     "Writing",
@@ -97,6 +98,7 @@ BUCKETS = [
     ("Plenary feedback", ["Plenary feedback", "Participants feedback plenary", "Participants feedback", "Participant feedback", "Feedback"]),
     ("Q&A (incl. participant questions)", ["Q&A", "Participant question"]),
     ("Survey", ["Survey"]),
+    ("Vote: with device", ["Vote: with device"]),
     ("Vote: show of hands", ["Vote: show of hands"]),
     ("Other", ["Other activity", "Other: Drawing", "Drawing", "Writing", "Reading"]),
 ]
@@ -157,7 +159,7 @@ def activity_head(text: str) -> str:
 def classify_activity(name: str, note: str) -> str:
     """Same engagement mapping as the phone app. Used when a CSV has no engagement column."""
     key = (name or "").strip().lower()
-    if key == "vote: show of hands":
+    if key in {"vote: show of hands", "vote: with device"}:
         return "Active"
     if key in _PASSIVE_NAMES:
         return "Passive"
@@ -175,7 +177,7 @@ def classify_activity(name: str, note: str) -> str:
 
 
 def engagement_for(row: dict[str, str]) -> str:
-    if (row.get("segment_type") or "").strip().lower() == "vote: show of hands":
+    if (row.get("segment_type") or "").strip().lower() in {"vote: show of hands", "vote: with device"}:
         return "Active"
     explicit = _ENGAGEMENT_CANON.get((row.get("engagement") or "").strip().lower())
     if explicit:

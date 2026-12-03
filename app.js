@@ -17,6 +17,7 @@
     "Q&A",
     "Feedback",
     "Survey",
+    "Vote: with device",
     "Vote: show of hands",
     "Closing remarks",
     "Writing",
@@ -31,6 +32,7 @@
     { id: "feedback", label: "Plenary feedback", types: ["Feedback"] },
     { id: "qa", label: "Q&A (incl. participant questions)", types: ["Q&A", "Participant question"] },
     { id: "survey", label: "Survey", types: ["Survey"] },
+    { id: "vote-device", label: "Vote: with device", types: ["Vote: with device"] },
     { id: "vote", label: "Vote: show of hands", types: ["Vote: show of hands"] },
     { id: "other", label: "Other", types: ["Other activity", "Writing", "Reading", "Drawing"] }
   ];
@@ -750,7 +752,7 @@
     var type = seg && seg.type;
     if (type === "Conversation") return "Interactive";
     if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks" || type === "Feedback") return "Passive";
-    if (type === "Survey" || type === "Writing" || type === "Reading" || type === "Drawing" || type === "Vote: show of hands") return "Active";
+    if (type === "Survey" || type === "Writing" || type === "Reading" || type === "Drawing" || type === "Vote: with device" || type === "Vote: show of hands") return "Active";
     if (type === "Other activity") {
       if (otherHeadIs(seg, ["watching a video", "watch video", "panel discussion / panel debate", "panel", "panel discussion", "panel interview", "panel debate", "eating", "drinking"])) return "Passive";
       if (otherHeadIs(seg, ["drawing", "game", "physical activity", "voting", "vote", "typing text on device", "writing", "reading", "dancing"])) return "Active";
