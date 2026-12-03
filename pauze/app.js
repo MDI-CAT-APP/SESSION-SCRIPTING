@@ -13,7 +13,13 @@
     { id: "lunch", label: "Lunch" },
     { id: "dinner", label: "Dinner" },
     { id: "party", label: "Party" },
-    { id: "closing", label: "Closing reception" }
+    { id: "closing", label: "Closing reception" },
+    { id: "during", label: "During session break" }
+  ];
+  var SESSION_BREAKS = [
+    { id: "left", label: "Left the room" },
+    { id: "stepped", label: "Stepped out of the session" },
+    { id: "unknown", label: "Unknown" }
   ];
   var TALKS = [
     { id: "stranger", label: "With a stranger", hint: "new contact" },
@@ -104,6 +110,7 @@
       at: o.at, groupSize: o.groupSize, talking: !!o.talking, persons: persons,
       activity: activity, topic: topic, deviceDetail: activity === "phone" ? device : "",
       note: o.note || "", topicOther: o.topicOther || "", breakType: o.breakType || "",
+      sessionBreak: o.breakType === "during" ? (o.sessionBreak || "unknown") : "",
       conference: o.conference, location: o.location, date: o.date
     };
   }
@@ -153,9 +160,11 @@
     return out;
   }
   function blankDraft() {
+    var breakType = ensureBreak();
     return {
       groupSize: 0, talking: null, persons: [], activity: "", deviceDetail: "", note: "",
-      topic: "", topicOther: "", breakType: ensureBreak(), split: false
+      topic: "", topicOther: "", breakType: breakType, split: false,
+      sessionBreak: breakType === "during" ? "unknown" : ""
     };
   }
   function syncPersons() {
@@ -211,13 +220,19 @@
     var obs = (session.observations || []).map(normObs);
     var when = session.closedAt ? new Date(session.closedAt) : new Date();
     var lines = ["PAUZE SCRIPT", "For research only", "", headerLine(session.conference, session.location, longDate(when)), "Observations: " + obs.length, "", "TOTALS"];
-    var act = {}, top = {}, br = {}, g = { m: 0, f: 0, u: 0, mid: 0, o: 0 }, sizeSum = 0;
+    var act = {}, top = {}, br = {}, duringReasons = {}, duringN = 0, g = { m: 0, f: 0, u: 0, mid: 0, o: 0 }, sizeSum = 0;
     obs.forEach(function (o) {
       var an = activityLabel(o.activity) || "—";
       act[an] = (act[an] || 0) + 1;
       if (o.topic) top[labelOf(TOPICS, o.topic) || o.topic] = (top[labelOf(TOPICS, o.topic) || o.topic] || 0) + 1;
-      var bn = labelOf(BREAKS, o.breakType);
-      if (bn) br[bn] = (br[bn] || 0) + 1;
+      if (o.breakType === "during") {
+        duringN += 1;
+        var rn = labelOf(SESSION_BREAKS, o.sessionBreak) || "Unknown";
+        duringReasons[rn] = (duringReasons[rn] || 0) + 1;
+      } else {
+        var bn = labelOf(BREAKS, o.breakType);
+        if (bn) br[bn] = (br[bn] || 0) + 1;
+      }
       var n = counts(o);
       g.m += n.m; g.f += n.f; g.u += n.u; g.mid += n.mid; g.o += n.o;
       sizeSum += o.groupSize || 0;
@@ -226,6 +241,10 @@
     lines.push("Break type:");
     Object.keys(br).forEach(function (k) { lines.push("  " + k + ": " + br[k]); });
     if (!Object.keys(br).length) lines.push("  —");
+    lines.push("During session breaks: " + duringN);
+    SESSION_BREAKS.forEach(function (item) {
+      if (duringReasons[item.label]) lines.push("  " + item.label + ": " + duringReasons[item.label]);
+    });
     lines.push("Activity:");
     Object.keys(act).forEach(function (k) { lines.push("  " + k + ": " + act[k]); });
     if (!Object.keys(act).length) lines.push("  —");
@@ -238,6 +257,7 @@
     obs.forEach(function (o) {
       var d = new Date(o.at);
       lines.push(pad(d.getHours()) + ":" + pad(d.getMinutes()) + "  group " + o.groupSize + "  conversation " + (o.talking ? "yes" : "no") + "  " + (labelOf(BREAKS, o.breakType) || "—"));
+      if (o.breakType === "during") lines.push("  session break: " + (labelOf(SESSION_BREAKS, o.sessionBreak) || "Unknown"));
       lines.push("  people: " + (o.persons || []).map(personCode).join("; "));
       lines.push("  activity: " + (activityLabel(o.activity) || "—"));
       if (o.deviceDetail) lines.push("  device: " + (labelOf(PHONE, o.deviceDetail) || o.deviceDetail));
@@ -255,7 +275,7 @@
     return t;
   }
   function buildCsv(session) {
-    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic", "device_detail", "note", "topic_other", "break_type"];
+    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic", "device_detail", "note", "topic_other", "break_type", "session_break_type"];
     var lines = [head.join(",")];
     (session.observations || []).map(normObs).forEach(function (o) {
       var n = counts(o);
@@ -272,7 +292,8 @@
         csvCell(labelOf(PHONE, o.deviceDetail)),
         csvCell(o.note || ""),
         csvCell(o.topicOther || ""),
-        csvCell(labelOf(BREAKS, o.breakType))
+        csvCell(labelOf(BREAKS, o.breakType)),
+        csvCell(o.breakType === "during" ? (labelOf(SESSION_BREAKS, o.sessionBreak) || "Unknown") : "")
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -295,14 +316,15 @@
       "Conference: " + (o.conference || ""),
       "Location: " + (o.location || ""),
       "Date: " + longDate(d),
-      "Break type: " + (labelOf(BREAKS, o.breakType) || ""),
-      "Group: " + o.groupSize,
-      "Persons: " + (o.persons || []).map(personCode).join("; "),
-      "Activity: " + (activityLabel(o.activity) || ""),
-      "Topic: " + (labelOf(TOPICS, o.topic) || ""),
-      "Notes: " + [o.note, o.topicOther].filter(Boolean).join(" — ")
+      "Break type: " + (labelOf(BREAKS, o.breakType) || "")
     ];
-    if (o.deviceDetail) lines.splice(9, 0, "Device: " + (labelOf(PHONE, o.deviceDetail) || o.deviceDetail));
+    if (o.breakType === "during") lines.push("Session break: " + (labelOf(SESSION_BREAKS, o.sessionBreak) || "Unknown"));
+    lines.push("Group: " + o.groupSize);
+    lines.push("Persons: " + (o.persons || []).map(personCode).join("; "));
+    if (o.deviceDetail) lines.push("Device: " + (labelOf(PHONE, o.deviceDetail) || o.deviceDetail));
+    lines.push("Activity: " + (activityLabel(o.activity) || ""));
+    lines.push("Topic: " + (labelOf(TOPICS, o.topic) || ""));
+    lines.push("Notes: " + [o.note, o.topicOther].filter(Boolean).join(" — "));
     lines.push("");
     return lines.join("\n");
   }
@@ -395,6 +417,14 @@
       '<button type="button" class="btn primary big" data-act="new">New break observation</button>' +
       '<div class="nav"><button type="button" class="btn" data-act="list">Overview</button><button type="button" class="btn" data-act="finish">Finish session</button></div>';
   }
+  function sessionBreakRow() {
+    if (!draft || draft.breakType !== "during") return "";
+    var chosen = draft.sessionBreak || "unknown";
+    var tiles = SESSION_BREAKS.map(function (item) {
+      return tile("data-session-break", item.id, chosen === item.id, item.label, "");
+    }).join("");
+    return '<p class="lbl">Break type?</p><div class="ask">' + tiles + "</div>";
+  }
   function viewBreak() {
     var chosen = draft ? draft.breakType : state.breakType;
     var tiles = BREAKS.map(function (b) { return tile("data-break", b.id, chosen === b.id, b.label, ""); }).join("");
@@ -423,6 +453,7 @@
     var next = isTalk(draft.activity) && !includeTopic;
     return bar("Observation") + breakChip() +
       '<div class="grow">' +
+      sessionBreakRow() +
       '<div class="sizes">' + sizes + "</div>" +
       '<p class="sub">Conversation going on?</p>' +
       '<div class="nav"><button type="button" class="tile" data-talk="1" aria-pressed="' + (draft.talking === true ? "true" : "false") + '">Yes</button>' +
@@ -449,16 +480,31 @@
     var item = all[listAt];
     var o = item.obs;
     var d = new Date(o.at);
+    var split = countKinds(all.map(function (item) { return item.obs; }));
+    var detail = o.breakType === "during" ? esc(labelOf(SESSION_BREAKS, o.sessionBreak) || "Unknown") + "<br>" : "";
     return bar("Overview") + '<p class="sub">' + (listAt + 1) + " / " + all.length + "</p>" +
+      '<p class="sub">Breaks ' + split.breaks + " · During session breaks " + split.during + "</p>" +
       '<div class="card"><strong>' + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " · group " + o.groupSize + " · " + esc(labelOf(BREAKS, o.breakType) || "—") + "</strong>" +
+      detail +
       esc(activityLabel(o.activity) || "—") + (o.topic ? "<br>" + esc(labelOf(TOPICS, o.topic)) : "") + "</div>" +
       '<button type="button" class="btn" data-act="del" data-sid="' + esc(item.session.id) + '" data-oid="' + esc(item.raw.id) + '">Delete</button>' +
       '<div class="nav"><button type="button" class="btn" data-act="prev">Previous</button><button type="button" class="btn" data-act="next">Next</button></div>';
   }
+  function countKinds(list) {
+    var breaks = 0;
+    var during = 0;
+    list.forEach(function (o) {
+      if (o.breakType === "during") during += 1;
+      else breaks += 1;
+    });
+    return { breaks: breaks, during: during };
+  }
   function viewDone() {
     var s = sessionById(exportId);
-    var n = s ? (s.observations || []).length : 0;
-    return "<h1>Session finished</h1><p class=\"sub\">" + n + " observations</p>" +
+    var obs = s ? (s.observations || []).map(normObs) : [];
+    var split = countKinds(obs);
+    return "<h1>Session finished</h1><p class=\"sub\">" + obs.length + " observations</p>" +
+      '<p class="sub">Breaks ' + split.breaks + " · During session breaks " + split.during + "</p>" +
       '<div class="nav"><button type="button" class="btn primary" data-act="txt">Download .txt</button><button type="button" class="btn" data-act="csv">Download .csv</button></div>' +
       '<div class="nav"><button type="button" class="btn" data-act="mail">Email</button><button type="button" class="btn" data-act="share">Share</button></div>' +
       nav("Back", "home");
@@ -496,7 +542,7 @@
   }
 
   function onClick(ev) {
-    var t = ev.target.closest("[data-act],[data-size],[data-talk],[data-kind],[data-activity],[data-device],[data-topic],[data-break]");
+    var t = ev.target.closest("[data-act],[data-size],[data-talk],[data-kind],[data-activity],[data-device],[data-topic],[data-break],[data-session-break]");
     if (!t) return;
     readNote();
     if (t.getAttribute("data-act") !== "save") formError = "";
@@ -530,10 +576,18 @@
       render();
       return;
     }
+    if (t.hasAttribute("data-session-break")) {
+      draft.sessionBreak = t.getAttribute("data-session-break");
+      render();
+      return;
+    }
     if (t.hasAttribute("data-break")) {
       var id = t.getAttribute("data-break");
       state.breakType = id;
-      if (draft) draft.breakType = id;
+      if (draft) {
+        draft.breakType = id;
+        draft.sessionBreak = id === "during" ? (draft.sessionBreak || "unknown") : "";
+      }
       save();
       screen = afterBreak || "obs";
       render();
@@ -620,7 +674,8 @@
         note: isDevice(draft.activity) ? draft.note : "",
         topic: isTalk(draft.activity) ? draft.topic : "",
         topicOther: draft.topic === "other" ? draft.topicOther : "",
-        breakType: draft.breakType || state.breakType || ""
+        breakType: draft.breakType || state.breakType || "",
+        sessionBreak: (draft.breakType || state.breakType) === "during" ? (draft.sessionBreak || "unknown") : ""
       };
       session.observations.push(obs);
       var n = session.observations.length;
