@@ -331,6 +331,9 @@
   function nav(label, act) {
     return '<div class="nav"><button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div>";
   }
+  function dock(label, act) {
+    return '<div class="dock"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div>";
+  }
   function tile(attr, id, on, label, hint) {
     return '<button type="button" class="tile" ' + attr + '="' + esc(id) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + (hint ? "<small>" + esc(hint) + "</small>" : "") + "</button>";
   }
@@ -357,7 +360,7 @@
   function viewBreak() {
     var chosen = draft ? draft.breakType : state.breakType;
     var tiles = BREAKS.map(function (b) { return tile("data-break", b.id, chosen === b.id, b.label, ""); }).join("");
-    return bar("Which break is this?") + '<div class="grow tiles2">' + tiles + "</div>";
+    return bar("Which break is this?") + '<div class="grow tiles3">' + tiles + '</div><div class="dock"><button type="button" class="btn primary" data-act="back">Back</button></div>';
   }
   function viewObs(includeTopic) {
     var sizes = "";
@@ -391,12 +394,12 @@
       '<p class="sub">Devices</p><div class="tiles2">' + devices + "</div>" + phone + note +
       '<div class="tiles2">' + tile("data-activity", "waiting", draft.activity === "waiting", ALONE.label, ALONE.hint) + "</div>" +
       topic + "</div>" +
-      nav(next ? "Next" : "Save", next ? "next-topic" : "save");
+      dock(next ? "Next" : "Save", next ? "next-topic" : "save");
   }
   function viewTopic() {
     var tiles = TOPICS.map(function (item) { return tile("data-topic", item.id, draft.topic === item.id, item.label, ""); }).join("");
     var other = draft.topic === "other" ? '<input id="topicOther" class="note" type="text" placeholder="Other" value="' + esc(draft.topicOther) + '">' : "";
-    return bar("What are they talking about") + breakChip() + '<div class="grow tiles2">' + tiles + "</div>" + other + nav("Save", "save");
+    return bar("What are they talking about") + breakChip() + '<div class="grow tiles2">' + tiles + "</div>" + other + dock("Save", "save");
   }
   function mini(kind, index, value, label, on) {
     return '<button type="button" class="mini" data-kind="' + kind + '" data-i="' + index + '" data-v="' + value + '" aria-pressed="' + (on ? "true" : "false") + '">' + label + "</button>";
@@ -436,6 +439,7 @@
     var app = document.getElementById("app");
     app.className = screen === "day" ? "day" : "";
     app.innerHTML = html;
+    fitApp();
     if (screen === "obs" && draft && isTalk(draft.activity) && !draft.split && app.scrollHeight > app.clientHeight + 1) {
       draft.split = true;
       render();
@@ -601,9 +605,39 @@
   function isTalk(id) { return !!byId(TALKS, id); }
   function isDevice(id) { return !!byId(DEVICES, id); }
 
+  function fitApp() {
+    var app = document.getElementById("app");
+    if (!app) return;
+    if (app.classList.contains("day")) {
+      app.style.height = "";
+      app.style.maxHeight = "";
+      app.style.top = "";
+      app.style.position = "";
+      return;
+    }
+    var vv = window.visualViewport;
+    var h = vv ? vv.height : window.innerHeight;
+    var top = vv ? vv.offsetTop : 0;
+    app.style.position = "fixed";
+    app.style.left = "0";
+    app.style.right = "0";
+    app.style.width = "100%";
+    app.style.top = top + "px";
+    app.style.height = h + "px";
+    app.style.maxHeight = h + "px";
+  }
   document.getElementById("app").addEventListener("click", onClick);
+  document.getElementById("app").addEventListener("focusin", function (ev) {
+    var el = ev.target;
+    if (el && el.scrollIntoView) setTimeout(function () { el.scrollIntoView({ block: "nearest" }); }, 80);
+  });
   document.getElementById("app").addEventListener("input", function () { readDay(); readNote(); });
   if (state.setupDay === todayKey()) screen = "home";
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", fitApp);
+    window.visualViewport.addEventListener("scroll", fitApp);
+  }
+  window.addEventListener("resize", fitApp);
   render();
   if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
     navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
