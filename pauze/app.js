@@ -471,7 +471,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">v25</span>'; }
+  function ver() { return '<span class="ver">v26</span>'; }
   function activityText(o) {
     if (o && o.activity === "phone") return o.deviceDetail === "calling" ? "Mobile: calling" : "Mobile: on screen";
     return activityLabel(o && o.activity) || "";
@@ -546,7 +546,7 @@
     }
     return bar("Break Observation") + breakChip() +
       '<div class="grow">' +
-      '<div class="sizes">' + sizes + "</div>" +
+      '<p class="lbl">Group size</p><div class="sizes">' + sizes + "</div>" +
       people +
       '<p class="lbl">What are they doing?</p><p class="sub">Conversations</p><div class="tiles2">' + talks + "</div>" +
       '<p class="sub">Devices</p><div class="tiles2">' + devices + "</div>" + note +
