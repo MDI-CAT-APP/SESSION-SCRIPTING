@@ -120,7 +120,7 @@ button.place { font-size: 19px; }
 .nav { display: flex; gap: 4px; }
 .nav .btn { flex: 1; }
 .sizes, .tiles2, .tiles3 { display: grid; gap: 4px; }
-.sizes { grid-template-columns: repeat(6, 1fr); }
+.sizes { grid-template-columns: repeat(5, 1fr); }
 .tiles2 { grid-template-columns: 1fr 1fr; }
 .tiles3 { grid-template-columns: 1fr 1fr 1fr; align-content: start; }
 .part2q { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
