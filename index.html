@@ -69,8 +69,12 @@
           </select>
         </div>
         <div class="field">
-          <label for="plannedStart">Planned session start</label>
-          <input type="datetime-local" id="plannedStart" name="plannedStart" step="60" required>
+          <label for="plannedStart">Planned start <span class="opt">(optional)</span></label>
+          <input type="time" id="plannedStart" name="plannedStart" step="60">
+        </div>
+        <div class="field">
+          <label for="plannedEnd">Planned end <span class="opt">(optional)</span></label>
+          <input type="time" id="plannedEnd" name="plannedEnd" step="60">
         </div>
         <div class="field">
           <label for="sessionTitle">Session title</label>
@@ -152,8 +156,12 @@
           </select>
         </div>
         <div class="field">
-          <label for="livePlanned">Planned session start</label>
-          <input type="datetime-local" id="livePlanned" step="60">
+          <label for="livePlanned">Planned start <span class="opt">(optional)</span></label>
+          <input type="time" id="livePlanned" step="60">
+        </div>
+        <div class="field">
+          <label for="livePlannedEnd">Planned end <span class="opt">(optional)</span></label>
+          <input type="time" id="livePlannedEnd" step="60">
         </div>
         <div class="field">
           <label for="liveTitle">Session title</label>
@@ -589,8 +597,12 @@
         </select>
       </div>
       <div class="field">
-        <label for="setupEditPlanned">Planned session start</label>
-        <input type="datetime-local" id="setupEditPlanned">
+        <label for="setupEditPlanned">Planned start <span class="opt">(optional)</span></label>
+        <input type="time" id="setupEditPlanned" step="60">
+      </div>
+      <div class="field">
+        <label for="setupEditPlannedEnd">Planned end <span class="opt">(optional)</span></label>
+        <input type="time" id="setupEditPlannedEnd" step="60">
       </div>
       <div class="field">
         <label for="setupEditTitle">Session title</label>

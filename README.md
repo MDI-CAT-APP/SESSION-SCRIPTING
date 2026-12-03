@@ -16,7 +16,7 @@ Each activity is Passive, Active, Interactive, or Unclassified. Introduction, Pr
 
 Activities: Introduction, Presentation, Conversations (CAT), Participant question, Q&A, Plenary feedback, Writing, Reading, Drawing, Survey, Closing remarks, and Other activity. Older logs stored CAT as Conversation and Plenary feedback as Feedback. Tapping an activity starts it at once. Writing, Reading, and Drawing start on the first tap. Other activity opens a sheet first: the note is required, Cancel leaves the previous activity running, and the quick picks are tiles: Panel interview, Panel discussion, and Panel debate; Game, Physical activity, and Watch video; Eating, Drinking, and Dancing. Older logs that stored Drawing, Writing, or Reading inside Other activity are kept as those activities.
 
-The on-screen log is a dense list: one 13px line per activity, with its start time, name, and length. It does not show an end time. A running line shows the live length. A note or group size is shortened on that same line. The full text and group size are in Edit. In the text report and on the ended page, a start is `14h30`, a length is `12min34` (or `1h05min09` past an hour), and the session end is `Session end: 15h45`.
+The on-screen log is a dense list: one 13px line per activity, with its start time, name, and length. It does not show an end time. A running line shows the live length. A note or group size is shortened on that same line. The full text and group size are in Edit. In the text report and on the ended page, a start is `14h30`, a length is `12min34` (or `1h05min09` past an hour). Planned start and planned end are optional clock times. The effective start is the first activity, and the effective end is the time the session was closed. Minutes late is the effective time minus the planned time: positive is late, negative is early, and the line is `—` when a planned time was not set.
 
 A second tap on the same activity within 2 seconds is ignored. **Undo last tap** removes the last activity and starts the previous one again.
 
@@ -93,9 +93,13 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | conversation_topic_task | Optional topic or task for a Conversations (CAT) line. Empty on other rows. Older files may omit this column |
 | room_layout | Room layouts chosen on setup, separated by commas. Other includes its description, for example `Other (U-shape)`. Repeated on every row. Older files may omit this column |
 | planned_length_min | Planned length in whole minutes. Empty when none was chosen. Repeated on every row. Older files may omit this column |
-| session_end | When the session ended, `YYYY-MM-DD HH:MM:SS`. Repeated on every row. Empty while the session is still running. Older files may omit this column and may still include a per-activity `end` column |
+| session_end | When the session was closed, local ISO time `YYYY-MM-DDTHH:MM:SS`. Repeated on every row. Empty while the session is still running, and empty on older sessions that never stored a close time. Older files may use `YYYY-MM-DD HH:MM:SS`, omit this column, or still include a per-activity `end` column |
 | engagement | Passive, Active, Interactive, or Unclassified. One value per activity row. Older files may omit this column |
-| planned_start | Planned session start, `YYYY-MM-DD HH:MM`, including the date. Repeated on every row. Older files may omit this column |
+| planned_start | Planned start, `YYYY-MM-DD HH:MM`, including the date. Repeated on every row. Empty when no planned start was set. Older files may omit this column |
+| planned_end | Planned end, `YYYY-MM-DD HH:MM`, including the date. Repeated on every row. Empty when no planned end was set. Older files may omit this column |
+| session_start | Effective start, local ISO time `YYYY-MM-DDTHH:MM:SS`. Repeated on every row. Empty when the session has no activity. Older files may omit this column |
+| start_delay_min | Effective start minus planned start, in whole minutes. Positive is late, negative is early. Empty when either time is missing. Repeated on every row. Older files may omit this column |
+| end_delay_min | Effective end minus planned end, in whole minutes. Positive is late, negative is early. Empty when either time is missing. Repeated on every row. Older files may omit this column |
 | participants_end | Estimated participants (at close). Empty when that question was skipped. Repeated on every row. Older files may omit this column |
 | session_format | Panel, Serial presentations, or Presentations plus closing-panel when there are two or more speakers. Empty otherwise. Older files may say Presentations plus end panel, or omit this column |
 | conference_name | Conference name from setup. Repeated on every row. Empty when none was entered. Older files may omit this column |

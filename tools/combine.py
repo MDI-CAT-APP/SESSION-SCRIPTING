@@ -59,6 +59,10 @@ COLUMNS = [
     "predefined_format",
     "location",
     "loud_music",
+    "planned_end",
+    "session_start",
+    "start_delay_min",
+    "end_delay_min",
 ]
 
 REQUIRED = {
@@ -195,7 +199,7 @@ def parse_stamp(value: str) -> datetime | None:
     text = (value or "").strip()
     if not text:
         return None
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M"):
         try:
             return datetime.strptime(text, fmt)
         except ValueError:
@@ -326,7 +330,7 @@ def _rows_from_reader(reader: csv.DictReader) -> list[dict[str, str]]:
         raise ValueError("missing header")
     headers = {norm_header(name) for name in reader.fieldnames}
     # Older exports may include closing_mixed and a per-activity end column.
-    # conversation_topic_task, room_layout, planned_length_min, session_end, engagement, planned_start, participants_end, session_format, conference_name, predefined_format, location, and loud_music may be present or absent. None of these is required.
+    # conversation_topic_task, room_layout, planned_length_min, session_end, engagement, planned_start, planned_end, session_start, start_delay_min, end_delay_min, participants_end, session_format, conference_name, predefined_format, location, and loud_music may be present or absent. None of these is required.
     if not REQUIRED.issubset(headers) or not ({"group_size", "group_size_avg"} & headers):
         raise ValueError("not a Session Script export")
     rows: list[dict[str, str]] = []
@@ -467,8 +471,13 @@ def session_format_from_rows(rows: list[dict[str, str]]) -> str:
 
 def planned_start_from_rows(rows: list[dict[str, str]]) -> str:
     """Planned session start, including the date. Missing on older CSVs."""
+    return first_filled(rows, "planned_start")
+
+
+def first_filled(rows: list[dict[str, str]], key: str) -> str:
+    """First non-empty cell. Older files that omit the column stay empty."""
     for row in rows:
-        text = (row.get("planned_start") or "").strip()
+        text = (row.get(key) or "").strip()
         if text:
             return text
     return ""
@@ -610,6 +619,10 @@ def main(argv: list[str] | None = None) -> int:
                     "planned_length_min": planned_length_from_rows(group_rows),
                     "session_end": session_end_from_rows(group_rows),
                     "planned_start": planned_start_from_rows(group_rows),
+                    "planned_end": first_filled(group_rows, "planned_end"),
+                    "session_start": first_filled(group_rows, "session_start"),
+                    "start_delay_min": first_filled(group_rows, "start_delay_min"),
+                    "end_delay_min": first_filled(group_rows, "end_delay_min"),
                     "session_format": session_format_from_rows(group_rows),
                     "conference_name": conference_name_from_rows(group_rows),
                     "predefined_format": predefined_format_from_rows(group_rows),
@@ -681,6 +694,10 @@ def main(argv: list[str] | None = None) -> int:
                 "planned_length_min": session.get("planned_length_min", ""),
                 "session_end": session.get("session_end", ""),
                 "planned_start": session.get("planned_start", ""),
+                "planned_end": session.get("planned_end", ""),
+                "session_start": session.get("session_start", ""),
+                "start_delay_min": session.get("start_delay_min", ""),
+                "end_delay_min": session.get("end_delay_min", ""),
                 "session_format": session.get("session_format", ""),
                 "conference_name": session.get("conference_name", ""),
                 "predefined_format": session.get("predefined_format", ""),
@@ -762,6 +779,10 @@ def main(argv: list[str] | None = None) -> int:
             planned_length_min=session.get("planned_length_min", ""),
             session_end=session.get("session_end", ""),
             planned_start=session.get("planned_start", ""),
+            planned_end=session.get("planned_end", ""),
+            session_start=session.get("session_start", ""),
+            start_delay_min=session.get("start_delay_min", ""),
+            end_delay_min=session.get("end_delay_min", ""),
             session_format=session.get("session_format", ""),
             conference_name=session.get("conference_name", ""),
             predefined_format=session.get("predefined_format", ""),
