@@ -88,6 +88,7 @@ input[type="text"] {
   color: #0e4a4c;
 }
 .place { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.place { font-size: 19px; }
 .break-label { font-size: 12px; }
 .obs-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
 .obs-top .place { min-width: 0; flex: 1; }

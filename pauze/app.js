@@ -395,7 +395,7 @@
       "BREAK SCRIPT",
       "For research only",
       "",
-      "Conference: " + (o.conference || ""),
+      "Gathering: " + (o.conference || ""),
       "Location: " + (o.location || ""),
       "Date: " + longDate(d),
       "Break type: " + (labelOf(BREAKS, o.breakType) || "")
@@ -469,9 +469,9 @@
     var c = String(state.conference || "").trim();
     var l = String(state.location || "").trim();
     if (c && l) return c + " · " + l;
-    return c || l || "Conference · Location";
+    return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">v23</span>'; }
+  function ver() { return '<span class="ver">v24</span>'; }
   function activityText(o) {
     if (o && o.activity === "phone") return o.deviceDetail === "calling" ? "Mobile: calling" : "Mobile: on screen";
     return activityLabel(o && o.activity) || "";
@@ -507,7 +507,7 @@
   function viewDay() {
     var title = dayEdit ? '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>Today</h1>' + ver() + "</div>" : '<div class="row"><h1>Break</h1>' + ver() + "</div>";
     return title +
-      '<p class="lbl">Conference</p><input id="conf" type="text" placeholder="E.g. ASE ’27" value="' + esc(state.conference) + '" autocomplete="off">' +
+      '<p class="lbl">Gathering</p><input id="conf" type="text" placeholder="E.g. ASE ’27" value="' + esc(state.conference) + '" autocomplete="off">' +
       '<p class="lbl">Location</p><input id="loc" type="text" placeholder="E.g. Belgium" value="' + esc(state.location) + '" autocomplete="off">' +
       nav("Next", "day-ok");
   }
