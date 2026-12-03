@@ -4,24 +4,47 @@
 
   var KEY = "pauze-v1";
   var MAIL = "maarten.vanneste@meetingsupport.org";
-  var ACTIVITIES = [
-    { id: "onbekende", label: "Praten met onbekende", hint: "nieuw contact van vandaag", talk: true },
-    { id: "collega", label: "Praten met collega", hint: "van het werk", talk: true },
-    { id: "bekenden", label: "Praten met oude bekenden", hint: "", talk: true },
-    { id: "vrienden", label: "Praten met vrienden", hint: "", talk: true },
-    { id: "app", label: "Bezig met app op gsm", hint: "", talk: false },
-    { id: "laptop", label: "Werken op laptop", hint: "", talk: false },
-    { id: "telefoon", label: "Telefoongesprek naar buiten", hint: "klant/werk", talk: false },
-    { id: "wachten", label: "Alleen, staat te wachten", hint: "bv. koffierij", talk: false }
+  var HOUR = 60 * 60 * 1000;
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var BREAKS = [
+    { id: "welcome", label: "Welcome moment" },
+    { id: "reception", label: "Welcome reception" },
+    { id: "coffee", label: "Coffee break" },
+    { id: "lunch", label: "Lunch" },
+    { id: "dinner", label: "Dinner" },
+    { id: "party", label: "Party" },
+    { id: "closing", label: "Closing reception" }
   ];
+  var TALKS = [
+    { id: "stranger", label: "With a stranger", hint: "new contact" },
+    { id: "colleagues", label: "With colleagues", hint: "" },
+    { id: "known", label: "With known people", hint: "" },
+    { id: "friends", label: "With friends", hint: "" }
+  ];
+  var DEVICES = [
+    { id: "phone", label: "On mobile phone" },
+    { id: "laptop", label: "On laptop" }
+  ];
+  var PHONE = [
+    { id: "call", label: "In a call" },
+    { id: "screen", label: "Using the screen" }
+  ];
+  var ALONE = { id: "waiting", label: "Alone, waiting", hint: "e.g. coffee queue" };
   var TOPICS = [
-    { id: "werk", label: "Over het werk" },
-    { id: "job", label: "Over hun job" },
-    { id: "product", label: "Over hun product" },
-    { id: "presentatie", label: "Over een presentatie die ze zagen" },
-    { id: "divers", label: "Fait divers (weer, politiek, …)" }
+    { id: "work", label: "Work" },
+    { id: "job", label: "Job" },
+    { id: "product", label: "Product" },
+    { id: "presentation", label: "A presentation" },
+    { id: "speaker", label: "A speaker" },
+    { id: "divers", label: "Fait divers" },
+    { id: "other", label: "Other" }
   ];
   var AGES = [{ id: "u", code: "<30", label: "<30" }, { id: "m", code: "30-50", label: "30–50" }, { id: "o", code: "50+", label: "50+" }];
+  var OLD_ACTIVITY = {
+    onbekende: "stranger", collega: "colleagues", bekenden: "known", vrienden: "friends",
+    app: "phone", laptop: "laptop", telefoon: "phone", wachten: "waiting"
+  };
+  var OLD_TOPIC = { werk: "work", job: "job", product: "product", presentatie: "presentation", divers: "divers" };
 
   var state = load();
   var screen = "day";
@@ -29,62 +52,76 @@
   var draft = null;
   var listAt = 0;
   var exportId = null;
+  var afterBreak = "obs";
 
   function load() {
     try {
       var raw = JSON.parse(localStorage.getItem(KEY) || "");
       if (raw && Array.isArray(raw.sessions)) return raw;
     } catch (e) {}
-    return { conference: "", location: "", setupDay: "", sessions: [] };
+    return { conference: "", location: "", setupDay: "", breakType: "", sessions: [] };
   }
-
-  function save() {
-    localStorage.setItem(KEY, JSON.stringify(state));
-  }
-
+  function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
-
-  function yymmdd(d) {
-    return String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + pad(d.getDate());
-  }
-
+  function yymmdd(d) { return String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + pad(d.getDate()); }
   function todayKey(d) {
     d = d || new Date();
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   }
-
-  var MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
-
-  function dutchDate(d) {
-    return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
-  }
-
+  function longDate(d) { return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); }
   function headerLine(conference, location, date) {
     var c = String(conference || "").trim();
     var l = String(location || "").trim();
     var left = c ? c + " " + date : date;
     return l ? left + ", " + l : left;
   }
-
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-
-  function activityById(id) {
-    for (var i = 0; i < ACTIVITIES.length; i++) if (ACTIVITIES[i].id === id) return ACTIVITIES[i];
+  function byId(list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
-
-  function topicById(id) {
-    for (var i = 0; i < TOPICS.length; i++) if (TOPICS[i].id === id) return TOPICS[i];
-    return null;
+  function isTalk(id) { return !!byId(TALKS, id); }
+  function isDevice(id) { return !!byId(DEVICES, id); }
+  function labelOf(list, id) { var x = byId(list, id); return x ? x.label : ""; }
+  function activityLabel(id) {
+    return labelOf(TALKS, id) || labelOf(DEVICES, id) || (id === "waiting" ? ALONE.label : "");
   }
 
-  function ageById(id) {
-    for (var i = 0; i < AGES.length; i++) if (AGES[i].id === id) return AGES[i];
-    return null;
+  function normObs(o) {
+    var activity = OLD_ACTIVITY[o.activity] || o.activity || "";
+    var topic = OLD_TOPIC[o.topic] || o.topic || "";
+    var device = o.deviceDetail || "";
+    if (device === "waiting") device = "screen";
+    if (!device && o.activity === "telefoon") device = "call";
+    if (!device && o.activity === "app") device = "screen";
+    var persons = (o.persons || []).map(function (p) { return { g: p.g === "V" ? "W" : p.g, a: p.a }; });
+    return {
+      at: o.at, groupSize: o.groupSize, talking: !!o.talking, persons: persons,
+      activity: activity, topic: topic, deviceDetail: activity === "phone" ? device : "",
+      note: o.note || "", topicOther: o.topicOther || "", breakType: o.breakType || "",
+      conference: o.conference, location: o.location, date: o.date
+    };
+  }
+
+  function lastObsTime() {
+    var latest = 0;
+    state.sessions.forEach(function (s) {
+      (s.observations || []).forEach(function (o) {
+        var t = new Date(o.at).getTime();
+        if (t > latest) latest = t;
+      });
+    });
+    return latest;
+  }
+  function breakIsCurrent() {
+    if (!state.breakType || !byId(BREAKS, state.breakType)) return false;
+    var latest = lastObsTime();
+    if (!latest) return true;
+    return Date.now() - latest <= HOUR;
   }
 
   function openSession() {
@@ -92,14 +129,7 @@
     var s = null;
     for (var i = list.length - 1; i >= 0; i--) if (!list[i].closedAt) { s = list[i]; break; }
     if (!s) {
-      s = {
-        id: Date.now().toString(36),
-        createdAt: new Date().toISOString(),
-        closedAt: null,
-        conference: state.conference,
-        location: state.location,
-        observations: []
-      };
+      s = { id: Date.now().toString(36), createdAt: new Date().toISOString(), closedAt: null, conference: state.conference, location: state.location, observations: [] };
       list.push(s);
     }
     s.conference = state.conference;
@@ -107,65 +137,59 @@
     save();
     return s;
   }
-
   function sessionById(id) {
     for (var i = 0; i < state.sessions.length; i++) if (state.sessions[i].id === id) return state.sessions[i];
     return null;
   }
-
   function allObservations() {
     var out = [];
     state.sessions.forEach(function (s) {
-      (s.observations || []).forEach(function (o) {
-        out.push({ session: s, obs: o });
-      });
+      (s.observations || []).forEach(function (o) { out.push({ session: s, obs: normObs(o), raw: o }); });
     });
     out.sort(function (a, b) { return a.obs.at < b.obs.at ? 1 : -1; });
     return out;
   }
-
   function blankDraft() {
-    return { groupSize: 0, talking: null, persons: [], activity: "", topic: "" };
+    return {
+      groupSize: 0, talking: null, persons: [], activity: "", deviceDetail: "", note: "",
+      topic: "", topicOther: "", breakType: breakIsCurrent() ? state.breakType : "", split: false
+    };
   }
-
   function syncPersons() {
-    var n = draft.groupSize;
-    while (draft.persons.length < n) draft.persons.push({ g: "", a: "" });
-    draft.persons.length = n;
+    while (draft.persons.length < draft.groupSize) draft.persons.push({ g: "", a: "" });
+    draft.persons.length = draft.groupSize;
   }
-
   function personsReady() {
-    if (!draft || !draft.groupSize) return false;
+    if (!draft || !draft.groupSize || draft.talking === null || !draft.activity || !draft.breakType) return false;
     for (var i = 0; i < draft.groupSize; i++) {
       var p = draft.persons[i];
-      if (!p || (p.g !== "M" && p.g !== "V") || !ageById(p.a)) return false;
+      if (!p || (p.g !== "M" && p.g !== "W") || !byId(AGES, p.a)) return false;
     }
+    if (draft.activity === "phone" && !draft.deviceDetail) return false;
     return true;
   }
-
-  function isTalk(id) {
-    var a = activityById(id);
-    return !!(a && a.talk);
-  }
-
-  function readSetup() {
+  function readDay() {
     var c = document.getElementById("conf");
     var l = document.getElementById("loc");
     if (c) state.conference = c.value;
     if (l) state.location = l.value;
-    save();
   }
-
+  function readNote() {
+    var n = document.getElementById("note");
+    var t = document.getElementById("topicOther");
+    if (n && draft) draft.note = n.value;
+    if (t && draft) draft.topicOther = t.value;
+  }
   function personCode(p) {
-    var age = ageById(p.a);
-    return p.g + (age ? age.code : "");
+    var age = byId(AGES, p.a);
+    return (p.g === "V" ? "W" : p.g) + (age ? age.code : "");
   }
-
   function counts(obs) {
     var c = { m: 0, f: 0, u: 0, mid: 0, o: 0 };
     (obs.persons || []).forEach(function (p) {
-      if (p.g === "M") c.m += 1;
-      if (p.g === "V") c.f += 1;
+      var g = p.g === "V" ? "W" : p.g;
+      if (g === "M") c.m += 1;
+      if (g === "W") c.f += 1;
       if (p.a === "u") c.u += 1;
       if (p.a === "m") c.mid += 1;
       if (p.a === "o") c.o += 1;
@@ -174,45 +198,42 @@
   }
 
   function buildReport(session) {
-    var obs = session.observations || [];
+    var obs = (session.observations || []).map(normObs);
     var when = session.closedAt ? new Date(session.closedAt) : new Date();
-    var lines = ["PAUZE SCRIPT", "For research only", "", headerLine(session.conference, session.location, dutchDate(when)), "Observaties: " + obs.length, ""];
-    var act = {};
-    var top = {};
-    var g = { m: 0, f: 0, u: 0, mid: 0, o: 0 };
-    var sizeSum = 0;
+    var lines = ["PAUZE SCRIPT", "For research only", "", headerLine(session.conference, session.location, longDate(when)), "Observations: " + obs.length, "", "TOTALS"];
+    var act = {}, top = {}, br = {}, g = { m: 0, f: 0, u: 0, mid: 0, o: 0 }, sizeSum = 0;
     obs.forEach(function (o) {
-      var a = activityById(o.activity);
-      var name = a ? a.label : (o.activity || "—");
-      act[name] = (act[name] || 0) + 1;
-      if (o.topic) {
-        var t = topicById(o.topic);
-        var tn = t ? t.label : o.topic;
-        top[tn] = (top[tn] || 0) + 1;
-      }
+      var an = activityLabel(o.activity) || "—";
+      act[an] = (act[an] || 0) + 1;
+      if (o.topic) top[labelOf(TOPICS, o.topic) || o.topic] = (top[labelOf(TOPICS, o.topic) || o.topic] || 0) + 1;
+      var bn = labelOf(BREAKS, o.breakType);
+      if (bn) br[bn] = (br[bn] || 0) + 1;
       var n = counts(o);
       g.m += n.m; g.f += n.f; g.u += n.u; g.mid += n.mid; g.o += n.o;
       sizeSum += o.groupSize || 0;
     });
-    lines.push("TOTALEN");
-    lines.push("Gemiddelde groepsgrootte: " + (obs.length ? String(Math.round((sizeSum / obs.length) * 10) / 10) : "—"));
-    lines.push("Activiteit:");
+    lines.push("Average group size: " + (obs.length ? String(Math.round((sizeSum / obs.length) * 10) / 10) : "—"));
+    lines.push("Break type:");
+    Object.keys(br).forEach(function (k) { lines.push("  " + k + ": " + br[k]); });
+    if (!Object.keys(br).length) lines.push("  —");
+    lines.push("Activity:");
     Object.keys(act).forEach(function (k) { lines.push("  " + k + ": " + act[k]); });
     if (!Object.keys(act).length) lines.push("  —");
-    lines.push("Onderwerp:");
+    lines.push("Topic:");
     Object.keys(top).forEach(function (k) { lines.push("  " + k + ": " + top[k]); });
     if (!Object.keys(top).length) lines.push("  —");
-    lines.push("Geslacht: man " + g.m + ", vrouw " + g.f);
-    lines.push("Leeftijd: <30 " + g.u + ", 30–50 " + g.mid + ", 50+ " + g.o);
-    lines.push("", "OBSERVATIES");
+    lines.push("Gender: men " + g.m + ", women " + g.f);
+    lines.push("Age: <30 " + g.u + ", 30–50 " + g.mid + ", 50+ " + g.o);
+    lines.push("", "OBSERVATIONS");
     obs.forEach(function (o) {
       var d = new Date(o.at);
-      var a = activityById(o.activity);
-      var t = topicById(o.topic);
-      lines.push(pad(d.getHours()) + ":" + pad(d.getMinutes()) + "  groep " + o.groupSize + "  gesprek " + (o.talking ? "ja" : "nee"));
-      lines.push("  personen: " + (o.persons || []).map(personCode).join("; "));
-      lines.push("  activiteit: " + (a ? a.label : "—"));
-      if (t) lines.push("  onderwerp: " + t.label);
+      lines.push(pad(d.getHours()) + ":" + pad(d.getMinutes()) + "  group " + o.groupSize + "  conversation " + (o.talking ? "yes" : "no") + "  " + (labelOf(BREAKS, o.breakType) || "—"));
+      lines.push("  people: " + (o.persons || []).map(personCode).join("; "));
+      lines.push("  activity: " + (activityLabel(o.activity) || "—"));
+      if (o.deviceDetail) lines.push("  device: " + (labelOf(PHONE, o.deviceDetail) || o.deviceDetail));
+      if (o.note) lines.push("  note: " + o.note);
+      if (o.topic) lines.push("  topic: " + (labelOf(TOPICS, o.topic) || o.topic));
+      if (o.topicOther) lines.push("  other: " + o.topicOther);
     });
     lines.push("");
     return lines.join("\n");
@@ -223,35 +244,34 @@
     if (/[",\n\r]/.test(t)) return '"' + t.replace(/"/g, '""') + '"';
     return t;
   }
-
   function buildCsv(session) {
-    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic"];
+    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic", "device_detail", "note", "topic_other", "break_type"];
     var lines = [head.join(",")];
-    (session.observations || []).forEach(function (o) {
+    (session.observations || []).map(normObs).forEach(function (o) {
       var n = counts(o);
-      var a = activityById(o.activity);
-      var t = topicById(o.topic);
       lines.push([
         csvCell(o.at),
         csvCell(o.conference != null ? o.conference : (session.conference || "")),
         csvCell(o.location != null ? o.location : (session.location || "")),
         String(o.groupSize || ""),
-        o.talking ? "ja" : "nee",
+        o.talking ? "yes" : "no",
         csvCell((o.persons || []).map(personCode).join(";")),
         String(n.m), String(n.f), String(n.u), String(n.mid), String(n.o),
-        csvCell(a ? a.label : ""),
-        csvCell(t ? t.label : "")
+        csvCell(activityLabel(o.activity)),
+        csvCell(labelOf(TOPICS, o.topic)),
+        csvCell(labelOf(PHONE, o.deviceDetail)),
+        csvCell(o.note || ""),
+        csvCell(o.topicOther || ""),
+        csvCell(labelOf(BREAKS, o.breakType))
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
   }
-
   function fileBase(session) {
     var d = new Date(session.closedAt || Date.now());
     var slug = String(session.conference || "pauze").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "pauze";
     return yymmdd(d) + "_" + slug;
   }
-
   function download(name, text, mime) {
     var blob = new Blob([text], { type: mime + ";charset=utf-8" });
     var url = URL.createObjectURL(blob);
@@ -261,227 +281,230 @@
     a.rel = "noopener";
     document.body.appendChild(a);
     a.click();
-    setTimeout(function () {
-      a.remove();
-      URL.revokeObjectURL(url);
-    }, 1500);
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1500);
   }
-
   function filesFor(session) {
     var base = fileBase(session);
-    return {
-      txtName: base + ".txt",
-      csvName: base + ".csv",
-      txt: buildReport(session),
-      csv: buildCsv(session)
-    };
+    return { txtName: base + ".txt", csvName: base + ".csv", txt: buildReport(session), csv: buildCsv(session) };
   }
-
-  function asFile(name, text, mime) {
-    try { return new File([text], name, { type: mime }); } catch (e) { return null; }
-  }
-
+  function asFile(name, text, mime) { try { return new File([text], name, { type: mime }); } catch (e) { return null; } }
   function emailSession(session) {
     var files = filesFor(session);
     var packed = [asFile(files.txtName, files.txt, "text/plain"), asFile(files.csvName, "\ufeff" + files.csv, "text/csv")].filter(Boolean);
-    var title = "Pauze — " + MAIL;
     if (navigator.share && navigator.canShare && packed.length === 2) {
       try {
         if (navigator.canShare({ files: packed })) {
-          navigator.share({ files: packed, title: title, text: "To: " + MAIL + "\n\n" + files.txt }).catch(function () {});
+          navigator.share({ files: packed, title: "Pauze — " + MAIL, text: "To: " + MAIL + "\n\n" + files.txt }).catch(function () {});
           return;
         }
       } catch (e) {}
     }
-    var body = files.txt + "\n\n---\nVoeg ook " + files.csvName + " toe.";
-    var href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Pauze " + files.txtName) + "&body=" + encodeURIComponent(body);
+    var href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Pauze " + files.txtName) + "&body=" + encodeURIComponent(files.txt + "\n\n---\nAlso attach " + files.csvName + ".");
     if (href.length > 1800) {
       download(files.txtName, files.txt, "text/plain");
-      href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Pauze " + files.txtName) + "&body=" + encodeURIComponent("Rapport is lang. Voeg " + files.txtName + " en " + files.csvName + " toe.");
+      href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Pauze " + files.txtName) + "&body=" + encodeURIComponent("Attach " + files.txtName + " and " + files.csvName + ".");
     }
     window.location.href = href;
   }
-
   function shareSession(session) {
     var files = filesFor(session);
     var packed = [asFile(files.txtName, files.txt, "text/plain"), asFile(files.csvName, "\ufeff" + files.csv, "text/csv")].filter(Boolean);
     if (navigator.share && navigator.canShare && packed.length === 2) {
       try {
-        if (navigator.canShare({ files: packed })) {
-          navigator.share({ files: packed, title: "Pauze", text: files.txt }).catch(function () {});
-          return;
-        }
+        if (navigator.canShare({ files: packed })) { navigator.share({ files: packed, title: "Pauze", text: files.txt }).catch(function () {}); return; }
       } catch (e) {}
     }
     if (navigator.share) navigator.share({ title: "Pauze", text: files.txt }).catch(function () {});
-  }
-
-  function bar(title) {
-    return '<div class="row"><button type="button" class="btn ghost" data-act="back">Terug</button><h1>' + esc(title) + "</h1></div>";
-  }
-
-  function nav(label, act) {
-    return '<div class="nav"><button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div>";
-  }
-
-  function render() {
-    var html = "";
-    if (screen === "day") html = viewDay();
-    else if (screen === "home") html = viewHome();
-    else if (screen === "a") html = viewA();
-    else if (screen === "b") html = viewB();
-    else if (screen === "c") html = viewC();
-    else if (screen === "d") html = viewD();
-    else if (screen === "list") html = viewList();
-    else if (screen === "done") html = viewDone();
-    document.getElementById("app").innerHTML = html;
   }
 
   function placeLabel() {
     var c = String(state.conference || "").trim();
     var l = String(state.location || "").trim();
     if (c && l) return c + " · " + l;
-    return c || l || "Congres · Locatie";
+    return c || l || "Conference · Location";
+  }
+  function bar(title) {
+    return '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>' + esc(title) + "</h1></div>";
+  }
+  function nav(label, act) {
+    return '<div class="nav"><button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div>";
+  }
+  function tile(attr, id, on, label, hint) {
+    return '<button type="button" class="tile" ' + attr + '="' + esc(id) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + (hint ? "<small>" + esc(hint) + "</small>" : "") + "</button>";
+  }
+  function breakChip() {
+    var name = labelOf(BREAKS, draft && draft.breakType) || labelOf(BREAKS, state.breakType) || "Break";
+    return '<button type="button" class="break-label" data-act="change-break">' + esc(name) + "</button>";
   }
 
   function viewDay() {
-    var title = dayEdit ? '<div class="row"><button type="button" class="btn ghost" data-act="back">Terug</button><h1>Vandaag</h1></div>' : "<h1>Vandaag</h1>";
+    var title = dayEdit ? '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>Today</h1></div>' : "<h1>Today</h1>";
     return title +
-      '<p class="lbl">Congres</p><input id="conf" type="text" placeholder="Bv. Marketingcongres" value="' + esc(state.conference) + '" autocomplete="off">' +
-      '<p class="lbl">Locatie</p><input id="loc" type="text" placeholder="Bv. België" value="' + esc(state.location) + '" autocomplete="off">' +
-      nav("Volgende", "day-ok");
+      '<p class="lbl">Conference</p><input id="conf" type="text" placeholder="E.g. ASE ’27" value="' + esc(state.conference) + '" autocomplete="off">' +
+      '<p class="lbl">Location</p><input id="loc" type="text" placeholder="E.g. Belgium" value="' + esc(state.location) + '" autocomplete="off">' +
+      nav("Next", "day-ok");
   }
-
   function viewHome() {
-    return '<button type="button" class="place" data-act="edit-day">' + esc(placeLabel()) + "</button>" +
-      '<button type="button" class="btn primary big" data-act="new">Nieuwe pauze</button>' +
-      '<div class="nav"><button type="button" class="btn" data-act="list">Overzicht</button>' +
-      '<button type="button" class="btn" data-act="finish">Sessie afronden</button></div>';
+    var br = breakIsCurrent() ? '<button type="button" class="break-label" data-act="change-break">' + esc(labelOf(BREAKS, state.breakType)) + "</button>" : "";
+    return '<button type="button" class="place" data-act="edit-day">' + esc(placeLabel()) + "</button>" + br +
+      '<button type="button" class="btn primary big" data-act="new">New break observation</button>' +
+      '<div class="nav"><button type="button" class="btn" data-act="list">Overview</button><button type="button" class="btn" data-act="finish">Finish session</button></div>';
   }
-
-  function viewA() {
+  function viewBreak() {
+    var chosen = draft ? draft.breakType : state.breakType;
+    var tiles = BREAKS.map(function (b) { return tile("data-break", b.id, chosen === b.id, b.label, ""); }).join("");
+    return bar("Which break is this?") + '<div class="grow tiles2">' + tiles + "</div>" + nav("Next", "next-break");
+  }
+  function viewObs(includeTopic) {
     var sizes = "";
-    for (var n = 1; n <= 6; n++) {
-      sizes += '<button type="button" class="tile" data-size="' + n + '" aria-pressed="' + (draft.groupSize === n ? "true" : "false") + '">' + n + "</button>";
-    }
-    return bar("Groep (op afstand)") +
-      '<div class="sizes">' + sizes + "</div>" +
-      '<p class="sub">Gesprek gaande?</p>' +
-      '<div class="nav"><button type="button" class="tile" data-talk="1" aria-pressed="' + (draft.talking === true ? "true" : "false") + '">Ja</button>' +
-      '<button type="button" class="tile" data-talk="0" aria-pressed="' + (draft.talking === false ? "true" : "false") + '">Nee</button></div>' +
-      nav("Volgende", "next-a");
-  }
-
-  function viewB() {
-    var rows = "";
+    for (var n = 1; n <= 6; n++) sizes += tile("data-size", String(n), draft.groupSize === n, String(n), "");
+    var people = "";
     for (var i = 0; i < draft.groupSize; i++) {
-      var p = draft.persons[i];
-      rows += '<div class="person"><span>' + (i + 1) + "</span>" +
-        mini("g", i, "M", "Man", p.g === "M") + mini("g", i, "V", "Vrouw", p.g === "V") +
-        mini("a", i, "u", "<30", p.a === "u") + mini("a", i, "m", "30–50", p.a === "m") + mini("a", i, "o", "50+", p.a === "o") +
-        "</div>";
+      var p = draft.persons[i] || { g: "", a: "" };
+      people += '<div class="person"><span>' + (i + 1) + "</span>" +
+        mini("g", i, "M", "Man", p.g === "M") + mini("g", i, "W", "Woman", p.g === "W") +
+        mini("a", i, "u", "<30", p.a === "u") + mini("a", i, "m", "30–50", p.a === "m") + mini("a", i, "o", "50+", p.a === "o") + "</div>";
     }
-    return bar("Personen") + '<div class="grow">' + rows + "</div>" + nav("Volgende", "next-b");
+    var talks = TALKS.map(function (a) { return tile("data-activity", a.id, draft.activity === a.id, a.label, a.hint); }).join("");
+    var devices = DEVICES.map(function (a) { return tile("data-activity", a.id, draft.activity === a.id, a.label, ""); }).join("");
+    var phone = draft.activity === "phone" ? '<div class="tiles2">' + PHONE.map(function (d) { return tile("data-device", d.id, draft.deviceDetail === d.id, d.label, ""); }).join("") + "</div>" : "";
+    var note = isDevice(draft.activity) ? '<input id="note" class="note" type="text" placeholder="Note (optional)" value="' + esc(draft.note) + '">' : "";
+    var topic = "";
+    if (includeTopic && isTalk(draft.activity)) {
+      topic = '<p class="lbl">What are they talking about</p><div class="tiles2">' +
+        TOPICS.map(function (item) { return tile("data-topic", item.id, draft.topic === item.id, item.label, ""); }).join("") + "</div>" +
+        (draft.topic === "other" ? '<input id="topicOther" class="note" type="text" placeholder="Other" value="' + esc(draft.topicOther) + '">' : "");
+    }
+    var next = isTalk(draft.activity) && !includeTopic;
+    return bar("Observation") + breakChip() +
+      '<div class="grow">' +
+      '<div class="sizes">' + sizes + "</div>" +
+      '<p class="sub">Conversation going on?</p>' +
+      '<div class="nav"><button type="button" class="tile" data-talk="1" aria-pressed="' + (draft.talking === true ? "true" : "false") + '">Yes</button>' +
+      '<button type="button" class="tile" data-talk="0" aria-pressed="' + (draft.talking === false ? "true" : "false") + '">No</button></div>' +
+      people +
+      '<p class="lbl">What are they doing?</p><p class="sub">Conversations</p><div class="tiles2">' + talks + "</div>" +
+      '<p class="sub">Devices</p><div class="tiles2">' + devices + "</div>" + phone + note +
+      '<div class="tiles2">' + tile("data-activity", "waiting", draft.activity === "waiting", ALONE.label, ALONE.hint) + "</div>" +
+      topic + "</div>" +
+      nav(next ? "Next" : "Save", next ? "next-topic" : "save");
   }
-
+  function viewTopic() {
+    var tiles = TOPICS.map(function (item) { return tile("data-topic", item.id, draft.topic === item.id, item.label, ""); }).join("");
+    var other = draft.topic === "other" ? '<input id="topicOther" class="note" type="text" placeholder="Other" value="' + esc(draft.topicOther) + '">' : "";
+    return bar("What are they talking about") + breakChip() + '<div class="grow tiles2">' + tiles + "</div>" + other + nav("Save", "save");
+  }
   function mini(kind, index, value, label, on) {
     return '<button type="button" class="mini" data-kind="' + kind + '" data-i="' + index + '" data-v="' + value + '" aria-pressed="' + (on ? "true" : "false") + '">' + label + "</button>";
   }
-
-  function viewC() {
-    var tiles = ACTIVITIES.map(function (a) {
-      return '<button type="button" class="tile" data-activity="' + a.id + '" aria-pressed="' + (draft.activity === a.id ? "true" : "false") + '">' +
-        esc(a.label) + (a.hint ? "<small>" + esc(a.hint) + "</small>" : "") + "</button>";
-    }).join("");
-    var last = isTalk(draft.activity);
-    return bar("Wat doen ze?") + '<div class="grow tiles2">' + tiles + "</div>" + nav(last ? "Volgende" : "Opslaan", last ? "next-c" : "save");
-  }
-
-  function viewD() {
-    var tiles = TOPICS.map(function (t) {
-      return '<button type="button" class="tile" data-topic="' + t.id + '" aria-pressed="' + (draft.topic === t.id ? "true" : "false") + '">' + esc(t.label) + "</button>";
-    }).join("");
-    return bar("Waarover praten ze?") + '<div class="grow tiles2">' + tiles + "</div>" + nav("Opslaan", "save");
-  }
-
   function viewList() {
     var all = allObservations();
-    if (!all.length) return bar("Overzicht") + '<p class="sub">Nog geen observaties.</p>' + nav("Terug", "home");
+    if (!all.length) return bar("Overview") + '<p class="sub">No observations yet.</p>' + nav("Back", "home");
     if (listAt >= all.length) listAt = 0;
     var item = all[listAt];
     var o = item.obs;
     var d = new Date(o.at);
-    var a = activityById(o.activity);
-    var t = topicById(o.topic);
-    return bar("Overzicht") +
-      '<p class="sub">' + (listAt + 1) + " / " + all.length + "</p>" +
-      '<div class="card"><strong>' + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " · groep " + o.groupSize + "</strong>" +
-      esc(a ? a.label : "—") + (t ? "<br>" + esc(t.label) : "") + "</div>" +
-      '<button type="button" class="btn" data-act="del" data-sid="' + esc(item.session.id) + '" data-oid="' + esc(o.id) + '">Verwijder</button>' +
-      '<div class="nav"><button type="button" class="btn" data-act="prev">Vorige</button><button type="button" class="btn" data-act="next">Volgende</button></div>';
+    return bar("Overview") + '<p class="sub">' + (listAt + 1) + " / " + all.length + "</p>" +
+      '<div class="card"><strong>' + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " · group " + o.groupSize + " · " + esc(labelOf(BREAKS, o.breakType) || "—") + "</strong>" +
+      esc(activityLabel(o.activity) || "—") + (o.topic ? "<br>" + esc(labelOf(TOPICS, o.topic)) : "") + "</div>" +
+      '<button type="button" class="btn" data-act="del" data-sid="' + esc(item.session.id) + '" data-oid="' + esc(item.raw.id) + '">Delete</button>' +
+      '<div class="nav"><button type="button" class="btn" data-act="prev">Previous</button><button type="button" class="btn" data-act="next">Next</button></div>';
   }
-
   function viewDone() {
     var s = sessionById(exportId);
     var n = s ? (s.observations || []).length : 0;
-    return '<h1>Sessie afgerond</h1><p class="sub">' + n + " observaties</p>" +
-      '<div class="nav"><button type="button" class="btn primary" data-act="txt">Download .txt</button>' +
-      '<button type="button" class="btn" data-act="csv">Download .csv</button></div>' +
-      '<div class="nav"><button type="button" class="btn" data-act="mail">E-mail</button>' +
-      '<button type="button" class="btn" data-act="share">Deel</button></div>' +
-      nav("Terug", "home");
+    return "<h1>Session finished</h1><p class=\"sub\">" + n + " observations</p>" +
+      '<div class="nav"><button type="button" class="btn primary" data-act="txt">Download .txt</button><button type="button" class="btn" data-act="csv">Download .csv</button></div>' +
+      '<div class="nav"><button type="button" class="btn" data-act="mail">Email</button><button type="button" class="btn" data-act="share">Share</button></div>' +
+      nav("Back", "home");
   }
 
-  function goHome() { readSetup(); screen = "home"; render(); }
+  function render() {
+    var includeTopic = screen === "obs" && draft && isTalk(draft.activity) && !draft.split;
+    var html = "";
+    if (screen === "day") html = viewDay();
+    else if (screen === "home") html = viewHome();
+    else if (screen === "break") html = viewBreak();
+    else if (screen === "obs") html = viewObs(includeTopic);
+    else if (screen === "topic") html = viewTopic();
+    else if (screen === "list") html = viewList();
+    else if (screen === "done") html = viewDone();
+    var app = document.getElementById("app");
+    app.className = screen === "day" ? "day" : "";
+    app.innerHTML = html;
+    if (screen === "obs" && draft && isTalk(draft.activity) && !draft.split && app.scrollHeight > app.clientHeight + 1) {
+      draft.split = true;
+      render();
+    }
+  }
+
+  function flashSaved() {
+    screen = "home";
+    draft = null;
+    render();
+    var t = document.createElement("div");
+    t.className = "toast";
+    t.textContent = "Saved";
+    document.body.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.remove(); }, 900);
+  }
 
   function onClick(ev) {
-    var t = ev.target.closest("[data-act],[data-size],[data-talk],[data-kind],[data-activity],[data-topic]");
+    var t = ev.target.closest("[data-act],[data-size],[data-talk],[data-kind],[data-activity],[data-device],[data-topic],[data-break]");
     if (!t) return;
+    readNote();
     if (t.hasAttribute("data-size")) {
       draft.groupSize = Number(t.getAttribute("data-size"));
+      syncPersons();
+      draft.split = false;
       render();
       return;
     }
-    if (t.hasAttribute("data-talk")) {
-      draft.talking = t.getAttribute("data-talk") === "1";
-      render();
-      return;
-    }
+    if (t.hasAttribute("data-talk")) { draft.talking = t.getAttribute("data-talk") === "1"; render(); return; }
     if (t.hasAttribute("data-kind")) {
-      var p = draft.persons[Number(t.getAttribute("data-i"))];
-      if (p) p[t.getAttribute("data-kind") === "g" ? "g" : "a"] = t.getAttribute("data-v");
+      var person = draft.persons[Number(t.getAttribute("data-i"))];
+      if (person) person[t.getAttribute("data-kind") === "g" ? "g" : "a"] = t.getAttribute("data-v");
       render();
       return;
     }
     if (t.hasAttribute("data-activity")) {
       draft.activity = t.getAttribute("data-activity");
-      if (!isTalk(draft.activity)) draft.topic = "";
+      if (draft.activity !== "phone") draft.deviceDetail = "";
+      if (!isDevice(draft.activity)) draft.note = "";
+      if (!isTalk(draft.activity)) { draft.topic = ""; draft.topicOther = ""; }
+      draft.split = false;
       render();
       return;
     }
+    if (t.hasAttribute("data-device")) { draft.deviceDetail = t.getAttribute("data-device"); render(); return; }
     if (t.hasAttribute("data-topic")) {
       draft.topic = t.getAttribute("data-topic");
+      if (draft.topic !== "other") draft.topicOther = "";
+      render();
+      return;
+    }
+    if (t.hasAttribute("data-break")) {
+      var id = t.getAttribute("data-break");
+      state.breakType = id;
+      if (draft) draft.breakType = id;
+      save();
       render();
       return;
     }
     var act = t.getAttribute("data-act");
     if (act === "back") {
-      if (screen === "b") screen = "a";
-      else if (screen === "c") screen = "b";
-      else if (screen === "d") screen = "c";
+      if (screen === "topic") screen = "obs";
+      else if (screen === "obs") screen = "home";
+      else if (screen === "break") screen = afterBreak || "home";
       else if (screen === "day" && dayEdit) screen = "home";
       else if (screen !== "day") screen = "home";
       render();
       return;
     }
-    if (act === "edit-day") {
-      dayEdit = true;
-      screen = "day";
-      render();
-      return;
-    }
+    if (act === "home") { screen = "home"; render(); return; }
+    if (act === "edit-day") { dayEdit = true; screen = "day"; render(); return; }
     if (act === "day-ok") {
-      readSetup();
+      readDay();
       state.setupDay = todayKey();
       dayEdit = false;
       save();
@@ -489,53 +512,55 @@
       render();
       return;
     }
-    if (act === "home") { goHome(); return; }
+    if (act === "change-break") {
+      if (!draft) draft = blankDraft();
+      afterBreak = screen === "home" || screen === "break" ? "home" : screen;
+      screen = "break";
+      render();
+      return;
+    }
     if (act === "new") {
-      readSetup();
       openSession();
       draft = blankDraft();
-      screen = "a";
+      if (!breakIsCurrent()) {
+        afterBreak = "obs";
+        draft.breakType = "";
+        screen = "break";
+      } else {
+        screen = "obs";
+      }
       render();
       return;
     }
-    if (act === "list") {
-      readSetup();
-      listAt = 0;
-      screen = "list";
+    if (act === "next-break") {
+      var chosen = draft && draft.breakType;
+      if (!chosen) return;
+      state.breakType = chosen;
+      save();
+      screen = afterBreak === "home" ? "home" : (afterBreak === "topic" ? "topic" : "obs");
+      if (screen === "home") draft = null;
       render();
       return;
     }
+    if (act === "next-topic") {
+      if (!personsReady()) return;
+      screen = "topic";
+      render();
+      return;
+    }
+    if (act === "list") { listAt = 0; screen = "list"; render(); return; }
     if (act === "finish") {
-      readSetup();
-      var s = openSession();
-      s.closedAt = new Date().toISOString();
-      exportId = s.id;
+      var fin = openSession();
+      fin.closedAt = new Date().toISOString();
+      exportId = fin.id;
       save();
       screen = "done";
       render();
       return;
     }
-    if (act === "next-a") {
-      if (!draft.groupSize || draft.talking === null) return;
-      syncPersons();
-      screen = "b";
-      render();
-      return;
-    }
-    if (act === "next-b") {
-      if (!personsReady()) return;
-      screen = "c";
-      render();
-      return;
-    }
-    if (act === "next-c") {
-      if (!draft.activity || !isTalk(draft.activity)) return;
-      screen = "d";
-      render();
-      return;
-    }
     if (act === "save") {
-      if (!draft.activity) return;
+      readNote();
+      if (!personsReady()) return;
       if (isTalk(draft.activity) && !draft.topic) return;
       var session = openSession();
       session.observations.push({
@@ -548,18 +573,19 @@
         talking: !!draft.talking,
         persons: draft.persons.map(function (p) { return { g: p.g, a: p.a }; }),
         activity: draft.activity,
-        topic: draft.topic || ""
+        deviceDetail: draft.activity === "phone" ? draft.deviceDetail : "",
+        note: isDevice(draft.activity) ? draft.note : "",
+        topic: isTalk(draft.activity) ? draft.topic : "",
+        topicOther: draft.topic === "other" ? draft.topicOther : "",
+        breakType: draft.breakType || state.breakType || ""
       });
       save();
-      draft = null;
-      screen = "home";
-      render();
+      flashSaved();
       return;
     }
     if (act === "del") {
-      var sid = t.getAttribute("data-sid");
+      var sess = sessionById(t.getAttribute("data-sid"));
       var oid = t.getAttribute("data-oid");
-      var sess = sessionById(sid);
       if (sess) sess.observations = (sess.observations || []).filter(function (o) { return o.id !== oid; });
       save();
       render();
@@ -581,9 +607,14 @@
     if (act === "share") shareSession(done);
   }
 
-  if (state.setupDay === todayKey()) screen = "home";
+  function labelOf(list, id) { var x = byId(list, id); return x ? x.label : ""; }
+  function activityLabel(id) { return labelOf(TALKS, id) || labelOf(DEVICES, id) || (id === "waiting" ? ALONE.label : ""); }
+  function isTalk(id) { return !!byId(TALKS, id); }
+  function isDevice(id) { return !!byId(DEVICES, id); }
+
   document.getElementById("app").addEventListener("click", onClick);
-  document.getElementById("app").addEventListener("input", readSetup);
+  document.getElementById("app").addEventListener("input", function () { readDay(); readNote(); });
+  if (state.setupDay === todayKey()) screen = "home";
   render();
   if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
     navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
