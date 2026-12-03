@@ -748,9 +748,9 @@
 
   function engagementOf(seg) {
     var type = seg && seg.type;
-    if (type === "Conversation" || type === "Vote: show of hands") return "Interactive";
+    if (type === "Conversation") return "Interactive";
     if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks" || type === "Feedback") return "Passive";
-    if (type === "Survey" || type === "Writing" || type === "Reading" || type === "Drawing") return "Active";
+    if (type === "Survey" || type === "Writing" || type === "Reading" || type === "Drawing" || type === "Vote: show of hands") return "Active";
     if (type === "Other activity") {
       if (otherHeadIs(seg, ["watching a video", "watch video", "panel discussion / panel debate", "panel", "panel discussion", "panel interview", "panel debate", "eating", "drinking"])) return "Passive";
       if (otherHeadIs(seg, ["drawing", "game", "physical activity", "voting", "vote", "typing text on device", "writing", "reading", "dancing"])) return "Active";

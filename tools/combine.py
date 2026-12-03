@@ -145,7 +145,6 @@ _INTERACTIVE_NAMES = {
     "conversation",
     "conversations (cat)",
     "conversations about the topic (cat)",
-    "vote: show of hands",
 }
 _ACTIVE_HEADS = {"drawing", "game", "physical activity", "voting", "vote", "survey", "other: drawing", "typing text on device", "writing", "reading", "dancing"}
 _PASSIVE_HEADS = {"watching a video", "watch video", "panel discussion / panel debate", "panel", "panel discussion", "panel interview", "panel debate", "eating", "drinking"}
@@ -158,6 +157,8 @@ def activity_head(text: str) -> str:
 def classify_activity(name: str, note: str) -> str:
     """Same engagement mapping as the phone app. Used when a CSV has no engagement column."""
     key = (name or "").strip().lower()
+    if key == "vote: show of hands":
+        return "Active"
     if key in _PASSIVE_NAMES:
         return "Passive"
     if key in _INTERACTIVE_NAMES:
@@ -174,6 +175,8 @@ def classify_activity(name: str, note: str) -> str:
 
 
 def engagement_for(row: dict[str, str]) -> str:
+    if (row.get("segment_type") or "").strip().lower() == "vote: show of hands":
+        return "Active"
     explicit = _ENGAGEMENT_CANON.get((row.get("engagement") or "").strip().lower())
     if explicit:
         return explicit
