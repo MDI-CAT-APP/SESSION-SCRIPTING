@@ -51,19 +51,22 @@
     app: "phone", laptop: "laptop", telefoon: "phone", wachten: "waiting"
   };
   var OLD_TOPIC = { werk: "work", job: "job", product: "product", presentatie: "presentation", divers: "divers" };
-  var PART2 = [
-    {
-      id: "mainReason",
-      prompt: "What is your main reason to be here?",
-      options: [
-        { id: "learning", label: "Learning" },
-        { id: "networking", label: "Networking" },
-        { id: "fun", label: "Fun" },
-        { id: "other", label: "Other" }
-      ]
-    }
+  var REASONS = [
+    { id: "learning", label: "Learning" },
+    { id: "networking", label: "Networking" },
+    { id: "fun", label: "Fun" },
+    { id: "other", label: "Other" }
   ];
-  var REASONS = PART2[0].options;
+  var NOT_IN = [
+    { id: "topic", label: "No topic for me" },
+    { id: "mental", label: "Tired mentally" },
+    { id: "physical", label: "Tired physically" },
+    { id: "other", label: "Other" }
+  ];
+  var PART2 = [
+    { id: "mainReason", otherKey: "mainReasonOther", prompt: "What is your main reason to be here?", options: REASONS },
+    { id: "notInSession", otherKey: "notInSessionOther", when: "during", prompt: "Why are you not in the sessions?", options: NOT_IN }
+  ];
 
   var state = load();
   var screen = "day";
@@ -75,7 +78,7 @@
   var formError = "";
   var part2Obs = null;
   var part2N = 0;
-  var part2Answers = { mainReason: "", mainReasonOther: "" };
+  var part2Answers = { mainReason: "", mainReasonOther: "", notInSession: "", notInSessionOther: "" };
 
   function load() {
     try {
@@ -132,6 +135,8 @@
       note: o.note || "", observationNote: o.observationNote || "", topicOther: o.topicOther || "", breakType: normBreak(o.breakType),
       sessionBreak: byId(SESSION_BREAKS, o.sessionBreak) ? o.sessionBreak : "",
       mainReason: o.mainReason || "", mainReasonOther: o.mainReason === "other" ? (o.mainReasonOther || "") : "",
+      notInSession: normBreak(o.breakType) === "during" && byId(NOT_IN, o.notInSession) ? o.notInSession : "",
+      notInSessionOther: normBreak(o.breakType) === "during" && o.notInSession === "other" ? (o.notInSessionOther || "") : "",
       conference: o.conference, location: o.location, date: o.date
     };
   }
@@ -243,7 +248,7 @@
     var obs = (session.observations || []).map(normObs);
     var when = session.closedAt ? new Date(session.closedAt) : new Date();
     var lines = ["BREAK SCRIPT", "For research only", "", headerLine(session.conference, session.location, longDate(when)), "Observations: " + obs.length, "", "TOTALS"];
-    var act = {}, top = {}, br = {}, duringReasons = {}, duringN = 0, reasons = {}, g = { m: 0, f: 0, u: 0, mid: 0, o: 0 }, sizeSum = 0;
+    var act = {}, top = {}, br = {}, duringReasons = {}, duringN = 0, reasons = {}, away = {}, g = { m: 0, f: 0, u: 0, mid: 0, o: 0 }, sizeSum = 0;
     obs.forEach(function (o) {
       var an = activityLabel(o.activity) || "—";
       act[an] = (act[an] || 0) + 1;
@@ -260,6 +265,7 @@
       g.m += n.m; g.f += n.f; g.u += n.u; g.mid += n.mid; g.o += n.o;
       sizeSum += o.groupSize || 0;
       if (byId(REASONS, o.mainReason)) reasons[o.mainReason] = (reasons[o.mainReason] || 0) + 1;
+      if (byId(NOT_IN, o.notInSession)) away[o.notInSession] = (away[o.notInSession] || 0) + 1;
     });
     lines.push("Average group size: " + (obs.length ? String(Math.round((sizeSum / obs.length) * 10) / 10) : "—"));
     lines.push("Break type:");
@@ -277,6 +283,8 @@
     if (!Object.keys(top).length) lines.push("  —");
     lines.push("Main reason:");
     REASONS.forEach(function (item) { lines.push("  " + item.label + ": " + (reasons[item.id] || 0)); });
+    lines.push("Why not in the sessions:");
+    NOT_IN.forEach(function (item) { lines.push("  " + item.label + ": " + (away[item.id] || 0)); });
     lines.push("Gender: men " + g.m + ", women " + g.f);
     lines.push("Age: <30 " + g.u + ", 30–50 " + g.mid + ", 50+ " + g.o);
     lines.push("", "OBSERVATIONS");
@@ -293,6 +301,8 @@
       if (o.topicOther) lines.push("  other: " + o.topicOther);
       if (o.mainReason) lines.push("  main reason: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
       if (o.mainReasonOther) lines.push("  main reason other: " + o.mainReasonOther);
+      if (o.notInSession) lines.push("  why not in the sessions: " + (labelOf(NOT_IN, o.notInSession) || o.notInSession));
+      if (o.notInSessionOther) lines.push("  why not in the sessions other: " + o.notInSessionOther);
     });
     lines.push("");
     return lines.join("\n");
@@ -304,7 +314,7 @@
     return t;
   }
   function buildCsv(session) {
-    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic", "device_detail", "note", "topic_other", "break_type", "session_break_type", "observation_note", "main_reason", "main_reason_other"];
+    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic", "device_detail", "note", "topic_other", "break_type", "session_break_type", "observation_note", "main_reason", "main_reason_other", "not_in_session_reason", "not_in_session_other"];
     var lines = [head.join(",")];
     (session.observations || []).map(normObs).forEach(function (o) {
       var n = counts(o);
@@ -325,7 +335,9 @@
         csvCell(labelOf(SESSION_BREAKS, o.sessionBreak)),
         csvCell(o.observationNote || ""),
         csvCell(labelOf(REASONS, o.mainReason)),
-        csvCell(o.mainReasonOther || "")
+        csvCell(o.mainReasonOther || ""),
+        csvCell(labelOf(NOT_IN, o.notInSession)),
+        csvCell(o.notInSessionOther || "")
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -359,6 +371,8 @@
     if (o.observationNote) lines.push("Note: " + o.observationNote);
     if (o.mainReason) lines.push("Main reason: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
     if (o.mainReasonOther) lines.push("Main reason other: " + o.mainReasonOther);
+    if (o.notInSession) lines.push("Why not in the sessions: " + (labelOf(NOT_IN, o.notInSession) || o.notInSession));
+    if (o.notInSessionOther) lines.push("Why not in the sessions other: " + o.notInSessionOther);
     lines.push("Notes: " + [o.note, o.topicOther].filter(Boolean).join(" — "));
     lines.push("");
     return lines.join("\n");
@@ -419,7 +433,11 @@
     if (c && l) return c + " · " + l;
     return c || l || "Conference · Location";
   }
-  function ver() { return '<span class="ver">v11</span>'; }
+  function ver() { return '<span class="ver">v12</span>'; }
+  function part2Questions(obs) {
+    var type = normBreak(obs && obs.breakType);
+    return PART2.filter(function (q) { return !q.when || q.when === type; });
+  }
   function bar(title) {
     return '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>' + esc(title) + "</h1>" + ver() + "</div>";
   }
@@ -494,16 +512,16 @@
       dock(next ? "Next" : "Save", next ? "next-topic" : "save");
   }
   function viewPart2() {
-    var blocks = PART2.map(function (q) {
+    var blocks = part2Questions(part2Obs).map(function (q) {
       var chosen = part2Answers[q.id] || "";
       var tiles = q.options.map(function (opt) {
         return tile("data-part", q.id + ":" + opt.id, chosen === opt.id, opt.label, "");
       }).join("");
       var extra = "";
-      if (q.id === "mainReason" && chosen === "other") {
-        extra = '<input id="mainReasonOther" class="note" type="text" placeholder="Other" value="' + esc(part2Answers.mainReasonOther || "") + '" autocomplete="off">';
+      if (q.otherKey && chosen === "other") {
+        extra = '<input id="' + q.otherKey + '" class="note" type="text" placeholder="Other" value="' + esc(part2Answers[q.otherKey] || "") + '" autocomplete="off">';
       }
-      return '<p class="lbl">' + esc(q.prompt) + '</p><div class="tiles2">' + tiles + "</div>" + extra;
+      return '<p class="lbl">' + esc(q.prompt) + '</p><div class="part2q">' + tiles + "</div>" + extra;
     }).join("");
     return '<div class="row"><h1>Part 2</h1>' + ver() + '</div><p class="sub">Optional</p><div class="grow">' + blocks + "</div>" +
       '<div class="dock"><div class="dock-btns"><button type="button" class="btn" data-act="part2-skip">Skip</button><button type="button" class="btn primary" data-act="part2-save">Save</button></div></div>';
@@ -528,9 +546,13 @@
     var reasonLine = REASONS.map(function (item) {
       return item.label + " " + all.filter(function (row) { return row.obs.mainReason === item.id; }).length;
     }).join(" · ");
+    var awayLine = NOT_IN.map(function (item) {
+      return item.label + " " + all.filter(function (row) { return row.obs.notInSession === item.id; }).length;
+    }).join(" · ");
     return bar("Overview") + '<p class="sub">' + (listAt + 1) + " / " + all.length + "</p>" +
       '<p class="sub">Breaks ' + split.breaks + " · During sessions " + split.during + "</p>" +
       '<p class="sub">' + esc(reasonLine) + "</p>" +
+      '<p class="sub">' + esc(awayLine) + "</p>" +
       '<div class="card"><strong>' + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " · group " + o.groupSize + " · " + esc(labelOf(BREAKS, o.breakType) || "—") + "</strong>" +
       detail +
       esc(activityLabel(o.activity) || "—") + (o.topic ? "<br>" + esc(labelOf(TOPICS, o.topic)) : "") + "</div>" +
@@ -627,7 +649,9 @@
       readPart2();
       var bits = t.getAttribute("data-part").split(":");
       part2Answers[bits[0]] = bits[1];
-      if (bits[0] === "mainReason" && bits[1] !== "other") part2Answers.mainReasonOther = "";
+      PART2.forEach(function (q) {
+        if (q.id === bits[0] && bits[1] !== "other" && q.otherKey) part2Answers[q.otherKey] = "";
+      });
       render();
       return;
     }
@@ -731,8 +755,11 @@
   }
 
   function readPart2() {
-    var other = document.getElementById("mainReasonOther");
-    if (other) part2Answers.mainReasonOther = other.value;
+    PART2.forEach(function (q) {
+      if (!q.otherKey) return;
+      var other = document.getElementById(q.otherKey);
+      if (other) part2Answers[q.otherKey] = other.value;
+    });
   }
   function openPart2() {
     readNote();
@@ -762,12 +789,14 @@
       breakType: draft.breakType || state.breakType || "",
       sessionBreak: "",
       mainReason: "",
-      mainReasonOther: ""
+      mainReasonOther: "",
+      notInSession: "",
+      notInSessionOther: ""
     };
     session.observations.push(obs);
     part2Obs = obs;
     part2N = session.observations.length;
-    part2Answers = { mainReason: "", mainReasonOther: "" };
+    part2Answers = { mainReason: "", mainReasonOther: "", notInSession: "", notInSessionOther: "" };
     save();
     screen = "part2";
     render();
@@ -777,6 +806,13 @@
     if (keep && part2Obs) {
       part2Obs.mainReason = part2Answers.mainReason || "";
       part2Obs.mainReasonOther = part2Obs.mainReason === "other" ? (part2Answers.mainReasonOther || "") : "";
+      if (normBreak(part2Obs.breakType) === "during") {
+        part2Obs.notInSession = part2Answers.notInSession || "";
+        part2Obs.notInSessionOther = part2Obs.notInSession === "other" ? (part2Answers.notInSessionOther || "") : "";
+      } else {
+        part2Obs.notInSession = "";
+        part2Obs.notInSessionOther = "";
+      }
       save();
     }
     var obs = part2Obs;

@@ -107,6 +107,8 @@ input[type="text"] {
 .sizes { grid-template-columns: repeat(6, 1fr); }
 .tiles2 { grid-template-columns: 1fr 1fr; }
 .tiles3 { grid-template-columns: 1fr 1fr 1fr; align-content: start; }
+.part2q { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.part2q .tile { min-height: 34px; height: 36px; max-height: 40px; font-size: 12px; }
 .ask { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; align-content: start; }
 .ask .tile { height: auto; max-height: none; min-height: 36px; font-size: 11px; line-height: 1.15; white-space: normal; }
 .tile { min-height: 32px; font-size: 11px; line-height: 1.1; padding: 2px 4px; }
