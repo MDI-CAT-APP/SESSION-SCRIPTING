@@ -17,6 +17,7 @@
     "Q&A",
     "Feedback",
     "Survey",
+    "Vote: show of hands",
     "Closing remarks",
     "Writing",
     "Reading",
@@ -30,6 +31,7 @@
     { id: "feedback", label: "Plenary feedback", types: ["Feedback"] },
     { id: "qa", label: "Q&A (incl. participant questions)", types: ["Q&A", "Participant question"] },
     { id: "survey", label: "Survey", types: ["Survey"] },
+    { id: "vote", label: "Vote: show of hands", types: ["Vote: show of hands"] },
     { id: "other", label: "Other", types: ["Other activity", "Writing", "Reading", "Drawing"] }
   ];
 
@@ -746,7 +748,7 @@
 
   function engagementOf(seg) {
     var type = seg && seg.type;
-    if (type === "Conversation") return "Interactive";
+    if (type === "Conversation" || type === "Vote: show of hands") return "Interactive";
     if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks" || type === "Feedback") return "Passive";
     if (type === "Survey" || type === "Writing" || type === "Reading" || type === "Drawing") return "Active";
     if (type === "Other activity") {

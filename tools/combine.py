@@ -83,6 +83,7 @@ SEGMENT_TYPES = [
     "Q&A",
     "Plenary feedback",
     "Survey",
+    "Vote: show of hands",
     "Closing remarks",
     "Writing",
     "Reading",
@@ -96,6 +97,7 @@ BUCKETS = [
     ("Plenary feedback", ["Plenary feedback", "Participants feedback plenary", "Participants feedback", "Participant feedback", "Feedback"]),
     ("Q&A (incl. participant questions)", ["Q&A", "Participant question"]),
     ("Survey", ["Survey"]),
+    ("Vote: show of hands", ["Vote: show of hands"]),
     ("Other", ["Other activity", "Other: Drawing", "Drawing", "Writing", "Reading"]),
 ]
 
@@ -143,6 +145,7 @@ _INTERACTIVE_NAMES = {
     "conversation",
     "conversations (cat)",
     "conversations about the topic (cat)",
+    "vote: show of hands",
 }
 _ACTIVE_HEADS = {"drawing", "game", "physical activity", "voting", "vote", "survey", "other: drawing", "typing text on device", "writing", "reading", "dancing"}
 _PASSIVE_HEADS = {"watching a video", "watch video", "panel discussion / panel debate", "panel", "panel discussion", "panel interview", "panel debate", "eating", "drinking"}
