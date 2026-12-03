@@ -1,0 +1,68 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #f4f1ea;
+  color: #1c1917;
+  font-family: system-ui, sans-serif;
+}
+#app {
+  height: 50vh;
+  height: 50dvh;
+  max-height: 50vh;
+  max-height: 50dvh;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 6px 8px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+h1 { margin: 0; font-size: 15px; line-height: 1.1; }
+.sub { margin: 0; font-size: 11px; color: #57534e; }
+.row { display: flex; gap: 4px; align-items: center; }
+.grow { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 4px; }
+input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  height: 32px;
+  font-size: 16px;
+  border: 1px solid #d6d3d1;
+  border-radius: 8px;
+  padding: 0 8px;
+}
+.btn, .tile, .mini {
+  appearance: none;
+  border: 1px solid #d6d3d1;
+  background: #fff;
+  border-radius: 8px;
+  font-weight: 700;
+  color: #134e4a;
+}
+.btn { min-height: 34px; font-size: 14px; }
+.btn.primary { background: #0e4a4c; color: #fff; border-color: #0e4a4c; }
+.btn.ghost { background: transparent; min-height: 28px; font-size: 13px; padding: 0 8px; }
+.nav { display: flex; gap: 4px; }
+.nav .btn { flex: 1; }
+.sizes, .ages, .tiles2, .tiles3 { display: grid; gap: 4px; }
+.sizes { grid-template-columns: repeat(6, 1fr); }
+.tiles2 { grid-template-columns: 1fr 1fr; }
+.tiles3 { grid-template-columns: 1fr 1fr 1fr; }
+.tile { min-height: 36px; font-size: 11px; line-height: 1.1; padding: 2px 4px; }
+.tile small { display: block; font-weight: 600; color: #57534e; font-size: 10px; }
+.tile[aria-pressed="true"], .mini[aria-pressed="true"] {
+  background: #0e4a4c; color: #fff; border-color: #0e4a4c;
+}
+.tile[aria-pressed="true"] small { color: #d6e4e4; }
+.person { display: grid; grid-template-columns: 14px repeat(5, 1fr); gap: 3px; align-items: center; }
+.person span { font-size: 11px; font-weight: 800; }
+.mini { min-height: 26px; font-size: 11px; padding: 0; }
+.card {
+  border: 1px solid #e7e5e4;
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.card strong { display: block; }
