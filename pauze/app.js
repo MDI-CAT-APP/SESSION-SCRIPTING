@@ -471,7 +471,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Conference · Location";
   }
-  function ver() { return '<span class="ver">v20</span>'; }
+  function ver() { return '<span class="ver">v21</span>'; }
   function activityText(o) {
     if (o && o.activity === "phone") return o.deviceDetail === "calling" ? "Mobile: calling" : "Mobile: on screen";
     return activityLabel(o && o.activity) || "";
@@ -568,7 +568,7 @@
       if (q.id === "mainReason") block += energyRow();
       return block;
     }).join("");
-    return '<h2 class="part-head" id="part2">Part 2</h2><p class="sub">Optional</p>' + blocks;
+    return blocks;
   }
   function viewPart2() {
     var blocks = part2Questions(part2Obs).map(function (q) {
@@ -584,7 +584,7 @@
       if (q.id === "mainReason") block += energyRow();
       return block;
     }).join("");
-    return '<div class="row"><h1>Part 2</h1>' + ver() + '</div><p class="sub">Optional</p><div class="grow">' + blocks + "</div>" +
+    return '<div class="row"><h1>Break</h1>' + ver() + '</div><div class="grow">' + blocks + "</div>" +
       '<div class="dock"><div class="dock-btns"><button type="button" class="btn" data-act="part2-skip">Skip</button><button type="button" class="btn primary" data-act="part2-save">Save</button></div></div>';
   }
   function viewTopic() {

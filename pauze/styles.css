@@ -35,7 +35,6 @@ html.obs-page body {
   overflow: visible;
 }
 #app.scroll .grow { overflow: visible; flex: 0 0 auto; }
-.part-head { margin: 8px 0 0; font-size: 15px; line-height: 1.1; }
 h1 { margin: 0; font-size: 15px; line-height: 1.1; }
 .sub { margin: 0; font-size: 11px; color: #57534e; }
 .row { display: flex; gap: 4px; align-items: center; }
