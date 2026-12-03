@@ -41,6 +41,21 @@ input[type="text"] {
 }
 .btn { min-height: 34px; font-size: 14px; }
 .btn.primary { background: #0e4a4c; color: #fff; border-color: #0e4a4c; }
+.btn.big { min-height: 52px; font-size: 18px; }
+.place {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0e4a4c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lbl { font-size: 12px; font-weight: 800; margin: 0; }
 .btn.ghost { background: transparent; min-height: 28px; font-size: 13px; padding: 0 8px; }
 .nav { display: flex; gap: 4px; }
 .nav .btn { flex: 1; }

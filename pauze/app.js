@@ -24,7 +24,8 @@
   var AGES = [{ id: "u", code: "<30", label: "<30" }, { id: "m", code: "30-50", label: "30–50" }, { id: "o", code: "50+", label: "50+" }];
 
   var state = load();
-  var screen = "home";
+  var screen = "day";
+  var dayEdit = false;
   var draft = null;
   var listAt = 0;
   var exportId = null;
@@ -34,7 +35,7 @@
       var raw = JSON.parse(localStorage.getItem(KEY) || "");
       if (raw && Array.isArray(raw.sessions)) return raw;
     } catch (e) {}
-    return { conference: "", location: "", sessions: [] };
+    return { conference: "", location: "", setupDay: "", sessions: [] };
   }
 
   function save() {
@@ -45,6 +46,24 @@
 
   function yymmdd(d) {
     return String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + pad(d.getDate());
+  }
+
+  function todayKey(d) {
+    d = d || new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+
+  var MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
+
+  function dutchDate(d) {
+    return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
+  }
+
+  function headerLine(conference, location, date) {
+    var c = String(conference || "").trim();
+    var l = String(location || "").trim();
+    var left = c ? c + " " + date : date;
+    return l ? left + ", " + l : left;
   }
 
   function esc(s) {
@@ -157,7 +176,7 @@
   function buildReport(session) {
     var obs = session.observations || [];
     var when = session.closedAt ? new Date(session.closedAt) : new Date();
-    var lines = ["PAUZE SCRIPT", "For research only", "", "Congres: " + (session.conference || "—"), "Locatie: " + (session.location || "—"), "Datum: " + when.toLocaleDateString("nl-BE"), "Observaties: " + obs.length, ""];
+    var lines = ["PAUZE SCRIPT", "For research only", "", headerLine(session.conference, session.location, dutchDate(when)), "Observaties: " + obs.length, ""];
     var act = {};
     var top = {};
     var g = { m: 0, f: 0, u: 0, mid: 0, o: 0 };
@@ -214,8 +233,8 @@
       var t = topicById(o.topic);
       lines.push([
         csvCell(o.at),
-        csvCell(session.conference || ""),
-        csvCell(session.location || ""),
+        csvCell(o.conference != null ? o.conference : (session.conference || "")),
+        csvCell(o.location != null ? o.location : (session.location || "")),
         String(o.groupSize || ""),
         o.talking ? "ja" : "nee",
         csvCell((o.persons || []).map(personCode).join(";")),
@@ -307,7 +326,8 @@
 
   function render() {
     var html = "";
-    if (screen === "home") html = viewHome();
+    if (screen === "day") html = viewDay();
+    else if (screen === "home") html = viewHome();
     else if (screen === "a") html = viewA();
     else if (screen === "b") html = viewB();
     else if (screen === "c") html = viewC();
@@ -317,11 +337,24 @@
     document.getElementById("app").innerHTML = html;
   }
 
+  function placeLabel() {
+    var c = String(state.conference || "").trim();
+    var l = String(state.location || "").trim();
+    if (c && l) return c + " · " + l;
+    return c || l || "Congres · Locatie";
+  }
+
+  function viewDay() {
+    var title = dayEdit ? '<div class="row"><button type="button" class="btn ghost" data-act="back">Terug</button><h1>Vandaag</h1></div>' : "<h1>Vandaag</h1>";
+    return title +
+      '<p class="lbl">Congres</p><input id="conf" type="text" placeholder="Bv. Marketingcongres" value="' + esc(state.conference) + '" autocomplete="off">' +
+      '<p class="lbl">Locatie</p><input id="loc" type="text" placeholder="Bv. België" value="' + esc(state.location) + '" autocomplete="off">' +
+      nav("Volgende", "day-ok");
+  }
+
   function viewHome() {
-    return '<h1>Pauze</h1>' +
-      '<input id="conf" type="text" placeholder="Bv. ASE ’27" value="' + esc(state.conference) + '" autocomplete="off">' +
-      '<input id="loc" type="text" placeholder="Locatie" value="' + esc(state.location) + '" autocomplete="off">' +
-      '<button type="button" class="btn primary" data-act="new">Nieuwe observatie</button>' +
+    return '<button type="button" class="place" data-act="edit-day">' + esc(placeLabel()) + "</button>" +
+      '<button type="button" class="btn primary big" data-act="new">Nieuwe pauze</button>' +
       '<div class="nav"><button type="button" class="btn" data-act="list">Overzicht</button>' +
       '<button type="button" class="btn" data-act="finish">Sessie afronden</button></div>';
   }
@@ -436,7 +469,23 @@
       if (screen === "b") screen = "a";
       else if (screen === "c") screen = "b";
       else if (screen === "d") screen = "c";
-      else screen = "home";
+      else if (screen === "day" && dayEdit) screen = "home";
+      else if (screen !== "day") screen = "home";
+      render();
+      return;
+    }
+    if (act === "edit-day") {
+      dayEdit = true;
+      screen = "day";
+      render();
+      return;
+    }
+    if (act === "day-ok") {
+      readSetup();
+      state.setupDay = todayKey();
+      dayEdit = false;
+      save();
+      screen = "home";
       render();
       return;
     }
@@ -493,6 +542,9 @@
         id: Date.now().toString(36),
         at: new Date().toISOString(),
         groupSize: draft.groupSize,
+        conference: state.conference,
+        location: state.location,
+        date: todayKey(),
         talking: !!draft.talking,
         persons: draft.persons.map(function (p) { return { g: p.g, a: p.a }; }),
         activity: draft.activity,
@@ -529,6 +581,7 @@
     if (act === "share") shareSession(done);
   }
 
+  if (state.setupDay === todayKey()) screen = "home";
   document.getElementById("app").addEventListener("click", onClick);
   document.getElementById("app").addEventListener("input", readSetup);
   render();
