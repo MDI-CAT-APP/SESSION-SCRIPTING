@@ -57,6 +57,7 @@
     { id: "fun", label: "Fun" },
     { id: "inspiration", label: "Inspiration" },
     { id: "motivation", label: "Motivation" },
+    { id: "boss", label: "Boss sent me" },
     { id: "other", label: "Other" }
   ];
   var NOT_IN = [
@@ -431,7 +432,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Conference · Location";
   }
-  function ver() { return '<span class="ver">v15</span>'; }
+  function ver() { return '<span class="ver">v16</span>'; }
   function activityText(o) {
     if (o && o.activity === "phone") return o.deviceDetail === "calling" ? "Mobile: calling" : "Mobile: on screen";
     return activityLabel(o && o.activity) || "";
