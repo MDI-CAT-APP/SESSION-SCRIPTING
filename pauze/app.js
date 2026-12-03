@@ -471,7 +471,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">v24</span>'; }
+  function ver() { return '<span class="ver">v25</span>'; }
   function activityText(o) {
     if (o && o.activity === "phone") return o.deviceDetail === "calling" ? "Mobile: calling" : "Mobile: on screen";
     return activityLabel(o && o.activity) || "";
@@ -535,7 +535,8 @@
     var talks = TALKS.map(function (a) { return tile("data-activity", a.id, draft.activity === a.id, a.label, a.hint); }).join("");
     var devices = MOBILES.map(function (item) {
       return tile("data-mobile", item.id, draft.activity === "phone" && draft.deviceDetail === item.id, item.label, "");
-    }).join("") + tile("data-activity", "laptop", draft.activity === "laptop", "On laptop", "");
+    }).join("") + tile("data-activity", "laptop", draft.activity === "laptop", "On laptop", "") +
+      tile("data-activity", "waiting", draft.activity === "waiting", ALONE.label, ALONE.hint);
     var note = isDevice(draft.activity) ? '<input id="note" class="note" type="text" placeholder="Note (optional)" value="' + esc(draft.note) + '">' : "";
     var topic = "";
     if (isTalk(draft.activity)) {
@@ -549,7 +550,6 @@
       people +
       '<p class="lbl">What are they doing?</p><p class="sub">Conversations</p><div class="tiles2">' + talks + "</div>" +
       '<p class="sub">Devices</p><div class="tiles2">' + devices + "</div>" + note +
-      '<div class="tiles2">' + tile("data-activity", "waiting", draft.activity === "waiting", ALONE.label, ALONE.hint) + "</div>" +
       topic +
       part2Block() + "</div>" +
       dock("Save", "save");
