@@ -109,7 +109,7 @@
     return {
       at: o.at, groupSize: o.groupSize, talking: !!o.talking, persons: persons,
       activity: activity, topic: topic, deviceDetail: activity === "phone" ? device : "",
-      note: o.note || "", topicOther: o.topicOther || "", breakType: o.breakType || "",
+      note: o.note || "", observationNote: o.observationNote || "", topicOther: o.topicOther || "", breakType: o.breakType || "",
       sessionBreak: o.breakType === "during" ? (o.sessionBreak || "unknown") : "",
       conference: o.conference, location: o.location, date: o.date
     };
@@ -162,7 +162,7 @@
   function blankDraft() {
     var breakType = ensureBreak();
     return {
-      groupSize: 0, talking: null, persons: [], activity: "", deviceDetail: "", note: "",
+      groupSize: 0, persons: [], activity: "", deviceDetail: "", note: "", observationNote: "",
       topic: "", topicOther: "", breakType: breakType, split: false,
       sessionBreak: breakType === "during" ? "unknown" : ""
     };
@@ -175,7 +175,6 @@
     if (!draft) return "Nothing to save.";
     if (!draft.breakType) return "Choose a break type.";
     if (!draft.groupSize) return "Choose the group size (1–6).";
-    if (draft.talking === null) return "Is a conversation going on? Choose Yes or No.";
     syncPersons();
     for (var i = 0; i < draft.groupSize; i++) {
       var p = draft.persons[i] || {};
@@ -196,8 +195,10 @@
   function readNote() {
     var n = document.getElementById("note");
     var t = document.getElementById("topicOther");
+    var g = document.getElementById("obsNote");
     if (n && draft) draft.note = n.value;
     if (t && draft) draft.topicOther = t.value;
+    if (g && draft) draft.observationNote = g.value;
   }
   function personCode(p) {
     var age = byId(AGES, p.a);
@@ -262,6 +263,7 @@
       lines.push("  activity: " + (activityLabel(o.activity) || "—"));
       if (o.deviceDetail) lines.push("  device: " + (labelOf(PHONE, o.deviceDetail) || o.deviceDetail));
       if (o.note) lines.push("  note: " + o.note);
+      if (o.observationNote) lines.push("  observation note: " + o.observationNote);
       if (o.topic) lines.push("  topic: " + (labelOf(TOPICS, o.topic) || o.topic));
       if (o.topicOther) lines.push("  other: " + o.topicOther);
     });
@@ -275,7 +277,7 @@
     return t;
   }
   function buildCsv(session) {
-    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic", "device_detail", "note", "topic_other", "break_type", "session_break_type"];
+    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic", "device_detail", "note", "topic_other", "break_type", "session_break_type", "observation_note"];
     var lines = [head.join(",")];
     (session.observations || []).map(normObs).forEach(function (o) {
       var n = counts(o);
@@ -293,7 +295,8 @@
         csvCell(o.note || ""),
         csvCell(o.topicOther || ""),
         csvCell(labelOf(BREAKS, o.breakType)),
-        csvCell(o.breakType === "during" ? (labelOf(SESSION_BREAKS, o.sessionBreak) || "Unknown") : "")
+        csvCell(o.breakType === "during" ? (labelOf(SESSION_BREAKS, o.sessionBreak) || "Unknown") : ""),
+        csvCell(o.observationNote || "")
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -324,6 +327,7 @@
     if (o.deviceDetail) lines.push("Device: " + (labelOf(PHONE, o.deviceDetail) || o.deviceDetail));
     lines.push("Activity: " + (activityLabel(o.activity) || ""));
     lines.push("Topic: " + (labelOf(TOPICS, o.topic) || ""));
+    if (o.observationNote) lines.push("Note: " + o.observationNote);
     lines.push("Notes: " + [o.note, o.topicOther].filter(Boolean).join(" — "));
     lines.push("");
     return lines.join("\n");
@@ -392,7 +396,9 @@
   }
   function dock(label, act) {
     var msg = formError ? '<p class="warn">' + esc(formError) + "</p>" : "";
-    return msg + '<div class="dock"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div>";
+    var general = '<label class="lbl" for="obsNote">Note</label><input id="obsNote" class="note" type="text" placeholder="Anything special? (optional)" value="' + esc((draft && draft.observationNote) || "") + '" autocomplete="off">';
+    return '<div class="dock">' + general + msg +
+      '<div class="dock-btns"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div></div>";
   }
   function tile(attr, id, on, label, hint) {
     return '<button type="button" class="tile" ' + attr + '="' + esc(id) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + (hint ? "<small>" + esc(hint) + "</small>" : "") + "</button>";
@@ -455,9 +461,6 @@
       '<div class="grow">' +
       sessionBreakRow() +
       '<div class="sizes">' + sizes + "</div>" +
-      '<p class="sub">Conversation going on?</p>' +
-      '<div class="nav"><button type="button" class="tile" data-talk="1" aria-pressed="' + (draft.talking === true ? "true" : "false") + '">Yes</button>' +
-      '<button type="button" class="tile" data-talk="0" aria-pressed="' + (draft.talking === false ? "true" : "false") + '">No</button></div>' +
       people +
       '<p class="lbl">What are they doing?</p><p class="sub">Conversations</p><div class="tiles2">' + talks + "</div>" +
       '<p class="sub">Devices</p><div class="tiles2">' + devices + "</div>" + phone + note +
@@ -542,7 +545,7 @@
   }
 
   function onClick(ev) {
-    var t = ev.target.closest("[data-act],[data-size],[data-talk],[data-kind],[data-activity],[data-device],[data-topic],[data-break],[data-session-break]");
+    var t = ev.target.closest("[data-act],[data-size],[data-kind],[data-activity],[data-device],[data-topic],[data-break],[data-session-break]");
     if (!t) return;
     readNote();
     if (t.getAttribute("data-act") !== "save") formError = "";
@@ -553,7 +556,6 @@
       render();
       return;
     }
-    if (t.hasAttribute("data-talk")) { draft.talking = t.getAttribute("data-talk") === "1"; render(); return; }
     if (t.hasAttribute("data-kind")) {
       var person = draft.persons[Number(t.getAttribute("data-i"))];
       if (person) person[t.getAttribute("data-kind") === "g" ? "g" : "a"] = t.getAttribute("data-v");
@@ -667,11 +669,12 @@
         conference: state.conference,
         location: state.location,
         date: todayKey(),
-        talking: !!draft.talking,
+        talking: isTalk(draft.activity),
         persons: draft.persons.map(function (p) { return { g: p.g, a: p.a }; }),
         activity: draft.activity,
         deviceDetail: draft.activity === "phone" ? draft.deviceDetail : "",
         note: isDevice(draft.activity) ? draft.note : "",
+        observationNote: draft.observationNote || "",
         topic: isTalk(draft.activity) ? draft.topic : "",
         topicOther: draft.topic === "other" ? draft.topicOther : "",
         breakType: draft.breakType || state.breakType || "",
