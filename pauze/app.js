@@ -51,6 +51,19 @@
     app: "phone", laptop: "laptop", telefoon: "phone", wachten: "waiting"
   };
   var OLD_TOPIC = { werk: "work", job: "job", product: "product", presentatie: "presentation", divers: "divers" };
+  var PART2 = [
+    {
+      id: "mainReason",
+      prompt: "What is your main reason to be here?",
+      options: [
+        { id: "learning", label: "Learning" },
+        { id: "networking", label: "Networking" },
+        { id: "fun", label: "Fun" },
+        { id: "other", label: "Other" }
+      ]
+    }
+  ];
+  var REASONS = PART2[0].options;
 
   var state = load();
   var screen = "day";
@@ -60,6 +73,9 @@
   var exportId = null;
   var afterBreak = "obs";
   var formError = "";
+  var part2Obs = null;
+  var part2N = 0;
+  var part2Answers = { mainReason: "", mainReasonOther: "" };
 
   function load() {
     try {
@@ -111,6 +127,7 @@
       activity: activity, topic: topic, deviceDetail: activity === "phone" ? device : "",
       note: o.note || "", observationNote: o.observationNote || "", topicOther: o.topicOther || "", breakType: o.breakType || "",
       sessionBreak: o.breakType === "during" ? (o.sessionBreak || "unknown") : "",
+      mainReason: o.mainReason || "", mainReasonOther: o.mainReason === "other" ? (o.mainReasonOther || "") : "",
       conference: o.conference, location: o.location, date: o.date
     };
   }
@@ -220,8 +237,8 @@
   function buildReport(session) {
     var obs = (session.observations || []).map(normObs);
     var when = session.closedAt ? new Date(session.closedAt) : new Date();
-    var lines = ["PAUZE SCRIPT", "For research only", "", headerLine(session.conference, session.location, longDate(when)), "Observations: " + obs.length, "", "TOTALS"];
-    var act = {}, top = {}, br = {}, duringReasons = {}, duringN = 0, g = { m: 0, f: 0, u: 0, mid: 0, o: 0 }, sizeSum = 0;
+    var lines = ["BREAK SCRIPT", "For research only", "", headerLine(session.conference, session.location, longDate(when)), "Observations: " + obs.length, "", "TOTALS"];
+    var act = {}, top = {}, br = {}, duringReasons = {}, duringN = 0, reasons = {}, g = { m: 0, f: 0, u: 0, mid: 0, o: 0 }, sizeSum = 0;
     obs.forEach(function (o) {
       var an = activityLabel(o.activity) || "—";
       act[an] = (act[an] || 0) + 1;
@@ -237,6 +254,7 @@
       var n = counts(o);
       g.m += n.m; g.f += n.f; g.u += n.u; g.mid += n.mid; g.o += n.o;
       sizeSum += o.groupSize || 0;
+      if (byId(REASONS, o.mainReason)) reasons[o.mainReason] = (reasons[o.mainReason] || 0) + 1;
     });
     lines.push("Average group size: " + (obs.length ? String(Math.round((sizeSum / obs.length) * 10) / 10) : "—"));
     lines.push("Break type:");
@@ -252,6 +270,8 @@
     lines.push("Topic:");
     Object.keys(top).forEach(function (k) { lines.push("  " + k + ": " + top[k]); });
     if (!Object.keys(top).length) lines.push("  —");
+    lines.push("Main reason:");
+    REASONS.forEach(function (item) { lines.push("  " + item.label + ": " + (reasons[item.id] || 0)); });
     lines.push("Gender: men " + g.m + ", women " + g.f);
     lines.push("Age: <30 " + g.u + ", 30–50 " + g.mid + ", 50+ " + g.o);
     lines.push("", "OBSERVATIONS");
@@ -266,6 +286,8 @@
       if (o.observationNote) lines.push("  observation note: " + o.observationNote);
       if (o.topic) lines.push("  topic: " + (labelOf(TOPICS, o.topic) || o.topic));
       if (o.topicOther) lines.push("  other: " + o.topicOther);
+      if (o.mainReason) lines.push("  main reason: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
+      if (o.mainReasonOther) lines.push("  main reason other: " + o.mainReasonOther);
     });
     lines.push("");
     return lines.join("\n");
@@ -277,7 +299,7 @@
     return t;
   }
   function buildCsv(session) {
-    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic", "device_detail", "note", "topic_other", "break_type", "session_break_type", "observation_note"];
+    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic", "device_detail", "note", "topic_other", "break_type", "session_break_type", "observation_note", "main_reason", "main_reason_other"];
     var lines = [head.join(",")];
     (session.observations || []).map(normObs).forEach(function (o) {
       var n = counts(o);
@@ -296,7 +318,9 @@
         csvCell(o.topicOther || ""),
         csvCell(labelOf(BREAKS, o.breakType)),
         csvCell(o.breakType === "during" ? (labelOf(SESSION_BREAKS, o.sessionBreak) || "Unknown") : ""),
-        csvCell(o.observationNote || "")
+        csvCell(o.observationNote || ""),
+        csvCell(labelOf(REASONS, o.mainReason)),
+        csvCell(o.mainReasonOther || "")
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -313,7 +337,7 @@
     var o = normObs(obs);
     var d = new Date(o.at);
     var lines = [
-      "PAUZE SCRIPT",
+      "BREAK SCRIPT",
       "For research only",
       "",
       "Conference: " + (o.conference || ""),
@@ -328,13 +352,15 @@
     lines.push("Activity: " + (activityLabel(o.activity) || ""));
     lines.push("Topic: " + (labelOf(TOPICS, o.topic) || ""));
     if (o.observationNote) lines.push("Note: " + o.observationNote);
+    if (o.mainReason) lines.push("Main reason: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
+    if (o.mainReasonOther) lines.push("Main reason other: " + o.mainReasonOther);
     lines.push("Notes: " + [o.note, o.topicOther].filter(Boolean).join(" — "));
     lines.push("");
     return lines.join("\n");
   }
   function fileBase(session) {
     var d = new Date(session.closedAt || Date.now());
-    var slug = String(session.conference || "pauze").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "pauze";
+    var slug = String(session.conference || "Break").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "Break";
     return yymmdd(d) + "_" + slug;
   }
   function download(name, text, mime) {
@@ -359,15 +385,15 @@
     if (navigator.share && navigator.canShare && packed.length === 2) {
       try {
         if (navigator.canShare({ files: packed })) {
-          navigator.share({ files: packed, title: "Pauze — " + MAIL, text: "To: " + MAIL + "\n\n" + files.txt }).catch(function () {});
+          navigator.share({ files: packed, title: "Break — " + MAIL, text: "To: " + MAIL + "\n\n" + files.txt }).catch(function () {});
           return;
         }
       } catch (e) {}
     }
-    var href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Pauze " + files.txtName) + "&body=" + encodeURIComponent(files.txt + "\n\n---\nAlso attach " + files.csvName + ".");
+    var href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Break " + files.txtName) + "&body=" + encodeURIComponent(files.txt + "\n\n---\nAlso attach " + files.csvName + ".");
     if (href.length > 1800) {
       download(files.txtName, files.txt, "text/plain");
-      href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Pauze " + files.txtName) + "&body=" + encodeURIComponent("Attach " + files.txtName + " and " + files.csvName + ".");
+      href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Break " + files.txtName) + "&body=" + encodeURIComponent("Attach " + files.txtName + " and " + files.csvName + ".");
     }
     window.location.href = href;
   }
@@ -376,10 +402,10 @@
     var packed = [asFile(files.txtName, files.txt, "text/plain"), asFile(files.csvName, "\ufeff" + files.csv, "text/csv")].filter(Boolean);
     if (navigator.share && navigator.canShare && packed.length === 2) {
       try {
-        if (navigator.canShare({ files: packed })) { navigator.share({ files: packed, title: "Pauze", text: files.txt }).catch(function () {}); return; }
+        if (navigator.canShare({ files: packed })) { navigator.share({ files: packed, title: "Break", text: files.txt }).catch(function () {}); return; }
       } catch (e) {}
     }
-    if (navigator.share) navigator.share({ title: "Pauze", text: files.txt }).catch(function () {});
+    if (navigator.share) navigator.share({ title: "Break", text: files.txt }).catch(function () {});
   }
 
   function placeLabel() {
@@ -388,8 +414,9 @@
     if (c && l) return c + " · " + l;
     return c || l || "Conference · Location";
   }
+  function ver() { return '<span class="ver">v9</span>'; }
   function bar(title) {
-    return '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>' + esc(title) + "</h1></div>";
+    return '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>' + esc(title) + "</h1>" + ver() + "</div>";
   }
   function nav(label, act) {
     return '<div class="nav"><button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div>";
@@ -397,8 +424,9 @@
   function dock(label, act) {
     var msg = formError ? '<p class="warn">' + esc(formError) + "</p>" : "";
     var general = '<label class="lbl" for="obsNote">Note</label><input id="obsNote" class="note" type="text" placeholder="Anything special? (optional)" value="' + esc((draft && draft.observationNote) || "") + '" autocomplete="off">';
+    var part = act === "save" ? '<button type="button" class="btn part2" data-act="part2">Part 2 (optional)</button>' : "";
     return '<div class="dock">' + general + msg +
-      '<div class="dock-btns"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div></div>";
+      '<div class="dock-btns"><button type="button" class="btn ghost" data-act="back">Back</button>' + part + '<button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div></div>";
   }
   function tile(attr, id, on, label, hint) {
     return '<button type="button" class="tile" ' + attr + '="' + esc(id) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + (hint ? "<small>" + esc(hint) + "</small>" : "") + "</button>";
@@ -412,14 +440,15 @@
   }
 
   function viewDay() {
-    var title = dayEdit ? '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>Today</h1></div>' : "<h1>Today</h1>";
+    var title = dayEdit ? '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>Today</h1>' + ver() + "</div>" : '<div class="row"><h1>Break</h1>' + ver() + "</div>";
     return title +
       '<p class="lbl">Conference</p><input id="conf" type="text" placeholder="E.g. ASE ’27" value="' + esc(state.conference) + '" autocomplete="off">' +
       '<p class="lbl">Location</p><input id="loc" type="text" placeholder="E.g. Belgium" value="' + esc(state.location) + '" autocomplete="off">' +
       nav("Next", "day-ok");
   }
   function viewHome() {
-    return '<button type="button" class="place" data-act="edit-day">' + esc(placeLabel()) + "</button>" +
+    return '<div class="row"><h1>Break</h1>' + ver() + "</div>" +
+      '<button type="button" class="place" data-act="edit-day">' + esc(placeLabel()) + "</button>" +
       '<button type="button" class="btn primary big" data-act="new">New break observation</button>' +
       '<div class="nav"><button type="button" class="btn" data-act="list">Overview</button><button type="button" class="btn" data-act="finish">Finish session</button></div>';
   }
@@ -468,6 +497,21 @@
       topic + "</div>" +
       dock(next ? "Next" : "Save", next ? "next-topic" : "save");
   }
+  function viewPart2() {
+    var blocks = PART2.map(function (q) {
+      var chosen = part2Answers[q.id] || "";
+      var tiles = q.options.map(function (opt) {
+        return tile("data-part", q.id + ":" + opt.id, chosen === opt.id, opt.label, "");
+      }).join("");
+      var extra = "";
+      if (q.id === "mainReason" && chosen === "other") {
+        extra = '<input id="mainReasonOther" class="note" type="text" placeholder="Other" value="' + esc(part2Answers.mainReasonOther || "") + '" autocomplete="off">';
+      }
+      return '<p class="lbl">' + esc(q.prompt) + '</p><div class="tiles2">' + tiles + "</div>" + extra;
+    }).join("");
+    return '<div class="row"><h1>Part 2</h1>' + ver() + '</div><p class="sub">Optional</p><div class="grow">' + blocks + "</div>" +
+      '<div class="dock"><div class="dock-btns"><button type="button" class="btn" data-act="part2-skip">Skip</button><button type="button" class="btn primary" data-act="part2-save">Save</button></div></div>';
+  }
   function viewTopic() {
     var tiles = TOPICS.map(function (item) { return tile("data-topic", item.id, draft.topic === item.id, item.label, ""); }).join("");
     var other = draft.topic === "other" ? '<input id="topicOther" class="note" type="text" placeholder="Other" value="' + esc(draft.topicOther) + '">' : "";
@@ -485,8 +529,12 @@
     var d = new Date(o.at);
     var split = countKinds(all.map(function (item) { return item.obs; }));
     var detail = o.breakType === "during" ? esc(labelOf(SESSION_BREAKS, o.sessionBreak) || "Unknown") + "<br>" : "";
+    var reasonLine = REASONS.map(function (item) {
+      return item.label + " " + all.filter(function (row) { return row.obs.mainReason === item.id; }).length;
+    }).join(" · ");
     return bar("Overview") + '<p class="sub">' + (listAt + 1) + " / " + all.length + "</p>" +
       '<p class="sub">Breaks ' + split.breaks + " · During session breaks " + split.during + "</p>" +
+      '<p class="sub">' + esc(reasonLine) + "</p>" +
       '<div class="card"><strong>' + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " · group " + o.groupSize + " · " + esc(labelOf(BREAKS, o.breakType) || "—") + "</strong>" +
       detail +
       esc(activityLabel(o.activity) || "—") + (o.topic ? "<br>" + esc(labelOf(TOPICS, o.topic)) : "") + "</div>" +
@@ -506,7 +554,7 @@
     var s = sessionById(exportId);
     var obs = s ? (s.observations || []).map(normObs) : [];
     var split = countKinds(obs);
-    return "<h1>Session finished</h1><p class=\"sub\">" + obs.length + " observations</p>" +
+    return '<div class="row"><h1>Session finished</h1>' + ver() + "</div><p class=\"sub\">" + obs.length + " observations</p>" +
       '<p class="sub">Breaks ' + split.breaks + " · During session breaks " + split.during + "</p>" +
       '<div class="nav"><button type="button" class="btn primary" data-act="txt">Download .txt</button><button type="button" class="btn" data-act="csv">Download .csv</button></div>' +
       '<div class="nav"><button type="button" class="btn" data-act="mail">Email</button><button type="button" class="btn" data-act="share">Share</button></div>' +
@@ -521,6 +569,7 @@
     else if (screen === "break") html = viewBreak();
     else if (screen === "obs") html = viewObs(includeTopic);
     else if (screen === "topic") html = viewTopic();
+    else if (screen === "part2") html = viewPart2();
     else if (screen === "list") html = viewList();
     else if (screen === "done") html = viewDone();
     var app = document.getElementById("app");
@@ -545,7 +594,7 @@
   }
 
   function onClick(ev) {
-    var t = ev.target.closest("[data-act],[data-size],[data-kind],[data-activity],[data-device],[data-topic],[data-break],[data-session-break]");
+    var t = ev.target.closest("[data-act],[data-size],[data-kind],[data-activity],[data-device],[data-topic],[data-break],[data-session-break],[data-part]");
     if (!t) return;
     readNote();
     if (t.getAttribute("data-act") !== "save") formError = "";
@@ -575,6 +624,14 @@
     if (t.hasAttribute("data-topic")) {
       draft.topic = t.getAttribute("data-topic");
       if (draft.topic !== "other") draft.topicOther = "";
+      render();
+      return;
+    }
+    if (t.hasAttribute("data-part")) {
+      readPart2();
+      var bits = t.getAttribute("data-part").split(":");
+      part2Answers[bits[0]] = bits[1];
+      if (bits[0] === "mainReason" && bits[1] !== "other") part2Answers.mainReasonOther = "";
       render();
       return;
     }
@@ -652,51 +709,12 @@
       render();
       return;
     }
-    if (act === "save") {
-      readNote();
-      var why = whyNotReady();
-      if (why) {
-        formError = why;
-        render();
-        return;
-      }
-      formError = "";
-      var session = openSession();
-      var obs = {
-        id: Date.now().toString(36),
-        at: new Date().toISOString(),
-        groupSize: draft.groupSize,
-        conference: state.conference,
-        location: state.location,
-        date: todayKey(),
-        talking: isTalk(draft.activity),
-        persons: draft.persons.map(function (p) { return { g: p.g, a: p.a }; }),
-        activity: draft.activity,
-        deviceDetail: draft.activity === "phone" ? draft.deviceDetail : "",
-        note: isDevice(draft.activity) ? draft.note : "",
-        observationNote: draft.observationNote || "",
-        topic: isTalk(draft.activity) ? draft.topic : "",
-        topicOther: draft.topic === "other" ? draft.topicOther : "",
-        breakType: draft.breakType || state.breakType || "",
-        sessionBreak: (draft.breakType || state.breakType) === "during" ? (draft.sessionBreak || "unknown") : ""
-      };
-      session.observations.push(obs);
-      var n = session.observations.length;
-      var kept = obs.breakType;
-      save();
-      download(obsFileName(obs, n), obsText(obs), "text/plain");
-      state.breakType = kept;
-      draft = blankDraft();
-      draft.breakType = kept;
-      screen = "obs";
-      render();
-      var toast = document.createElement("div");
-      toast.className = "toast";
-      toast.textContent = "Saved";
-      document.body.appendChild(toast);
-      setTimeout(function () { if (toast.parentNode) toast.remove(); }, 900);
+    if (act === "save" || act === "part2") {
+      openPart2();
       return;
     }
+    if (act === "part2-skip") { finishPart2(false); return; }
+    if (act === "part2-save") { finishPart2(true); return; }
     if (act === "del") {
       var sess = sessionById(t.getAttribute("data-sid"));
       var oid = t.getAttribute("data-oid");
@@ -721,6 +739,71 @@
     if (act === "share") shareSession(done);
   }
 
+  function readPart2() {
+    var other = document.getElementById("mainReasonOther");
+    if (other) part2Answers.mainReasonOther = other.value;
+  }
+  function openPart2() {
+    readNote();
+    var why = whyNotReady();
+    if (why) {
+      formError = why;
+      render();
+      return;
+    }
+    formError = "";
+    var session = openSession();
+    var obs = {
+      id: Date.now().toString(36),
+      at: new Date().toISOString(),
+      groupSize: draft.groupSize,
+      conference: state.conference,
+      location: state.location,
+      date: todayKey(),
+      talking: isTalk(draft.activity),
+      persons: draft.persons.map(function (p) { return { g: p.g, a: p.a }; }),
+      activity: draft.activity,
+      deviceDetail: draft.activity === "phone" ? draft.deviceDetail : "",
+      note: isDevice(draft.activity) ? draft.note : "",
+      observationNote: draft.observationNote || "",
+      topic: isTalk(draft.activity) ? draft.topic : "",
+      topicOther: draft.topic === "other" ? draft.topicOther : "",
+      breakType: draft.breakType || state.breakType || "",
+      sessionBreak: (draft.breakType || state.breakType) === "during" ? (draft.sessionBreak || "unknown") : "",
+      mainReason: "",
+      mainReasonOther: ""
+    };
+    session.observations.push(obs);
+    part2Obs = obs;
+    part2N = session.observations.length;
+    part2Answers = { mainReason: "", mainReasonOther: "" };
+    save();
+    screen = "part2";
+    render();
+  }
+  function finishPart2(keep) {
+    readPart2();
+    if (keep && part2Obs) {
+      part2Obs.mainReason = part2Answers.mainReason || "";
+      part2Obs.mainReasonOther = part2Obs.mainReason === "other" ? (part2Answers.mainReasonOther || "") : "";
+      save();
+    }
+    var obs = part2Obs;
+    var n = part2N;
+    var kept = obs ? (obs.breakType || state.breakType) : (state.breakType || "");
+    if (obs) download(obsFileName(obs, n), obsText(obs), "text/plain");
+    part2Obs = null;
+    state.breakType = kept;
+    draft = blankDraft();
+    draft.breakType = kept;
+    screen = "obs";
+    render();
+    var toast = document.createElement("div");
+    toast.className = "toast";
+    toast.textContent = "Saved";
+    document.body.appendChild(toast);
+    setTimeout(function () { if (toast.parentNode) toast.remove(); }, 900);
+  }
   function labelOf(list, id) { var x = byId(list, id); return x ? x.label : ""; }
   function activityLabel(id) { return labelOf(TALKS, id) || labelOf(DEVICES, id) || (id === "waiting" ? ALONE.label : ""); }
   function isTalk(id) { return !!byId(TALKS, id); }
@@ -752,7 +835,7 @@
     var el = ev.target;
     if (el && el.scrollIntoView) setTimeout(function () { el.scrollIntoView({ block: "nearest" }); }, 80);
   });
-  document.getElementById("app").addEventListener("input", function () { readDay(); readNote(); });
+  document.getElementById("app").addEventListener("input", function () { readDay(); readNote(); readPart2(); });
   if (state.setupDay === todayKey()) screen = "home";
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", fitApp);
