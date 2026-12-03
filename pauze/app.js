@@ -22,11 +22,11 @@
     { id: "unknown", label: "Unknown" }
   ];
   var TALKS = [
-    { id: "stranger", label: "With a stranger", hint: "new contact" },
-    { id: "colleagues", label: "With colleagues (from company)", hint: "" },
-    { id: "business_partner", label: "Business partner (client, supplier)", hint: "" },
-    { id: "known", label: "With known people", hint: "" },
-    { id: "friends", label: "With friends", hint: "" }
+    { id: "colleagues", label: "Colleagues" },
+    { id: "business_partner", label: "Business connections" },
+    { id: "friends", label: "Friends" },
+    { id: "family", label: "Family" },
+    { id: "stranger", label: "Stranger/new contact" }
   ];
   var DEVICES = [
     { id: "phone", label: "On mobile phone" },
@@ -36,7 +36,7 @@
     { id: "calling", label: "Mobile: calling" },
     { id: "screen", label: "Mobile: on screen" }
   ];
-  var ALONE = { id: "waiting", label: "Alone, waiting", hint: "e.g. coffee queue" };
+  var ALONE = { id: "waiting", label: "Alone, waiting", hint: "" };
   var TOPICS = [
     { id: "work", label: "Work" },
     { id: "job", label: "Job" },
@@ -54,6 +54,7 @@
   var OLD_TOPIC = { werk: "work", job: "job", product: "product", presentatie: "presentation", divers: "divers" };
   var REASONS = [
     { id: "learning", label: "Learning" },
+    { id: "meet_new", label: "Meet new people" },
     { id: "networking", label: "Networking" },
     { id: "fun", label: "Fun" },
     { id: "inspiration", label: "Inspiration" },
@@ -68,7 +69,7 @@
     { id: "other", label: "Other" }
   ];
   var PART2 = [
-    { id: "mainReason", otherKey: "mainReasonOther", prompt: "What is your main reason to be here?", options: REASONS },
+    { id: "mainReason", otherKey: "mainReasonOther", prompt: "At this gathering: What creates most value for you?", options: REASONS },
     { id: "notInSession", otherKey: "notInSessionOther", when: "during", prompt: "Why are you not in the sessions?", options: NOT_IN }
   ];
 
@@ -154,6 +155,46 @@
     if (read) read.textContent = String(part2Answers.energy);
   }
 
+  function orderedTalks(ids) {
+    var out = [];
+    TALKS.forEach(function (item) { if (ids.indexOf(item.id) !== -1) out.push(item.id); });
+    if (ids.indexOf("known") !== -1) out.push("known");
+    return out;
+  }
+  function talkLabel(id) {
+    return labelOf(TALKS, id) || (id === "known" ? "With known people" : "");
+  }
+  function conversationIds(raw) {
+    var stored = raw && Array.isArray(raw.conversations) ? raw.conversations : null;
+    var ids = [];
+    if (stored) {
+      stored.forEach(function (id) {
+        if ((isTalk(id) || id === "known") && ids.indexOf(id) === -1) ids.push(id);
+      });
+      return orderedTalks(ids);
+    }
+    var activity = OLD_ACTIVITY[raw && raw.activity] || (raw && raw.activity) || "";
+    if (isTalk(activity) || activity === "known") return [activity];
+    return [];
+  }
+  function deviceIdOf(raw) {
+    var activity = OLD_ACTIVITY[raw && raw.activity] || (raw && raw.activity) || "";
+    if (activity === "phone" || activity === "laptop" || activity === "waiting") return activity;
+    return "";
+  }
+  function deviceLabel(activity, detail) {
+    if (activity === "phone") return detail === "calling" ? "Mobile: calling" : "Mobile: on screen";
+    if (activity === "laptop") return "On laptop";
+    if (activity === "waiting") return ALONE.label;
+    return "";
+  }
+  function activityParts(o) {
+    var parts = (o.conversations || []).map(talkLabel).filter(Boolean);
+    var device = deviceLabel(o.activity, o.deviceDetail);
+    if (device) parts.push(device);
+    return parts;
+  }
+
   function normObs(o) {
     var activity = OLD_ACTIVITY[o.activity] || o.activity || "";
     var topic = OLD_TOPIC[o.topic] || o.topic || "";
@@ -161,9 +202,11 @@
     if (device === "waiting" || device === "call") device = device === "call" ? "calling" : "screen";
     if (!device && (o.activity === "telefoon" || o.activity === "app" || activity === "phone")) device = activity === "phone" && o.activity === "telefoon" ? "calling" : "screen";
     var persons = (o.persons || []).map(function (p) { return { g: p.g === "V" ? "W" : p.g, a: p.a }; });
+    var conversations = conversationIds(o);
+    var deviceAct = deviceIdOf(o);
     return {
-      at: o.at, groupSize: o.groupSize, talking: !!o.talking, persons: persons,
-      activity: activity, topic: topic, deviceDetail: activity === "phone" ? device : "",
+      at: o.at, groupSize: o.groupSize, talking: conversations.length > 0, conversations: conversations, persons: persons,
+      activity: deviceAct, topic: topic, deviceDetail: deviceAct === "phone" ? device : "",
       note: o.note || "", observationNote: o.observationNote || "", topicOther: o.topicOther || "", breakType: normBreak(o.breakType),
       sessionBreak: byId(SESSION_BREAKS, o.sessionBreak) ? o.sessionBreak : "",
       mainReason: o.mainReason || "", mainReasonOther: o.mainReason === "other" ? (o.mainReasonOther || "") : "",
@@ -222,7 +265,7 @@
   function blankDraft() {
     var breakType = ensureBreak();
     return {
-      groupSize: 0, persons: [], activity: "", deviceDetail: "", note: "", observationNote: "",
+      groupSize: 0, persons: [], conversations: [], activity: "", deviceDetail: "", note: "", observationNote: "",
       topic: "", topicOther: "", breakType: breakType, split: false,
       sessionBreak: ""
     };
@@ -241,8 +284,10 @@
       if (p.g !== "M" && p.g !== "W") return "Person " + (i + 1) + ": choose Man or Woman.";
       if (!byId(AGES, p.a)) return "Person " + (i + 1) + ": choose an age band.";
     }
-    if (!draft.activity) return "Choose what they are doing.";
-    if (isTalk(draft.activity) && !draft.topic) return "Choose what they are talking about.";
+    var talksOn = (draft.conversations || []).filter(function (id) { return isTalk(id); });
+    var deviceOn = draft.groupSize === 1 && (draft.activity === "phone" || draft.activity === "laptop" || draft.activity === "waiting");
+    if (!talksOn.length && !deviceOn) return draft.groupSize === 1 ? "Choose who is in the conversation, or a device." : "Choose who is in the conversation.";
+    if (talksOn.length && !draft.topic) return "Choose what they are talking about.";
     return "";
   }
   function readDay() {
@@ -282,8 +327,9 @@
     var lines = ["BREAK SCRIPT", "For research only", "", headerLine(session.conference, session.location, longDate(when)), "Observations: " + obs.length, "", "TOTALS"];
     var act = {}, top = {}, br = {}, duringReasons = {}, duringN = 0, reasons = {}, away = {}, energySum = 0, energyN = 0, energyUnset = 0, g = { m: 0, f: 0, u: 0, mid: 0, o: 0 }, sizeSum = 0;
     obs.forEach(function (o) {
-      var an = activityText(o) || "—";
-      act[an] = (act[an] || 0) + 1;
+      var parts = activityParts(o);
+      if (!parts.length) act["—"] = (act["—"] || 0) + 1;
+      else parts.forEach(function (part) { act[part] = (act[part] || 0) + 1; });
       if (o.topic) top[labelOf(TOPICS, o.topic) || o.topic] = (top[labelOf(TOPICS, o.topic) || o.topic] || 0) + 1;
       if (o.breakType === "during") {
         duringN += 1;
@@ -315,7 +361,7 @@
     lines.push("Topic:");
     Object.keys(top).forEach(function (k) { lines.push("  " + k + ": " + top[k]); });
     if (!Object.keys(top).length) lines.push("  —");
-    lines.push("Main reason:");
+    lines.push("At this gathering:");
     REASONS.forEach(function (item) { lines.push("  " + item.label + ": " + (reasons[item.id] || 0)); });
     lines.push("Why not in the sessions:");
     NOT_IN.forEach(function (item) { lines.push("  " + item.label + ": " + (away[item.id] || 0)); });
@@ -335,7 +381,7 @@
       if (o.observationNote) lines.push("  observation note: " + o.observationNote);
       if (o.topic) lines.push("  topic: " + (labelOf(TOPICS, o.topic) || o.topic));
       if (o.topicOther) lines.push("  other: " + o.topicOther);
-      if (o.mainReason) lines.push("  main reason: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
+      if (o.mainReason) lines.push("  at this gathering: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
       if (o.mainReasonOther) lines.push("  main reason other: " + o.mainReasonOther);
       if (o.notInSession) lines.push("  why not in the sessions: " + (labelOf(NOT_IN, o.notInSession) || o.notInSession));
       if (o.notInSessionOther) lines.push("  why not in the sessions other: " + o.notInSessionOther);
@@ -363,7 +409,7 @@
         o.talking ? "yes" : "no",
         csvCell((o.persons || []).map(personCode).join(";")),
         String(n.m), String(n.f), String(n.u), String(n.mid), String(n.o),
-        csvCell(o.activity === "phone" ? "mobile" : (o.activity === "business_partner" ? "business_partner" : activityLabel(o.activity))),
+        csvCell(activityParts(o).join("; ")),
         csvCell(labelOf(TOPICS, o.topic)),
         csvCell(o.activity === "phone" ? (o.deviceDetail || "") : ""),
         csvCell(o.note || ""),
@@ -403,10 +449,11 @@
     if (labelOf(SESSION_BREAKS, o.sessionBreak)) lines.push("Session break: " + labelOf(SESSION_BREAKS, o.sessionBreak));
     lines.push("Group: " + o.groupSize);
     lines.push("Persons: " + (o.persons || []).map(personCode).join("; "));
-    lines.push("Activity: " + (activityText(o) || ""));
+    lines.push("Conversation among: " + ((o.conversations || []).map(talkLabel).filter(Boolean).join("; ")));
+    lines.push("Device: " + (deviceLabel(o.activity, o.deviceDetail) || ""));
     lines.push("Topic: " + (labelOf(TOPICS, o.topic) || ""));
     if (o.observationNote) lines.push("Note: " + o.observationNote);
-    if (o.mainReason) lines.push("Main reason: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
+    if (o.mainReason) lines.push("At this gathering: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
     if (o.mainReasonOther) lines.push("Main reason other: " + o.mainReasonOther);
     if (o.notInSession) lines.push("Why not in the sessions: " + (labelOf(NOT_IN, o.notInSession) || o.notInSession));
     if (o.notInSessionOther) lines.push("Why not in the sessions other: " + o.notInSessionOther);
@@ -471,10 +518,9 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">v26</span>'; }
+  function ver() { return '<span class="ver">v27</span>'; }
   function activityText(o) {
-    if (o && o.activity === "phone") return o.deviceDetail === "calling" ? "Mobile: calling" : "Mobile: on screen";
-    return activityLabel(o && o.activity) || "";
+    return activityParts(o).join("; ");
   }
   function part2Questions(obs) {
     var type = normBreak(obs && obs.breakType);
@@ -532,14 +578,21 @@
         mini("g", i, "M", "Man", p.g === "M") + mini("g", i, "W", "Woman", p.g === "W") +
         mini("a", i, "u", "<30", p.a === "u") + mini("a", i, "m", "30–50", p.a === "m") + mini("a", i, "o", "50+", p.a === "o") + "</div>";
     }
-    var talks = TALKS.map(function (a) { return tile("data-activity", a.id, draft.activity === a.id, a.label, a.hint); }).join("");
-    var devices = MOBILES.map(function (item) {
-      return tile("data-mobile", item.id, draft.activity === "phone" && draft.deviceDetail === item.id, item.label, "");
-    }).join("") + tile("data-activity", "laptop", draft.activity === "laptop", "On laptop", "") +
-      tile("data-activity", "waiting", draft.activity === "waiting", ALONE.label, ALONE.hint);
+    var chosenTalks = draft.conversations || [];
+    var talks = TALKS.map(function (a) { return tile("data-activity", a.id, chosenTalks.indexOf(a.id) !== -1, a.label, ""); }).join("");
     var note = isDevice(draft.activity) ? '<input id="note" class="note" type="text" placeholder="Note (optional)" value="' + esc(draft.note) + '">' : "";
+    var devices = "";
+    if (draft.groupSize === 1) {
+      devices = '<p class="sub">Devices</p><div class="tiles2">' +
+        MOBILES.map(function (item) {
+          return tile("data-mobile", item.id, draft.activity === "phone" && draft.deviceDetail === item.id, item.label, "");
+        }).join("") +
+        tile("data-activity", "laptop", draft.activity === "laptop", "On laptop", "") +
+        tile("data-activity", "waiting", draft.activity === "waiting", ALONE.label, "") +
+        "</div>" + note;
+    }
     var topic = "";
-    if (isTalk(draft.activity)) {
+    if (chosenTalks.length) {
       topic = '<p class="lbl">What are they talking about</p><div class="tiles2">' +
         TOPICS.map(function (item) { return tile("data-topic", item.id, draft.topic === item.id, item.label, ""); }).join("") + "</div>" +
         (draft.topic === "other" ? '<input id="topicOther" class="note" type="text" placeholder="Other" value="' + esc(draft.topicOther) + '">' : "");
@@ -548,8 +601,8 @@
       '<div class="grow">' +
       '<p class="lbl">Group size</p><div class="sizes">' + sizes + "</div>" +
       people +
-      '<p class="lbl">What are they doing?</p><p class="sub">Conversations</p><div class="tiles2">' + talks + "</div>" +
-      '<p class="sub">Devices</p><div class="tiles2">' + devices + "</div>" + note +
+      '<p class="lbl">Conversation among: (select multiple)</p><div class="tiles2">' + talks + "</div>" +
+      devices +
       topic +
       part2Block() + "</div>" +
       dock("Save", "save");
@@ -678,6 +731,11 @@
     if (t.hasAttribute("data-size")) {
       draft.groupSize = Number(t.getAttribute("data-size"));
       syncPersons();
+      if (draft.groupSize !== 1) {
+        draft.activity = "";
+        draft.deviceDetail = "";
+        draft.note = "";
+      }
       draft.split = false;
       render();
       return;
@@ -689,19 +747,26 @@
       return;
     }
     if (t.hasAttribute("data-mobile")) {
+      if (draft.groupSize !== 1) return;
       draft.activity = "phone";
       draft.deviceDetail = t.getAttribute("data-mobile");
-      draft.topic = "";
-      draft.topicOther = "";
       draft.split = false;
       render();
       return;
     }
     if (t.hasAttribute("data-activity")) {
-      draft.activity = t.getAttribute("data-activity");
-      draft.deviceDetail = "";
-      if (!isDevice(draft.activity)) draft.note = "";
-      if (!isTalk(draft.activity)) { draft.topic = ""; draft.topicOther = ""; }
+      var picked = t.getAttribute("data-activity");
+      if (isTalk(picked)) {
+        if (!draft.conversations) draft.conversations = [];
+        var at = draft.conversations.indexOf(picked);
+        if (at === -1) draft.conversations.push(picked);
+        else draft.conversations.splice(at, 1);
+        if (!draft.conversations.length) { draft.topic = ""; draft.topicOther = ""; }
+      } else if (draft.groupSize === 1) {
+        draft.activity = picked;
+        draft.deviceDetail = "";
+        if (!isDevice(draft.activity)) draft.note = "";
+      }
       draft.split = false;
       render();
       return;
@@ -839,14 +904,15 @@
       conference: state.conference,
       location: state.location,
       date: todayKey(),
-      talking: isTalk(draft.activity),
+      talking: (draft.conversations || []).length > 0,
       persons: draft.persons.map(function (p) { return { g: p.g, a: p.a }; }),
-      activity: draft.activity,
-      deviceDetail: draft.activity === "phone" ? draft.deviceDetail : "",
-      note: isDevice(draft.activity) ? draft.note : "",
+      conversations: orderedTalks((draft.conversations || []).filter(function (id) { return isTalk(id); })),
+      activity: draft.groupSize === 1 ? draft.activity : "",
+      deviceDetail: draft.groupSize === 1 && draft.activity === "phone" ? draft.deviceDetail : "",
+      note: draft.groupSize === 1 && isDevice(draft.activity) ? draft.note : "",
       observationNote: draft.observationNote || "",
-      topic: isTalk(draft.activity) ? draft.topic : "",
-      topicOther: draft.topic === "other" ? draft.topicOther : "",
+      topic: (draft.conversations || []).length ? draft.topic : "",
+      topicOther: (draft.conversations || []).length && draft.topic === "other" ? draft.topicOther : "",
       breakType: draft.breakType || state.breakType || "",
       sessionBreak: "",
       mainReason: "",
@@ -881,7 +947,7 @@
     setTimeout(function () { if (toast.parentNode) toast.remove(); }, 900);
   }
   function labelOf(list, id) { var x = byId(list, id); return x ? x.label : ""; }
-  function activityLabel(id) { return labelOf(TALKS, id) || labelOf(DEVICES, id) || (id === "waiting" ? ALONE.label : ""); }
+  function activityLabel(id) { return talkLabel(id) || labelOf(DEVICES, id) || (id === "waiting" ? ALONE.label : ""); }
   function isTalk(id) { return !!byId(TALKS, id); }
   function isDevice(id) { return !!byId(DEVICES, id); }
 
