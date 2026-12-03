@@ -471,7 +471,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Conference · Location";
   }
-  function ver() { return '<span class="ver">v22</span>'; }
+  function ver() { return '<span class="ver">v23</span>'; }
   function activityText(o) {
     if (o && o.activity === "phone") return o.deviceDetail === "calling" ? "Mobile: calling" : "Mobile: on screen";
     return activityLabel(o && o.activity) || "";
@@ -512,7 +512,7 @@
       nav("Next", "day-ok");
   }
   function viewHome() {
-    return '<div class="row"><h1>Break</h1>' + ver() + "</div>" +
+    return '<div class="row app-head"><h1>Break Observation App</h1>' + ver() + "</div>" +
       '<button type="button" class="place" data-act="edit-day">' + esc(placeLabel()) + "</button>" +
       '<button type="button" class="btn primary big" data-act="new">New break observation</button>' +
       '<div class="nav"><button type="button" class="btn" data-act="list">Overview</button><button type="button" class="btn" data-act="finish">Finish session</button></div>';
