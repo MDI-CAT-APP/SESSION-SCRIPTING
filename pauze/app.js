@@ -14,7 +14,7 @@
     { id: "dinner", label: "Dinner" },
     { id: "party", label: "Party" },
     { id: "closing", label: "Closing reception" },
-    { id: "during", label: "During session break" }
+    { id: "during", label: "During sessions" }
   ];
   var SESSION_BREAKS = [
     { id: "left", label: "Left the room" },
@@ -110,6 +110,10 @@
   function isTalk(id) { return !!byId(TALKS, id); }
   function isDevice(id) { return !!byId(DEVICES, id); }
   function labelOf(list, id) { var x = byId(list, id); return x ? x.label : ""; }
+  function normBreak(id) {
+    if (id === "During session break" || id === "During session breaks") return "during";
+    return id || "";
+  }
   function activityLabel(id) {
     return labelOf(TALKS, id) || labelOf(DEVICES, id) || (id === "waiting" ? ALONE.label : "");
   }
@@ -125,8 +129,8 @@
     return {
       at: o.at, groupSize: o.groupSize, talking: !!o.talking, persons: persons,
       activity: activity, topic: topic, deviceDetail: activity === "phone" ? device : "",
-      note: o.note || "", observationNote: o.observationNote || "", topicOther: o.topicOther || "", breakType: o.breakType || "",
-      sessionBreak: o.breakType === "during" ? (o.sessionBreak || "unknown") : "",
+      note: o.note || "", observationNote: o.observationNote || "", topicOther: o.topicOther || "", breakType: normBreak(o.breakType),
+      sessionBreak: normBreak(o.breakType) === "during" ? (o.sessionBreak || "unknown") : "",
       mainReason: o.mainReason || "", mainReasonOther: o.mainReason === "other" ? (o.mainReasonOther || "") : "",
       conference: o.conference, location: o.location, date: o.date
     };
@@ -143,6 +147,7 @@
     return latest;
   }
   function ensureBreak() {
+    state.breakType = normBreak(state.breakType);
     if (!byId(BREAKS, state.breakType)) state.breakType = "coffee";
     return state.breakType;
   }
@@ -260,7 +265,7 @@
     lines.push("Break type:");
     Object.keys(br).forEach(function (k) { lines.push("  " + k + ": " + br[k]); });
     if (!Object.keys(br).length) lines.push("  —");
-    lines.push("During session breaks: " + duringN);
+    lines.push("During sessions: " + duringN);
     SESSION_BREAKS.forEach(function (item) {
       if (duringReasons[item.label]) lines.push("  " + item.label + ": " + duringReasons[item.label]);
     });
@@ -414,7 +419,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Conference · Location";
   }
-  function ver() { return '<span class="ver">v9</span>'; }
+  function ver() { return '<span class="ver">v10</span>'; }
   function bar(title) {
     return '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>' + esc(title) + "</h1>" + ver() + "</div>";
   }
@@ -533,7 +538,7 @@
       return item.label + " " + all.filter(function (row) { return row.obs.mainReason === item.id; }).length;
     }).join(" · ");
     return bar("Overview") + '<p class="sub">' + (listAt + 1) + " / " + all.length + "</p>" +
-      '<p class="sub">Breaks ' + split.breaks + " · During session breaks " + split.during + "</p>" +
+      '<p class="sub">Breaks ' + split.breaks + " · During sessions " + split.during + "</p>" +
       '<p class="sub">' + esc(reasonLine) + "</p>" +
       '<div class="card"><strong>' + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " · group " + o.groupSize + " · " + esc(labelOf(BREAKS, o.breakType) || "—") + "</strong>" +
       detail +
@@ -555,7 +560,7 @@
     var obs = s ? (s.observations || []).map(normObs) : [];
     var split = countKinds(obs);
     return '<div class="row"><h1>Session finished</h1>' + ver() + "</div><p class=\"sub\">" + obs.length + " observations</p>" +
-      '<p class="sub">Breaks ' + split.breaks + " · During session breaks " + split.during + "</p>" +
+      '<p class="sub">Breaks ' + split.breaks + " · During sessions " + split.during + "</p>" +
       '<div class="nav"><button type="button" class="btn primary" data-act="txt">Download .txt</button><button type="button" class="btn" data-act="csv">Download .csv</button></div>' +
       '<div class="nav"><button type="button" class="btn" data-act="mail">Email</button><button type="button" class="btn" data-act="share">Share</button></div>' +
       nav("Back", "home");
