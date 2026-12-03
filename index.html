@@ -22,7 +22,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 </head>
-<body data-view="setup">
+<body data-view="live">
   <header class="app-header">
     <svg class="logo" viewBox="0 0 512 512" width="40" height="40" aria-hidden="true">
       <rect x="62" y="44" width="388" height="450" rx="36" fill="#FFF8EB" stroke="#2B2B2B" stroke-width="14"></rect>
@@ -78,7 +78,7 @@
         </div>
         <div class="field">
           <label for="sessionTitle">Session title</label>
-          <input type="text" id="sessionTitle" name="sessionTitle" autocomplete="off" enterkeyhint="next" placeholder="Session title" required>
+          <input type="text" id="sessionTitle" name="sessionTitle" autocomplete="off" enterkeyhint="next" placeholder="Session title">
         </div>
         <div class="field">
           <label for="speakers">Speaker name(s)</label>
@@ -124,7 +124,7 @@
         </div>
         <div class="field">
           <label for="observer">Your name (observer)</label>
-          <input type="text" id="observer" name="observer" autocomplete="name" enterkeyhint="done" placeholder="Your name" required>
+          <input type="text" id="observer" name="observer" autocomplete="name" enterkeyhint="done" placeholder="Your name">
         </div>
         <p class="form-error" id="setupError" role="alert"></p>
         <button type="submit" class="btn btn-primary btn-block" id="startBtn">Next</button>
@@ -134,8 +134,8 @@
 
     <section id="viewLive">
       <div class="strip" id="sessionStrip"></div>
-      <details class="card details" id="liveDetails">
-        <summary>Session details</summary>
+      <details class="card details" id="dayCard">
+        <summary id="daySummary">Today</summary>
         <div class="field">
           <label for="liveConference">Conference name</label>
           <input type="text" id="liveConference" autocomplete="off" enterkeyhint="next" placeholder="E.g. ASE '27">
@@ -156,40 +156,23 @@
           </select>
         </div>
         <div class="field">
-          <label for="livePlanned">Planned start <span class="opt">(optional)</span></label>
-          <input type="time" id="livePlanned" step="60">
+          <label for="liveObserver">Your name (observer)</label>
+          <input type="text" id="liveObserver" autocomplete="name" enterkeyhint="done" placeholder="Your name">
         </div>
-        <div class="field">
-          <label for="livePlannedEnd">Planned end <span class="opt">(optional)</span></label>
-          <input type="time" id="livePlannedEnd" step="60">
-        </div>
+      </details>
+      <details class="card details" id="liveDetails" open>
+        <summary>Session details <span id="emptyCount" class="empty-count"></span></summary>
         <div class="field">
           <label for="liveTitle">Session title</label>
           <input type="text" id="liveTitle" autocomplete="off" enterkeyhint="next" placeholder="Session title">
         </div>
         <div class="field">
           <label for="liveSpeakers">Speaker name(s)</label>
-          <textarea id="liveSpeakers" rows="3" placeholder="Separate names by a comma" enterkeyhint="next"></textarea>
-        </div>
-        <div class="field hidden" id="liveFormatWrap">
-          <p class="label" id="liveFormatLabel">Multi speaker format</p>
-          <div class="format-choices" role="radiogroup" aria-labelledby="liveFormatLabel">
-            <label class="format-option"><input type="radio" name="liveSessionFormat" value="Panel"> Panel</label>
-            <label class="format-option"><input type="radio" name="liveSessionFormat" value="Serial presentations"> Serial presentations</label>
-            <label class="format-option"><input type="radio" name="liveSessionFormat" value="Presentations plus closing-panel"> Presentations plus closing-panel</label>
-          </div>
+          <textarea id="liveSpeakers" rows="2" placeholder="Separate names by a comma" enterkeyhint="next"></textarea>
         </div>
         <div class="field">
-          <label for="liveRoomName">Room name</label>
-          <input type="text" id="liveRoomName" autocomplete="off" enterkeyhint="next" placeholder="e.g. Hall 2">
-        </div>
-        <div class="field">
-          <label for="livePredefined">Pre-defined session format (if there is one)</label>
-          <input type="text" id="livePredefined" autocomplete="off" enterkeyhint="next" placeholder="Optional">
-        </div>
-        <div class="field">
-          <label for="liveLayoutBtn">Room layout</label>
-          <button type="button" class="layout-pick is-empty" id="liveLayoutBtn">Describe furniture setup</button>
+          <label for="livePlanned">Planned start <span class="opt">(optional)</span></label>
+          <input type="time" id="livePlanned" step="60">
         </div>
         <div class="field">
           <label id="liveLengthLabel">Planned length in minutes</label>
@@ -210,8 +193,28 @@
           <input type="number" id="liveParticipants" inputmode="numeric" min="0" max="99999" step="1" enterkeyhint="next" placeholder="e.g. 80">
         </div>
         <div class="field">
-          <label for="liveObserver">Your name (observer)</label>
-          <input type="text" id="liveObserver" autocomplete="name" enterkeyhint="done" placeholder="Your name">
+          <label for="liveLayoutBtn">Room layout</label>
+          <button type="button" class="layout-pick is-empty" id="liveLayoutBtn">Describe furniture setup</button>
+        </div>
+        <div class="field">
+          <label for="livePlannedEnd">Planned end <span class="opt">(optional)</span></label>
+          <input type="time" id="livePlannedEnd" step="60">
+        </div>
+        <div class="field hidden" id="liveFormatWrap">
+          <p class="label" id="liveFormatLabel">Multi speaker format</p>
+          <div class="format-choices" role="radiogroup" aria-labelledby="liveFormatLabel">
+            <label class="format-option"><input type="radio" name="liveSessionFormat" value="Panel"> Panel</label>
+            <label class="format-option"><input type="radio" name="liveSessionFormat" value="Serial presentations"> Serial presentations</label>
+            <label class="format-option"><input type="radio" name="liveSessionFormat" value="Presentations plus closing-panel"> Presentations plus closing-panel</label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="liveRoomName">Room name</label>
+          <input type="text" id="liveRoomName" autocomplete="off" enterkeyhint="next" placeholder="e.g. Hall 2">
+        </div>
+        <div class="field">
+          <label for="livePredefined">Pre-defined session format (if there is one)</label>
+          <input type="text" id="livePredefined" autocomplete="off" enterkeyhint="next" placeholder="Optional">
         </div>
         <div id="liveEndedFields" class="hidden">
           <div class="field">
@@ -429,6 +432,18 @@
       <div class="modal-actions note-actions">
         <button type="button" class="btn" id="noteSkip">Skip</button>
         <button type="button" class="btn btn-primary" id="noteSave">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="emptyFieldsModal" role="dialog" aria-modal="true" aria-labelledby="emptyFieldsTitle">
+    <div class="modal" tabindex="-1">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="emptyFieldsTitle">Some details are empty</h2>
+      <ul class="empty-list" id="emptyFieldsList"></ul>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="emptyFill">Fill in now</button>
+        <button type="button" class="btn btn-primary" id="emptyClose">Close anyway</button>
       </div>
     </div>
   </div>

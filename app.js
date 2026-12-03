@@ -959,7 +959,7 @@
       other = layoutDraft.other || "";
     } else {
       var session = currentSession();
-      var usable = session && (target === "live" ? session.status !== "setup" : session.status === "setup");
+      var usable = session && (target === "live" || session.status === "setup");
       if (usable) {
         ids = session.roomLayouts || [];
         other = session.roomLayoutOther || "";
@@ -1091,12 +1091,12 @@
     orderedSegments(session).forEach(function (seg) {
       var secs = segmentSeconds(seg);
       lines.push([
-        csvCell(session.title || ""),
-        csvCell(session.observer || ""),
-        session.estimatedParticipants == null ? "" : String(session.estimatedParticipants),
+        csvCell(session.title || "-"),
+        csvCell(session.observer || "-"),
+        session.estimatedParticipants == null ? "-" : String(session.estimatedParticipants),
         closingCsv(session),
-        csvCell(session.roomName || ""),
-        csvCell(room),
+        csvCell(session.roomName || "-"),
+        csvCell(room || "-"),
         csvCell(activityLabel(seg.type)),
         csvCell(seg.start ? formatStampHM(new Date(seg.start)) : ""),
         secs == null ? "" : String(secs),
@@ -1104,18 +1104,18 @@
         csvCell(csvGroupAvg(seg)),
         csvCell(exportNoteText(seg)),
         csvCell(seg.type === "Conversation" ? (seg.conversationTopic || "") : ""),
-        csvCell(layoutSummary(session)),
-        session.plannedLengthMin == null ? "" : String(session.plannedLengthMin),
+        csvCell(layoutSummary(session) || "-"),
+        session.plannedLengthMin == null ? "-" : String(session.plannedLengthMin),
         csvCell(sessionEnd ? formatIsoLocal(sessionEnd) : ""),
         csvCell(engagementOf(seg)),
-        csvCell(planned ? formatPlannedStart(planned) : ""),
-        session.participantsEnd == null ? "" : String(session.participantsEnd),
-        csvCell(sessionFormatValue(session.speakers, session.sessionFormat)),
-        csvCell((session.conferenceName || "").trim()),
-        csvCell((session.predefinedFormat || "").trim()),
-        csvCell(knownLocation(session.location)),
+        csvCell(planned ? formatPlannedStart(planned) : "-"),
+        session.participantsEnd == null ? "-" : String(session.participantsEnd),
+        csvCell(sessionFormatValue(session.speakers, session.sessionFormat) || "-"),
+        csvCell((session.conferenceName || "").trim() || "-"),
+        csvCell((session.predefinedFormat || "").trim() || "-"),
+        csvCell(knownLocation(session.location) || "-"),
         csvCell(seg.loudMusic && isDrinkingLabel(seg.otherLabel) ? "yes" : ""),
-        csvCell(plannedEnd ? formatPlannedStart(plannedEnd) : ""),
+        csvCell(plannedEnd ? formatPlannedStart(plannedEnd) : "-"),
         csvCell(started ? formatIsoLocal(started) : ""),
         startDelay == null ? "" : String(startDelay),
         endDelay == null ? "" : String(endDelay)
@@ -1153,7 +1153,7 @@
   }
 
   function closingAnswerText(session) {
-    if (!session.closing) return "—";
+    if (!session.closing) return "-";
     if (typeof session.closing.leftRightAwayPct === "number") {
       var left = session.closing.leftRightAwayPct;
       var stayed = 100 - left;
@@ -1180,11 +1180,11 @@
   }
 
   function clockOrDash(date) {
-    return date ? formatReportClock(date) : "—";
+    return date ? formatReportClock(date) : "-";
   }
 
   function delayOrDash(mins) {
-    return mins == null ? "—" : String(mins);
+    return mins == null ? "-" : String(mins);
   }
 
   function buildReport(session) {
@@ -1198,22 +1198,22 @@
       "For research only",
       ""
     ];
-    if ((session.conferenceName || "").trim()) lines.push("Conference: " + session.conferenceName.trim());
-    if (knownLocation(session.location)) lines.push("Location: " + knownLocation(session.location));
+    lines.push("Conference: " + ((session.conferenceName || "").trim() || "-"));
+    lines.push("Location: " + (knownLocation(session.location) || "-"));
     lines.push(
-      "Session: " + (session.title || "—"),
-      "Room: " + ((session.roomName || "").trim() || "—"),
-      "Room layout: " + (layoutSummary(session) || "—"),
-      "Speakers: " + (speakersList(session).join(", ") || "—")
+      "Session: " + (session.title || "-"),
+      "Room: " + ((session.roomName || "").trim() || "-"),
+      "Room layout: " + (layoutSummary(session) || "-"),
+      "Speakers: " + (speakersList(session).join(", ") || "-")
     );
     if (speakersList(session).length >= 2) {
-      lines.push("Multi speaker format: " + (sessionFormatValue(session.speakers, session.sessionFormat) || "—"));
+      lines.push("Multi speaker format: " + (sessionFormatValue(session.speakers, session.sessionFormat) || "-"));
     }
-    if ((session.predefinedFormat || "").trim()) lines.push("Pre-defined session format: " + session.predefinedFormat.trim());
+    lines.push("Pre-defined session format: " + ((session.predefinedFormat || "").trim() || "-"));
     lines.push(
-      "Observer: " + (session.observer || "—"),
-      "Est. nr. of participants at start: " + (session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)),
-      "Estimated participants (at close): " + (session.participantsEnd == null ? "—" : String(session.participantsEnd)),
+      "Observer: " + (session.observer || "-"),
+      "Est. nr. of participants at start: " + (session.estimatedParticipants == null ? "-" : String(session.estimatedParticipants)),
+      "Estimated participants (at close): " + (session.participantsEnd == null ? "-" : String(session.participantsEnd)),
       "Date: " + formatDateLong(planned || first || new Date(session.createdAt || Date.now())),
       "Planned start: " + clockOrDash(times.planned),
       "Planned end: " + clockOrDash(times.plannedEnd),
@@ -1221,8 +1221,8 @@
       "Effective end: " + clockOrDash(times.ended),
       "Minutes late (start): " + delayOrDash(times.startDelay),
       "Minutes late (end): " + delayOrDash(times.endDelay),
-      "Planned duration: " + (plannedLengthText(session) || "—"),
-      "Actual duration: " + (totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "—"),
+      "Planned duration: " + (plannedLengthText(session) || "-"),
+      "Actual duration: " + (totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "-"),
       "",
       "After the session closed: " + closingAnswerText(session)
     );
@@ -1582,6 +1582,7 @@
   }
 
   function persistSetupFromForm() {
+    if (document.body.dataset.view !== "setup") return null;
     var session = draftSession();
     session.title = $("sessionTitle").value;
     session.conferenceName = $("conferenceName").value;
@@ -1641,7 +1642,7 @@
 
   function chooseActivity(type) {
     var session = currentSession();
-    if (!session || session.status !== "live") return;
+    if (!session || (session.status !== "live" && session.status !== "setup")) return;
     var nowMs = Date.now();
     if (lastTap.type === type && nowMs - lastTap.at < DOUBLE_TAP_MS) {
       toast("Double tap ignored");
@@ -1720,7 +1721,7 @@
     var label = $("otherText").value.trim();
     if (!pendingOtherAt) return;
     var session = currentSession();
-    if (!session || session.status !== "live") return;
+    if (!session || (session.status !== "live" && session.status !== "setup")) return;
     captureRunningFields();
     var when = pendingOtherAt;
     pendingOtherAt = null;
@@ -1832,7 +1833,91 @@
     return left;
   }
 
+  function emptyDetailItems(session) {
+    var items = [];
+    if (!(session.title || "").trim()) items.push({ id: "liveTitle", label: "Session title" });
+    if (!speakersList(session).length) items.push({ id: "liveSpeakers", label: "Speaker name(s)" });
+    if (!clockValue(session.plannedStart)) items.push({ id: "livePlanned", label: "Planned start" });
+    if (session.plannedLengthMin == null) items.push({ id: "liveLengthChoices", label: "Planned duration" });
+    if (session.estimatedParticipants == null) items.push({ id: "liveParticipants", label: "Est. nr. of participants at start" });
+    if (!layoutSummary(session)) items.push({ id: "liveLayoutBtn", label: "Room layout" });
+    return items;
+  }
+
+  function syncEmptyCount(session) {
+    var el = $("emptyCount");
+    if (!el || !session) return;
+    var n = emptyDetailItems(session).length;
+    el.textContent = n ? (n + (n === 1 ? " field empty" : " fields empty")) : "";
+  }
+
+  var dayUserOpen = null;
+  var dayForId = null;
+  var daySyncing = false;
+
+  function syncDayCard(session) {
+    var card = $("dayCard");
+    if (!card || !session) return;
+    if (dayForId !== session.id) {
+      dayForId = session.id;
+      dayUserOpen = null;
+    }
+    var filled = !!((session.conferenceName || "").trim() && knownLocation(session.location) && (session.observer || "").trim());
+    var focusInside = card.contains(document.activeElement);
+    var wantOpen = !filled || dayUserOpen === true || focusInside;
+    if (filled && dayUserOpen === false && !focusInside) wantOpen = false;
+    daySyncing = true;
+    if (wantOpen) card.setAttribute("open", "");
+    else card.removeAttribute("open");
+    daySyncing = false;
+    var bits = [];
+    var conf = (session.conferenceName || "").trim();
+    var loc = knownLocation(session.location);
+    var obs = (session.observer || "").trim();
+    if (conf) bits.push(conf);
+    if (loc) bits.push(loc);
+    if (obs) bits.push(obs);
+    var summary = $("daySummary");
+    if (summary) summary.textContent = bits.length ? bits.join(" · ") : "Today";
+  }
+
+  function showEmptyFields(items) {
+    $("emptyFieldsList").innerHTML = items.map(function (item) {
+      return "<li>" + escapeHtml(item.label) + "</li>";
+    }).join("");
+    openModal("emptyFieldsModal");
+  }
+
+  function fillEmptyNow() {
+    closeModal("emptyFieldsModal");
+    var session = currentSession();
+    var missing = session ? emptyDetailItems(session) : [];
+    var details = $("liveDetails");
+    if (details) details.setAttribute("open", "");
+    var first = missing.length ? $(missing[0].id) : details;
+    if (first && first.scrollIntoView) first.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (first && first.focus) {
+      try { first.focus(); } catch (err) { /* length chips are not focusable */ }
+    }
+  }
+
+  function closeAnyway() {
+    closeModal("emptyFieldsModal");
+    proceedEnd();
+  }
+
   function openEnd() {
+    var session = currentSession();
+    if (!session || session.status !== "live" || !session.segments.length) return;
+    var missing = emptyDetailItems(session);
+    if (missing.length) {
+      showEmptyFields(missing);
+      return;
+    }
+    proceedEnd();
+  }
+
+  function proceedEnd() {
     var session = currentSession();
     if (!session || session.status !== "live" || !session.segments.length) return;
     if (!session.endHoldAt) {
@@ -2370,7 +2455,7 @@
     var planned = parseDatetimeLocal(session.plannedStart);
     $("sessionStrip").innerHTML =
       '<p class="strip-title">' + escapeHtml(session.title || "Untitled session") + "</p>" +
-      '<p class="strip-sub">' + escapeHtml(speakers) + " · Planned " + escapeHtml(planned ? formatHM(planned) : "—") + "</p>";
+      '<p class="strip-sub">' + escapeHtml(speakers) + " · Planned " + escapeHtml(planned ? formatHM(planned) : "-") + "</p>";
   }
 
   function bindRunning(seg) {
@@ -2563,22 +2648,16 @@
       '<p class="avg-line">Effective end: ' + escapeHtml(clockOrDash(times.ended)) + "</p>" +
       '<p class="avg-line">Minutes late (start): ' + escapeHtml(delayOrDash(times.startDelay)) + "</p>" +
       '<p class="avg-line">Minutes late (end): ' + escapeHtml(delayOrDash(times.endDelay)) + "</p>" +
-      '<p class="avg-line">Actual duration: ' + escapeHtml(totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "—") + "</p>";
-    var conferenceLine = (session.conferenceName || "").trim()
-      ? '<p class="avg-line">Conference: ' + escapeHtml(session.conferenceName.trim()) + "</p>"
-      : "";
-    var locationLine = knownLocation(session.location)
-      ? '<p class="avg-line">Location: ' + escapeHtml(knownLocation(session.location)) + "</p>"
-      : "";
-    var predefinedLine = (session.predefinedFormat || "").trim()
-      ? '<p class="avg-line">Pre-defined session format: ' + escapeHtml(session.predefinedFormat.trim()) + "</p>"
-      : "";
+      '<p class="avg-line">Actual duration: ' + escapeHtml(totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "-") + "</p>";
+    var conferenceLine = '<p class="avg-line">Conference: ' + escapeHtml((session.conferenceName || "").trim() || "-") + "</p>";
+    var locationLine = '<p class="avg-line">Location: ' + escapeHtml(knownLocation(session.location) || "-") + "</p>";
+    var predefinedLine = '<p class="avg-line">Pre-defined session format: ' + escapeHtml((session.predefinedFormat || "").trim() || "-") + "</p>";
     var formatLine = speakersList(session).length >= 2
-      ? '<p class="avg-line">Multi speaker format: ' + escapeHtml(sessionFormatValue(session.speakers, session.sessionFormat) || "—") + "</p>"
+      ? '<p class="avg-line">Multi speaker format: ' + escapeHtml(sessionFormatValue(session.speakers, session.sessionFormat) || "-") + "</p>"
       : "";
     return conferenceLine + locationLine + formatLine + predefinedLine + clockLines +
-      '<p class="avg-line">Est. nr. of participants at start: ' + escapeHtml(session.estimatedParticipants == null ? "—" : String(session.estimatedParticipants)) + "</p>" +
-      '<p class="avg-line">Estimated participants (at close): ' + escapeHtml(session.participantsEnd == null ? "—" : String(session.participantsEnd)) + "</p>" +
+      '<p class="avg-line">Est. nr. of participants at start: ' + escapeHtml(session.estimatedParticipants == null ? "-" : String(session.estimatedParticipants)) + "</p>" +
+      '<p class="avg-line">Estimated participants (at close): ' + escapeHtml(session.participantsEnd == null ? "-" : String(session.participantsEnd)) + "</p>" +
       '<div class="total-head"><h2>Totals</h2><div class="session-len" data-total-seconds="' + totals.totalSeconds + '">' +
       escapeHtml(totals.totalSeconds ? formatSeconds(totals.totalSeconds) : "0 min") + "</div></div>" +
       rows +
@@ -2682,6 +2761,8 @@
     var started = session.segments.length > 0;
     endBtn.disabled = !started;
     endBtn.setAttribute("aria-disabled", started ? "false" : "true");
+    syncEmptyCount(session);
+    syncDayCard(session);
   }
 
   function renderReport(session) {
@@ -2778,20 +2859,17 @@
 
   function render() {
     var session = currentSession();
-    var view = "setup";
+    var view = "live";
     if (state.screen === "past") view = "past";
     else if (session && session.status === "ended") view = "report";
-    else if (session && session.status === "live") view = "live";
+    else {
+      if (!session) session = draftSession();
+      view = "live";
+    }
     document.body.dataset.view = view;
     $("pastBtn").textContent = view === "past" ? "Back" : "Past";
     $("pastBtn").setAttribute("aria-label", view === "past" ? "Back to the session" : "Past sessions");
-    if (view === "setup") {
-      var setupSession = session && session.status === "setup" ? session : null;
-      ensurePlannedStart(setupSession);
-      renderSetup(setupSession);
-    } else {
-      setupVisitKey = null;
-    }
+    if (view !== "setup") setupVisitKey = null;
     if (view === "live") renderLive(session);
     if (view === "report") renderReport(session);
     if (view === "past") renderPast();
@@ -2923,7 +3001,7 @@
 
   function onLiveDetails() {
     var session = currentSession();
-    if (!session || session.status === "setup") return;
+    if (!session || (session.status !== "live" && session.status !== "setup" && session.status !== "ended")) return;
     session.conferenceName = $("liveConference").value;
     session.location = knownLocation($("liveLocation").value);
     var liveTimes = readPlannedTimes("livePlanned", "livePlannedEnd", session);
@@ -2956,6 +3034,8 @@
     }
     session.updatedAt = new Date().toISOString();
     save();
+    syncEmptyCount(session);
+    syncDayCard(session);
     if (document.body.dataset.view === "live") renderStrip(session);
   }
 
@@ -2977,16 +3057,6 @@
     var length = readLength("lengthChoices", "lengthOther");
     session.plannedLengthChoice = length.choice;
     session.plannedLengthMin = length.minutes;
-    if (!session.title) {
-      $("setupError").textContent = "Add a session title.";
-      $("sessionTitle").focus();
-      return;
-    }
-    if (!session.observer) {
-      $("setupError").textContent = "Add your name so the file can be identified.";
-      $("observer").focus();
-      return;
-    }
     $("setupError").textContent = "";
     $("sessionTitle").value = session.title;
     $("observer").value = session.observer;
@@ -3066,6 +3136,15 @@
       var button = ev.target.closest("button[data-type]");
       if (!button) return;
       chooseActivity(button.getAttribute("data-type"));
+    });
+    $("dayCard").addEventListener("toggle", function () {
+      if (daySyncing) return;
+      dayUserOpen = $("dayCard").open;
+    });
+    $("emptyFill").addEventListener("click", fillEmptyNow);
+    $("emptyClose").addEventListener("click", closeAnyway);
+    $("emptyFieldsModal").addEventListener("click", function (ev) {
+      if (ev.target === $("emptyFieldsModal")) closeModal("emptyFieldsModal");
     });
     $("endSessionBtn").addEventListener("click", openEnd);
     $("logList").addEventListener("click", onLogClick);

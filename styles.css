@@ -506,11 +506,28 @@ input:focus, textarea:focus, select:focus {
   font-size: 0.9rem;
 }
 
+.empty-count {
+  margin-left: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.empty-list { margin: 8px 0 0; padding-left: 18px; }
 .details.card {
   padding: 8px 12px;
   margin-bottom: 8px;
 }
 
+.empty-count {
+  margin-left: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.empty-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
 .details summary {
   font-weight: 750;
   color: var(--teal);

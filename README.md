@@ -8,15 +8,14 @@ Up to four observers can each keep their own log. Nothing is uploaded by itself.
 
 Open `index.html` on the phone, or run the optional server below and open that address.
 
-1. Enter the **conference name** and **location** (the next new session on this phone starts with the last ones you used), the **session title**, **speaker name(s)** (separate names by a comma; a new line, semicolon, or “and” also works), the **room name**, the **planned session start** (date and time), any **pre-defined session format**, the **room layout**, the **planned length in minutes** (90, 60, 45, 30, or another number), and, if you know it, the **Est. nr. of participants at start**. With two or more speakers, choose a **multi speaker format**: Panel, Serial presentations, or Presentations plus closing-panel. **Your name** is the last field.
-2. Tap **Next**. That opens the activity screen and does not start the clock.
-3. Tap an activity to start timing. That first tap is the actual start, and the first activity begins then. Each later tap ends the activity that was running and starts the next one.
+1. The session page scrolls. At the top, **conference name**, **location**, and **your name** are the day fields. The next new session on this phone starts with the last ones you used, and that card stays collapsed once all three are filled. Tap it to open it. Below that, **Session details** is open: **session title**, **speaker name(s)** (separate names by a comma; a new line, semicolon, or “and” also works), **planned start**, **planned length in minutes** (90, 60, 45, 30, or another number), **Est. nr. of participants at start**, **room layout**, then **planned end**, **room name**, and any **pre-defined session format**. With two or more speakers, choose a **multi speaker format**: Panel, Serial presentations, or Presentations plus closing-panel. Every field is optional. The heading shows how many of the six main fields are still empty, and each change is saved on the phone, including after the session has started.
+2. The activity tiles are on the same page. Tap one to start timing. That first tap is the actual start, and the first activity begins then. Each later tap ends the activity that was running and starts the next one.
 
 Each activity is Passive, Active, Interactive, or Unclassified. Introduction, Presentation, Participant question, Q&A, Closing remarks, and Plenary feedback are Passive. Survey, Writing, Reading, Drawing, Vote: with device, Vote: show of hands, and Other activity labelled Game, Physical activity, Voting, or Dancing, are Active. Watch video, Panel interview, Panel discussion, Panel debate, Eating, and Drinking are Passive. Older files may still say Typing text on device, Watching a video, Panel, or Panel discussion / panel debate. Panel and Panel discussion / panel debate are kept as Panel discussion. Feedback, Participant feedback, Participants feedback, and Participants feedback plenary are kept as Plenary feedback. Conversations (CAT) is Interactive. Any other Other activity text is Unclassified. There is no separate break, voting, or setup button.
 
 Activities: Introduction, Presentation, Conversations (CAT), Participant question, Q&A, Plenary feedback, Writing, Reading, Drawing, Survey, Vote: with device, Vote: show of hands, Closing remarks, and Other activity. Older logs stored CAT as Conversation and Plenary feedback as Feedback. Tapping an activity starts it at once. Writing, Reading, and Drawing start on the first tap. Other activity opens a sheet first: the note is optional, Cancel leaves the previous activity running, and the quick picks are tiles: Panel interview, Panel discussion, and Panel debate; Game, Physical activity, and Watch video; Eating, Drinking, and Dancing. Older logs that stored Drawing, Writing, or Reading inside Other activity are kept as those activities.
 
-The on-screen log is a dense list: one 13px line per activity, with its start time, name, and length. It does not show an end time. A running line shows the live length. A note or group size is shortened on that same line. The full text and group size are in Edit. In the text report and on the ended page, a start is `14h30`, a length is `12min34` (or `1h05min09` past an hour). Planned start and planned end are optional clock times. The effective start is the first activity, and the effective end is the time the session was closed. Minutes late is the effective time minus the planned time: positive is late, negative is early, and the line is `—` when a planned time was not set.
+The on-screen log is a dense list: one 13px line per activity, with its start time, name, and length. It does not show an end time. A running line shows the live length. A note or group size is shortened on that same line. The full text and group size are in Edit. In the text report and on the ended page, a start is `14h30`, a length is `12min34` (or `1h05min09` past an hour). Planned start and planned end are optional clock times. The effective start is the first activity, and the effective end is the time the session was closed. Minutes late is the effective time minus the planned time: positive is late, negative is early, and the line is `-` when a planned time was not set.
 
 A second tap on the same activity within 2 seconds is ignored. **Undo last tap** removes the last activity and starts the previous one again.
 
@@ -30,7 +29,7 @@ The log is saved on the phone as you go. Reloading the page does not clear it.
 
 ## End a session
 
-**End session** is the bar at the bottom of the timing screen. The sheet asks **After the session closed**.
+**End session** is the bar at the bottom of the timing screen. It stays off until the first activity. If session title, speakers, planned start, planned duration, the starting participant estimate, or room layout is still empty, one sheet lists those fields. **Fill in now** opens Session details on the first empty field. **Close anyway** continues. The next sheet asks **After the session closed**.
 
 A slider runs from 0 to 100 in steps of 10, starting at 50. The thumb is the share who stayed talking: green fills from the left up to the thumb, and the red remainder is who left right away. The readout sits above the slider, stayed in green and left-right-away in red. A comment is optional. **Estimated participants (at close)** starts from the setup estimate. Saving it keeps that estimate and stores the end count separately.
 
@@ -78,12 +77,12 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 
 | Column | Meaning |
 | --- | --- |
-| session | Session title |
-| observer | Observer name |
-| estimated_participants | Optional whole number from setup. Repeated on every row. Saving the end-of-session count does not change this column |
+| session | Session title. `-` when empty |
+| observer | Observer name. `-` when empty |
+| estimated_participants | Optional whole number. `-` when empty. Repeated on every row. Saving the end-of-session count does not change this column. Older files may leave this blank |
 | left_right_away_pct | Share who left right away, 0–100, when the slider was moved. `-` when the session was saved without moving it. Blank when the question was skipped or the session still has an older written answer. Repeated on every row |
-| room_name | Room name from setup. Repeated on every row of that session |
-| room_speakers | Speaker names, separated by `; ` |
+| room_name | Room name. `-` when empty. Repeated on every row of that session |
+| room_speakers | Speaker names, separated by `; `. `-` when empty |
 | segment_type | Introduction, Presentation, Conversations (CAT), Participant question, Q&A, Plenary feedback, Writing, Reading, Drawing, Survey, Vote: with device, Vote: show of hands, Closing remarks, or Other activity. Older files may say Conversation for CAT, and Feedback, Participant feedback, Participants feedback, or Participants feedback plenary for Plenary feedback. Older Writing, Reading, and Drawing lines may be Other activity, with that name in the note |
 | start | Local activity start, `YYYY-MM-DD HH:MM` |
 | duration_seconds | Whole seconds |
@@ -91,21 +90,21 @@ Every observer's CSV uses the same header, so files from several rooms can be st
 | group_size_avg | Empty, a whole number, or `plenary` (the whole room) |
 | note | Optional note. For Other activity this is the description, then ` - `, then the note |
 | conversation_topic_task | Optional topic or task for a Conversations (CAT) line. Empty on other rows. Older files may omit this column |
-| room_layout | Room layouts chosen on setup, separated by commas. Other includes its description, for example `Other (U-shape)`. Repeated on every row. Older files may omit this column |
-| planned_length_min | Planned length in whole minutes. Empty when none was chosen. Repeated on every row. Older files may omit this column |
+| room_layout | Room layouts, separated by commas. Other includes its description, for example `Other (U-shape)`. `-` when none was chosen. Repeated on every row. Older files may omit this column or leave it blank |
+| planned_length_min | Planned length in whole minutes. `-` when none was chosen. Repeated on every row. Older files may omit this column or leave it blank |
 | session_end | When the session was closed, local ISO time `YYYY-MM-DDTHH:MM:SS`. Repeated on every row. Empty while the session is still running, and empty on older sessions that never stored a close time. Older files may use `YYYY-MM-DD HH:MM:SS`, omit this column, or still include a per-activity `end` column |
 | engagement | Passive, Active, Interactive, or Unclassified. One value per activity row. Older files may omit this column |
-| planned_start | Planned start, `YYYY-MM-DD HH:MM`, including the date. Repeated on every row. Empty when no planned start was set. Older files may omit this column |
-| planned_end | Planned end, `YYYY-MM-DD HH:MM`, including the date. Repeated on every row. Empty when no planned end was set. Older files may omit this column |
+| planned_start | Planned start, `YYYY-MM-DD HH:MM`, including the date. Repeated on every row. `-` when no planned start was set. Older files may omit this column or leave it blank |
+| planned_end | Planned end, `YYYY-MM-DD HH:MM`, including the date. Repeated on every row. `-` when no planned end was set. Older files may omit this column or leave it blank |
 | session_start | Effective start, local ISO time `YYYY-MM-DDTHH:MM:SS`. Repeated on every row. Empty when the session has no activity. Older files may omit this column |
 | start_delay_min | Effective start minus planned start, in whole minutes. Positive is late, negative is early. Empty when either time is missing. Repeated on every row. Older files may omit this column |
 | end_delay_min | Effective end minus planned end, in whole minutes. Positive is late, negative is early. Empty when either time is missing. Repeated on every row. Older files may omit this column |
-| participants_end | Estimated participants (at close). Empty when that question was skipped. Repeated on every row. Older files may omit this column |
-| session_format | Panel, Serial presentations, or Presentations plus closing-panel when there are two or more speakers. Empty otherwise. Older files may say Presentations plus end panel, or omit this column |
-| conference_name | Conference name from setup. Repeated on every row. Empty when none was entered. Older files may omit this column |
-| location | Region chosen in setup. Empty when none was chosen. Repeated on every row. Older files may omit this column |
+| participants_end | Estimated participants (at close). `-` when that question was skipped. Repeated on every row. Older files may omit this column or leave it blank |
+| session_format | Panel, Serial presentations, or Presentations plus closing-panel when there are two or more speakers. `-` otherwise. Older files may say Presentations plus end panel, omit this column, or leave it blank |
+| conference_name | Conference name. Repeated on every row. `-` when none was entered. Older files may omit this column or leave it blank |
+| location | Region. `-` when none was chosen. Repeated on every row. Older files may omit this column or leave it blank |
 | loud_music | `yes` when Drinking was marked Loud music. Empty on every other activity row. Older files may omit this column |
-| predefined_format | Pre-defined session format from setup, when the programme already names one. Empty otherwise. Repeated on every row. Older files may omit this column |
+| predefined_format | Pre-defined session format, when the programme already names one. `-` otherwise. Repeated on every row. Older files may omit this column or leave it blank |
 
 The file is UTF-8 with a byte order mark so Excel opens the text correctly.
 
