@@ -471,7 +471,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Conference · Location";
   }
-  function ver() { return '<span class="ver">v21</span>'; }
+  function ver() { return '<span class="ver">v22</span>'; }
   function activityText(o) {
     if (o && o.activity === "phone") return o.deviceDetail === "calling" ? "Mobile: calling" : "Mobile: on screen";
     return activityLabel(o && o.activity) || "";
@@ -543,7 +543,7 @@
         TOPICS.map(function (item) { return tile("data-topic", item.id, draft.topic === item.id, item.label, ""); }).join("") + "</div>" +
         (draft.topic === "other" ? '<input id="topicOther" class="note" type="text" placeholder="Other" value="' + esc(draft.topicOther) + '">' : "");
     }
-    return bar("Observation") + breakChip() +
+    return bar("Break Observation") + breakChip() +
       '<div class="grow">' +
       '<div class="sizes">' + sizes + "</div>" +
       people +
