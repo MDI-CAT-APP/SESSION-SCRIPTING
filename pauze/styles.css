@@ -101,11 +101,11 @@ button.place { font-size: 19px; }
   background: #e7f0f0;
   color: #0e4a4c;
   border-radius: 999px;
-  font-size: 24px;
+  font-size: 20.4px;
   font-weight: 800;
   line-height: 1.1;
-  padding: 8px 20px;
-  min-height: 48px;
+  padding: 6.8px 17px;
+  min-height: 41px;
   white-space: normal;
 }
 .chip.stale {
