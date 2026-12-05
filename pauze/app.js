@@ -289,7 +289,7 @@
     }
     var talksOn = (draft.conversations || []).filter(function (id) { return isTalk(id); });
     if (!talksOn.length) return "Choose who is in the conversation.";
-    if (talksOn.length && !draft.topic) return "Choose what they are talking about.";
+    if (talksOn.length && !draft.topic) return "Choose Conversation about:.";
     return "";
   }
   function readDay() {
@@ -360,7 +360,7 @@
     lines.push("Activity:");
     Object.keys(act).forEach(function (k) { lines.push("  " + k + ": " + act[k]); });
     if (!Object.keys(act).length) lines.push("  —");
-    lines.push("Topic:");
+    lines.push("Conversation about:");
     Object.keys(top).forEach(function (k) { lines.push("  " + k + ": " + top[k]); });
     if (!Object.keys(top).length) lines.push("  —");
     lines.push("At this gathering:");
@@ -381,7 +381,7 @@
       lines.push("  activity: " + (activityText(o) || "—"));
       if (o.note) lines.push("  note: " + o.note);
       if (o.observationNote) lines.push("  observation note: " + o.observationNote);
-      if (o.topic) lines.push("  topic: " + (labelOf(TOPICS, o.topic) || o.topic));
+      if (o.topic) lines.push("  Conversation about: " + (labelOf(TOPICS, o.topic) || o.topic));
       if (o.topicOther) lines.push("  other: " + o.topicOther);
       if (o.mainReason) lines.push("  at this gathering: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
       if (o.mainReasonOther) lines.push("  main reason other: " + o.mainReasonOther);
@@ -454,7 +454,7 @@
     lines.push("Conversation among: " + ((o.conversations || []).map(talkLabel).filter(Boolean).join("; ")));
     var deviceLine = deviceLabel(o.activity, o.deviceDetail);
     if (deviceLine) lines.push("Device: " + deviceLine);
-    lines.push("Topic: " + (labelOf(TOPICS, o.topic) || ""));
+    lines.push("Conversation about: " + (labelOf(TOPICS, o.topic) || ""));
     if (o.observationNote) lines.push("Note: " + o.observationNote);
     if (o.mainReason) lines.push("At this gathering: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
     if (o.mainReasonOther) lines.push("Main reason other: " + o.mainReasonOther);
@@ -521,7 +521,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">v32</span>'; }
+  function ver() { return '<span class="ver">v33</span>'; }
   function activityText(o) {
     return activityParts(o).join("; ");
   }
@@ -583,17 +583,14 @@
     }
     var chosenTalks = draft.conversations || [];
     var talks = TALKS.map(function (a) { return tile("data-activity", a.id, chosenTalks.indexOf(a.id) !== -1, a.label, ""); }).join("");
-    var topic = "";
-    if (chosenTalks.length) {
-      topic = '<p class="lbl">What are they talking about</p><div class="tiles2">' +
-        TOPICS.map(function (item) { return tile("data-topic", item.id, draft.topic === item.id, item.label, ""); }).join("") + "</div>" +
-        (draft.topic === "other" ? '<input id="topicOther" class="note" type="text" placeholder="Other" value="' + esc(draft.topicOther) + '">' : "");
-    }
+    var topic = '<p class="lbl">Conversation about:</p><div class="tiles2">' +
+      TOPICS.map(function (item) { return tile("data-topic", item.id, draft.topic === item.id, item.label, ""); }).join("") + "</div>" +
+      (draft.topic === "other" ? '<input id="topicOther" class="note" type="text" placeholder="Other" value="' + esc(draft.topicOther) + '">' : "");
     return bar("Break Observation") + breakChip() +
       '<div class="grow">' +
       '<p class="lbl">Group size</p><div class="sizes">' + sizes + "</div>" +
       people +
-      '<p class="lbl">Conversation among: (select multiple)</p><div class="tiles2">' + talks + "</div>" +
+      '<p class="lbl">Conversation among:</p><div class="tiles2">' + talks + "</div>" +
       topic +
       part2Block() + "</div>" +
       dock("Save", "save");
@@ -634,7 +631,7 @@
   function viewTopic() {
     var tiles = TOPICS.map(function (item) { return tile("data-topic", item.id, draft.topic === item.id, item.label, ""); }).join("");
     var other = draft.topic === "other" ? '<input id="topicOther" class="note" type="text" placeholder="Other" value="' + esc(draft.topicOther) + '">' : "";
-    return bar("What are they talking about") + breakChip() + '<div class="grow tiles2">' + tiles + "</div>" + other + dock("Save", "save");
+    return bar("Conversation about:") + breakChip() + '<div class="grow tiles2">' + tiles + "</div>" + other + dock("Save", "save");
   }
   function mini(kind, index, value, label, on) {
     return '<button type="button" class="mini" data-kind="' + kind + '" data-i="' + index + '" data-v="' + value + '" aria-pressed="' + (on ? "true" : "false") + '">' + label + "</button>";
@@ -742,9 +739,8 @@
       if (!isTalk(picked)) return;
       if (!draft.conversations) draft.conversations = [];
       var at = draft.conversations.indexOf(picked);
-      if (at === -1) draft.conversations.push(picked);
-      else draft.conversations.splice(at, 1);
-      if (!draft.conversations.length) { draft.topic = ""; draft.topicOther = ""; }
+        if (at === -1) draft.conversations.push(picked);
+        else draft.conversations.splice(at, 1);
       draft.split = false;
       render();
       return;
