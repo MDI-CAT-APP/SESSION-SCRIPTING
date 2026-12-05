@@ -521,7 +521,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">v28</span>'; }
+  function ver() { return '<span class="ver">v29</span>'; }
   function activityText(o) {
     return activityParts(o).join("; ");
   }
@@ -569,7 +569,7 @@
   function viewBreak() {
     var chosen = draft ? draft.breakType : state.breakType;
     var tiles = BREAKS.map(function (b) { return tile("data-break", b.id, chosen === b.id, b.label, ""); }).join("");
-    return bar("type of brake") + '<div class="grow tiles3">' + tiles + '</div><div class="dock"><button type="button" class="btn primary" data-act="back">Back</button></div>';
+    return bar("type of break:") + '<div class="grow tiles3">' + tiles + '</div><div class="dock"><button type="button" class="btn primary" data-act="back">Back</button></div>';
   }
   function viewObs() {
     var sizes = "";
