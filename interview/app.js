@@ -1,0 +1,429 @@
+/* Networking Interview. One person at a time. Data stays on the phone. */
+(function () {
+  "use strict";
+
+  var KEY = "networking-interview-v1";
+  var MAIL = "maarten.vanneste@meetingsupport.org";
+  var COUNTS = ["0", "1", "2", "3", "4", "5", "5+"];
+  var COLUMNS = [
+    ["interview_number", "Interview number", function (r) { return String(r.n); }],
+    ["timestamp", "Date and time", function (r) { return stamp(new Date(r.at)); }],
+    ["conference", "Conference name", function (r) { return r.conference || ""; }],
+    ["location", "Location", function (r) { return r.location || ""; }],
+    ["attendee_count", "How many people", function (r) { return r.people || ""; }],
+    ["gender", "Gender", function (r) { return r.gender || ""; }],
+    ["age", "Age", function (r) { return r.age || ""; }],
+    ["session_name", "Session name", function (r) { return r.sessionName || ""; }],
+    ["learned_from_participants", "Did you learn something from other participants in that session?", function (r) { return r.learned || ""; }],
+    ["session_new_people", "Did you meet new people in that session?", function (r) { return r.sessionMet || ""; }],
+    ["session_contacts_exchanged", "Did you exchange contact details in that session? How many?", function (r) { return r.sessionContacts || ""; }],
+    ["session_reconnect", "Are you hoping to reconnect with them from that session? How many?", function (r) { return r.sessionReconnect || ""; }],
+    ["enjoyed_conversations", "Did you enjoy the conversations?", function (r) { return r.enjoyed || ""; }],
+    ["breaks_new_people", "Did you meet new people today?", function (r) { return r.breakMet || ""; }],
+    ["breaks_contacts_exchanged", "Did you exchange contact details during breaks? How many?", function (r) { return r.breakContacts || ""; }],
+    ["breaks_reconnect", "Are you hoping to reconnect with them from the breaks? How many?", function (r) { return r.breakReconnect || ""; }],
+    ["contact_value_eur", "Average financial value of a good new contact (EUR)", function (r) { return r.valueEur || ""; }],
+    ["notes", "Notes", function (r) { return r.notes || ""; }]
+  ];
+
+  var state = load();
+  var screen = "home";
+  var draft = blank();
+  var editingId = null;
+  var confirmDelete = "";
+  var sheetDay = "";
+  var sheetConf = "";
+  var warn = "";
+
+  function load() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || "");
+      if (raw && Array.isArray(raw.interviews)) {
+        if (!raw.nextN) raw.nextN = nextFrom(raw.interviews);
+        return raw;
+      }
+    } catch (e) {}
+    return { conference: "", location: "", people: "", nextN: 1, interviews: [] };
+  }
+  function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+  function nextFrom(list) {
+    var max = 0;
+    list.forEach(function (row) { if (row.n > max) max = row.n; });
+    return max + 1;
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function yymmdd(d) { return String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + pad(d.getDate()); }
+  function hhmm(d) { return pad(d.getHours()) + pad(d.getMinutes()); }
+  function dayKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function stamp(d) {
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function blank() {
+    return {
+      gender: "", age: "", sessionName: "", learned: "", sessionMet: "", sessionContacts: "", sessionReconnect: "", enjoyed: "",
+      breakMet: "", breakContacts: "", breakReconnect: "", valueEur: "", notes: ""
+    };
+  }
+  function fileSafe(name) {
+    var text = String(name || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+    return text || "conference";
+  }
+  function csvCell(v) {
+    var t = v == null ? "" : String(v);
+    if (/[",\n\r]/.test(t)) return '"' + t.replace(/"/g, '""') + '"';
+    return t;
+  }
+  function rowValues(record) {
+    return COLUMNS.map(function (col) { return col[2](record); });
+  }
+  function csvText(records) {
+    var lines = [COLUMNS.map(function (col) { return col[0]; }).join(",")];
+    records.forEach(function (record) {
+      lines.push(rowValues(record).map(csvCell).join(","));
+    });
+    return lines.join("\r\n") + "\r\n";
+  }
+  function txtOne(record) {
+    var lines = ["NETWORKING INTERVIEW", "For research only", ""];
+    COLUMNS.forEach(function (col, i) { lines.push(col[1] + ": " + rowValues(record)[i]); });
+    lines.push("");
+    return lines.join("\n");
+  }
+  function txtAll(records) {
+    if (!records.length) return "NETWORKING INTERVIEW\nFor research only\n\nNo interviews.\n";
+    return records.map(txtOne).join("\n");
+  }
+  function download(name, data, mime) {
+    var blob = data instanceof Uint8Array ? new Blob([data], { type: mime }) : new Blob([data], { type: mime + ";charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1500);
+  }
+  function emailFiles(txtName, txt, csvName) {
+    var href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Networking Interview " + txtName) + "&body=" + encodeURIComponent(txt + "\n\n---\nAlso attach " + csvName + ".");
+    if (href.length > 1800) {
+      download(txtName, txt, "text/plain");
+      href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Networking Interview " + txtName) + "&body=" + encodeURIComponent("Attach " + txtName + " and " + csvName + ".");
+    }
+    window.location.href = href;
+  }
+  function recordNames(record) {
+    var d = new Date(record.at);
+    var base = yymmdd(d) + "_" + hhmm(d) + "_interview" + record.n;
+    return { txt: base + ".txt", csv: base + ".csv" };
+  }
+  function allNames() {
+    var d = new Date();
+    var base = yymmdd(d) + "_" + hhmm(d) + "_Networking Interview";
+    return { txt: base + ".txt", csv: base + ".csv" };
+  }
+  function dayOf(record) { return dayKey(new Date(record.at)); }
+  function confOf(record) { return String(record.conference || "").trim(); }
+  function pairs() {
+    var seen = {};
+    var list = [];
+    state.interviews.forEach(function (record) {
+      var key = dayOf(record) + "\n" + confOf(record);
+      if (seen[key]) return;
+      seen[key] = true;
+      list.push({ day: dayOf(record), conference: confOf(record) });
+    });
+    var today = dayKey(new Date());
+    var current = String(state.conference || "").trim();
+    var currentKey = today + "\n" + current;
+    if (!seen[currentKey]) list.unshift({ day: today, conference: current });
+    list.sort(function (a, b) {
+      if (a.day !== b.day) return a.day < b.day ? 1 : -1;
+      return a.conference < b.conference ? -1 : 1;
+    });
+    return list;
+  }
+  function matching(day, conference) {
+    return state.interviews.filter(function (record) {
+      return dayOf(record) === day && confOf(record) === String(conference || "").trim();
+    }).sort(function (a, b) { return a.n - b.n; });
+  }
+  function xlsxName(day, conference) {
+    var parts = day.split("-");
+    var ymd = parts[0].slice(2) + parts[1] + parts[2];
+    return ymd + "_Networking Interview_" + fileSafe(conference) + ".xlsx";
+  }
+  function downloadSheet(day, conference) {
+    var records = matching(day, conference);
+    var rows = [COLUMNS.map(function (col) { return col[0]; })].concat(records.map(rowValues));
+    if (!self.NetworkingXlsx) { warn = "Spreadsheet writer did not load."; render(); return; }
+    download(xlsxName(day, conference), self.NetworkingXlsx.build(rows), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    toast("Spreadsheet saved");
+  }
+  function openSheet() {
+    var list = pairs();
+    var today = dayKey(new Date());
+    var current = String(state.conference || "").trim();
+    var preferred = list.filter(function (pair) { return pair.day === today && pair.conference === current; })[0] || list[0];
+    if (list.length <= 1) {
+      downloadSheet(preferred.day, preferred.conference);
+      return;
+    }
+    sheetDay = preferred.day;
+    sheetConf = preferred.conference;
+    screen = "sheet";
+    render();
+  }
+
+  function chip(group, value, label, on) {
+    return '<button type="button" class="chip" data-group="' + esc(group) + '" data-value="' + esc(value) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + "</button>";
+  }
+  function yesNo(group, current) {
+    return '<div class="pair">' + chip(group, "Yes", "Yes", current === "Yes") + chip(group, "No", "No", current === "No") + "</div>";
+  }
+  function counts(group, current) {
+    return '<div class="counts">' + COUNTS.map(function (n) { return chip(group, n, n, current === n); }).join("") + "</div>";
+  }
+  function dayFields() {
+    return '<p class="lbl">Conference name</p><input id="conf" type="text" value="' + esc(state.conference) + '" autocomplete="off">' +
+      '<p class="lbl">Location</p><input id="loc" type="text" value="' + esc(state.location) + '" autocomplete="off">' +
+      '<p class="lbl">How many people</p><input id="people" type="number" inputmode="numeric" min="0" step="1" value="' + esc(state.people) + '">';
+  }
+  function head(title, back) {
+    var left = back ? '<button type="button" class="btn ghost" data-act="back">Back</button>' : "";
+    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v1</span></div>';
+  }
+  function home() {
+    var n = state.interviews.length;
+    return head("Networking Interview") +
+      dayFields() +
+      '<button type="button" class="btn primary" data-act="new">New interview</button>' +
+      '<button type="button" class="btn xl primary" data-act="sheet">Save day spreadsheet</button>' +
+      '<div class="nav"><button type="button" class="btn" data-act="list">Saved interviews (' + n + ')</button></div>' +
+      '<div class="nav"><button type="button" class="btn" data-act="all-txt">All .txt</button><button type="button" class="btn" data-act="all-csv">All .csv</button><button type="button" class="btn" data-act="all-mail">Email</button></div>' +
+      (warn ? '<p class="warn">' + esc(warn) + "</p>" : "");
+  }
+  function form() {
+    var title = editingId ? "Interview " + (find(editingId) || {}).n : "Interview " + state.nextN;
+    return head(title || "Interview", true) +
+      dayFields() +
+      '<p class="lbl">Gender</p><div class="pair">' + chip("gender", "Male", "Male", draft.gender === "Male") + chip("gender", "Female", "Female", draft.gender === "Female") + "</div>" +
+      '<p class="lbl">Age</p><div class="ages">' + chip("age", "Under 30", "Under 30", draft.age === "Under 30") + chip("age", "30-50", "30-50", draft.age === "30-50") + chip("age", "50+", "50+", draft.age === "50+") + "</div>" +
+      "<h2>About the last session you attended</h2>" +
+      '<p class="lbl">Session name</p><input id="sessionName" type="text" value="' + esc(draft.sessionName) + '" autocomplete="off">' +
+      '<p class="lbl">1. Did you learn something from other participants in that session?</p>' + yesNo("learned", draft.learned) +
+      '<p class="lbl">2. Did you meet new people in that session?</p>' + counts("sessionMet", draft.sessionMet) +
+      '<p class="lbl">3. Did you exchange contact details? How many?</p>' + counts("sessionContacts", draft.sessionContacts) +
+      '<p class="lbl">4. Are you hoping to reconnect with them? How many?</p>' + counts("sessionReconnect", draft.sessionReconnect) +
+      '<p class="lbl">5. Did you enjoy the conversations?</p>' + yesNo("enjoyed", draft.enjoyed) +
+      "<h2>About the conference breaks</h2>" +
+      '<p class="lbl">1. Did you meet new people today?</p>' + counts("breakMet", draft.breakMet) +
+      '<p class="lbl">2. Did you exchange contact details? How many?</p>' + counts("breakContacts", draft.breakContacts) +
+      '<p class="lbl">3. Are you hoping to reconnect with them? How many?</p>' + counts("breakReconnect", draft.breakReconnect) +
+      '<p class="lbl">What is the average financial value of a good new contact?</p><div class="eur"><span>€</span><input id="valueEur" type="number" inputmode="decimal" min="0" step="1" value="' + esc(draft.valueEur) + '"></div>' +
+      '<p class="lbl">Notes</p><textarea id="notes">' + esc(draft.notes) + "</textarea>" +
+      (warn ? '<p class="warn">' + esc(warn) + "</p>" : "") +
+      '<div class="dock"><button type="button" class="btn primary xl" data-act="save">' + (editingId ? "Update interview" : "Save") + "</button></div>";
+  }
+  function find(id) {
+    for (var i = 0; i < state.interviews.length; i++) if (state.interviews[i].id === id) return state.interviews[i];
+    return null;
+  }
+  function list() {
+    var cards = state.interviews.slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }).map(function (record) {
+      var d = new Date(record.at);
+      var asking = confirmDelete === record.id;
+      return '<article class="card"><strong>#' + record.n + " · " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " · " + esc(record.gender || "—") + " · " + esc(record.age || "—") + "</strong>" +
+        esc(record.sessionName || "No session name") +
+        '<div class="actions"><button type="button" class="btn" data-act="edit" data-id="' + esc(record.id) + '">Edit</button>' +
+        '<button type="button" class="btn" data-act="txt" data-id="' + esc(record.id) + '">.txt</button>' +
+        '<button type="button" class="btn" data-act="csv" data-id="' + esc(record.id) + '">.csv</button>' +
+        '<button type="button" class="btn" data-act="mail" data-id="' + esc(record.id) + '">Email</button>' +
+        '<button type="button" class="btn danger" data-act="' + (asking ? "delete" : "ask-delete") + '" data-id="' + esc(record.id) + '">' + (asking ? "Confirm delete" : "Delete") + "</button></div></article>";
+    }).join("");
+    return head("Saved interviews", true) +
+      '<button type="button" class="btn xl primary" data-act="sheet">Save day spreadsheet</button>' +
+      (cards || '<p class="sub">No interviews yet.</p>') +
+      '<div class="nav"><button type="button" class="btn" data-act="all-txt">All .txt</button><button type="button" class="btn" data-act="all-csv">All .csv</button><button type="button" class="btn" data-act="all-mail">Email</button></div>';
+  }
+  function sheet() {
+    var days = [];
+    var confs = [];
+    pairs().forEach(function (pair) {
+      if (days.indexOf(pair.day) === -1) days.push(pair.day);
+      if (pair.day === sheetDay && confs.indexOf(pair.conference) === -1) confs.push(pair.conference);
+    });
+    if (confs.indexOf(sheetConf) === -1 && confs.length) sheetConf = confs[0];
+    var n = matching(sheetDay, sheetConf).length;
+    return head("Save day spreadsheet", true) +
+      '<p class="lbl">Day</p><select id="sheetDay">' + days.map(function (day) {
+        return '<option value="' + esc(day) + '"' + (day === sheetDay ? " selected" : "") + ">" + esc(day) + "</option>";
+      }).join("") + "</select>" +
+      '<p class="lbl">Conference</p><select id="sheetConf">' + confs.map(function (name) {
+        return '<option value="' + esc(name) + '"' + (name === sheetConf ? " selected" : "") + ">" + esc(name || "(no name)") + "</option>";
+      }).join("") + "</select>" +
+      '<p class="sub">' + n + (n === 1 ? " interview" : " interviews") + "</p>" +
+      '<button type="button" class="btn xl primary" data-act="download-sheet">Download .xlsx</button>';
+  }
+  function render() {
+    var html = screen === "form" ? form() : screen === "list" ? list() : screen === "sheet" ? sheet() : home();
+    document.getElementById("app").innerHTML = html;
+  }
+  function readTexts() {
+    var conf = document.getElementById("conf");
+    var loc = document.getElementById("loc");
+    var people = document.getElementById("people");
+    if (conf) state.conference = conf.value;
+    if (loc) state.location = loc.value;
+    if (people) state.people = people.value;
+    var sessionName = document.getElementById("sessionName");
+    var valueEur = document.getElementById("valueEur");
+    var notes = document.getElementById("notes");
+    if (sessionName) draft.sessionName = sessionName.value;
+    if (valueEur) draft.valueEur = valueEur.value;
+    if (notes) draft.notes = notes.value;
+    save();
+  }
+  function snapshot(record) {
+    record.conference = String(state.conference || "").trim();
+    record.location = String(state.location || "").trim();
+    record.people = String(state.people || "").trim();
+    record.gender = draft.gender;
+    record.age = draft.age;
+    record.sessionName = draft.sessionName;
+    record.learned = draft.learned;
+    record.sessionMet = draft.sessionMet;
+    record.sessionContacts = draft.sessionContacts;
+    record.sessionReconnect = draft.sessionReconnect;
+    record.enjoyed = draft.enjoyed;
+    record.breakMet = draft.breakMet;
+    record.breakContacts = draft.breakContacts;
+    record.breakReconnect = draft.breakReconnect;
+    record.valueEur = draft.valueEur;
+    record.notes = draft.notes;
+  }
+  function toast(message) {
+    var el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = message;
+    document.body.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 1200);
+  }
+  function onClick(ev) {
+    var t = ev.target.closest("[data-act],[data-group]");
+    if (!t) return;
+    readTexts();
+    warn = "";
+    if (t.hasAttribute("data-group")) {
+      draft[t.getAttribute("data-group")] = t.getAttribute("data-value");
+      render();
+      return;
+    }
+    var act = t.getAttribute("data-act");
+    var id = t.getAttribute("data-id");
+    if (act === "back") {
+      editingId = null;
+      confirmDelete = "";
+      screen = screen === "form" && document.referrer ? "home" : (screen === "sheet" ? "home" : "home");
+      if (screen === "home") draft = blank();
+      screen = "home";
+      render();
+      return;
+    }
+    if (act === "new") { editingId = null; draft = blank(); screen = "form"; render(); return; }
+    if (act === "list") { confirmDelete = ""; screen = "list"; render(); return; }
+    if (act === "save") {
+      var existing = editingId ? find(editingId) : null;
+      var record = existing || { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), n: state.nextN };
+      if (!existing) state.nextN += 1;
+      snapshot(record);
+      if (!existing) state.interviews.push(record);
+      save();
+      if (existing) {
+        editingId = null;
+        draft = blank();
+        screen = "list";
+        render();
+        toast("Updated");
+      } else {
+        draft = blank();
+        render();
+        toast("Saved");
+      }
+      return;
+    }
+    if (act === "edit") {
+      var row = find(id);
+      if (!row) return;
+      editingId = id;
+      draft = {
+        gender: row.gender || "", age: row.age || "", sessionName: row.sessionName || "", learned: row.learned || "",
+        sessionMet: row.sessionMet || "", sessionContacts: row.sessionContacts || "", sessionReconnect: row.sessionReconnect || "", enjoyed: row.enjoyed || "",
+        breakMet: row.breakMet || "", breakContacts: row.breakContacts || "", breakReconnect: row.breakReconnect || "",
+        valueEur: row.valueEur || "", notes: row.notes || ""
+      };
+      screen = "form";
+      render();
+      return;
+    }
+    if (act === "ask-delete") { confirmDelete = id; render(); return; }
+    if (act === "delete") {
+      state.interviews = state.interviews.filter(function (record) { return record.id !== id; });
+      if (editingId === id) editingId = null;
+      confirmDelete = "";
+      save();
+      render();
+      return;
+    }
+    if (act === "txt" || act === "csv" || act === "mail") {
+      var one = find(id);
+      if (!one) return;
+      var names = recordNames(one);
+      if (act === "txt") download(names.txt, txtOne(one), "text/plain");
+      if (act === "csv") download(names.csv, "\ufeff" + csvText([one]), "text/csv");
+      if (act === "mail") emailFiles(names.txt, txtOne(one), names.csv);
+      return;
+    }
+    if (act === "all-txt" || act === "all-csv" || act === "all-mail") {
+      var namesAll = allNames();
+      var all = state.interviews.slice().sort(function (a, b) { return a.n - b.n; });
+      if (act === "all-txt") download(namesAll.txt, txtAll(all), "text/plain");
+      if (act === "all-csv") download(namesAll.csv, "\ufeff" + csvText(all), "text/csv");
+      if (act === "all-mail") emailFiles(namesAll.txt, txtAll(all), namesAll.csv);
+      return;
+    }
+    if (act === "sheet") { openSheet(); return; }
+    if (act === "download-sheet") {
+      var dayEl = document.getElementById("sheetDay");
+      var confEl = document.getElementById("sheetConf");
+      downloadSheet(dayEl ? dayEl.value : sheetDay, confEl ? confEl.value : sheetConf);
+      return;
+    }
+  }
+  function onInput(ev) {
+    if (ev.target && (ev.target.id === "sheetDay" || ev.target.id === "sheetConf")) return;
+    readTexts();
+  }
+  function onChange(ev) {
+    if (ev.target && ev.target.id === "sheetDay") {
+      sheetDay = ev.target.value;
+      var found = pairs().filter(function (pair) { return pair.day === sheetDay; })[0];
+      sheetConf = found ? found.conference : "";
+      render();
+    }
+    if (ev.target && ev.target.id === "sheetConf") sheetConf = ev.target.value;
+  }
+
+  document.getElementById("app").addEventListener("click", onClick);
+  document.getElementById("app").addEventListener("input", onInput);
+  document.getElementById("app").addEventListener("change", onChange);
+  render();
+  if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
+  }
+})();
