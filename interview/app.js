@@ -19,14 +19,17 @@
     ["session_contacts_exchanged", "Did you exchange contact details in that session? How many?", function (r) { return r.sessionContacts || ""; }],
     ["session_reconnect", "Are you hoping to reconnect with them from that session? How many?", function (r) { return r.sessionReconnect || ""; }],
     ["enjoyed_conversations", "Did you enjoy the conversations?", function (r) { return r.enjoyed || ""; }],
-    ["breaks_new_people", "Did you meet new people today?", function (r) { return r.breakMet || ""; }],
+    ["breaks_new_people", "Did you meet new people during the breaks today?", function (r) { return r.breakMet || ""; }],
     ["breaks_contacts_exchanged", "Did you exchange contact details during breaks? How many?", function (r) { return r.breakContacts || ""; }],
     ["breaks_reconnect", "Are you hoping to reconnect with them from the breaks? How many?", function (r) { return r.breakReconnect || ""; }],
     ["contact_value_eur", "Average financial value of a good new contact (EUR)", function (r) { return r.valueEur || ""; }],
+    ["sell_buy", "Sell / buy", function (r) { return r.sellBuy || ""; }],
     ["notes", "Notes", function (r) { return r.notes || ""; }]
   ];
 
   var state = load();
+  if (state.dayClosed && state.dayClosed !== dayKey(new Date())) state.dayClosed = "";
+  var dayEditing = false;
   var screen = "home";
   var draft = blank();
   var editingId = null;
@@ -66,7 +69,7 @@
   function blank() {
     return {
       gender: "", age: "", sessionName: "", learned: "", sessionMet: "", sessionContacts: "", sessionReconnect: "", enjoyed: "",
-      breakMet: "", breakContacts: "", breakReconnect: "", valueEur: "", notes: ""
+      breakMet: "", breakContacts: "", breakReconnect: "", valueEur: "", sellBuy: "", notes: ""
     };
   }
   function fileSafe(name) {
@@ -189,14 +192,26 @@
   function counts(group, current) {
     return '<div class="counts">' + COUNTS.map(function (n) { return chip(group, n, n, current === n); }).join("") + "</div>";
   }
+  function dayComplete() {
+    return !!(String(state.conference || "").trim() && String(state.location || "").trim() && String(state.people || "").trim());
+  }
+  function dayClosedNow() {
+    return !dayEditing && state.dayClosed === dayKey(new Date()) && dayComplete();
+  }
   function dayFields() {
+    if (dayClosedNow()) {
+      var people = String(state.people).trim();
+      var line = String(state.conference).trim() + " · " + String(state.location).trim() + " · " + people + (people === "1" ? " person" : " people");
+      return '<div class="day-sum"><span>' + esc(line) + '</span><button type="button" class="btn ghost" data-act="day-edit">Edit</button></div>';
+    }
     return '<p class="lbl">Conference name</p><input id="conf" type="text" value="' + esc(state.conference) + '" autocomplete="off">' +
       '<p class="lbl">Location</p><input id="loc" type="text" value="' + esc(state.location) + '" autocomplete="off">' +
-      '<p class="lbl">How many people</p><input id="people" type="number" inputmode="numeric" min="0" step="1" value="' + esc(state.people) + '">';
+      '<p class="lbl">How many people</p><input id="people" type="number" inputmode="numeric" min="0" step="1" value="' + esc(state.people) + '">' +
+      '<button type="button" class="btn" data-act="day-ok">Confirm day settings</button>';
   }
   function head(title, back) {
     var left = back ? '<button type="button" class="btn ghost" data-act="back">Back</button>' : "";
-    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v1</span></div>';
+    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v2</span></div>';
   }
   function home() {
     var n = state.interviews.length;
@@ -222,10 +237,11 @@
       '<p class="lbl">4. Are you hoping to reconnect with them? How many?</p>' + counts("sessionReconnect", draft.sessionReconnect) +
       '<p class="lbl">5. Did you enjoy the conversations?</p>' + yesNo("enjoyed", draft.enjoyed) +
       "<h2>About the conference breaks</h2>" +
-      '<p class="lbl">1. Did you meet new people today?</p>' + counts("breakMet", draft.breakMet) +
+      '<p class="lbl">1. Did you meet new people during the breaks today?</p>' + counts("breakMet", draft.breakMet) +
       '<p class="lbl">2. Did you exchange contact details? How many?</p>' + counts("breakContacts", draft.breakContacts) +
       '<p class="lbl">3. Are you hoping to reconnect with them? How many?</p>' + counts("breakReconnect", draft.breakReconnect) +
       '<p class="lbl">What is the average financial value of a good new contact?</p><div class="eur"><span>€</span><input id="valueEur" type="number" inputmode="decimal" min="0" step="1" value="' + esc(draft.valueEur) + '"></div>' +
+      '<p class="lbl">Sell / buy</p><div class="ages">' + chip("sellBuy", "I sell", "I sell", draft.sellBuy === "I sell") + chip("sellBuy", "I buy", "I buy", draft.sellBuy === "I buy") + chip("sellBuy", "I do both", "I do both", draft.sellBuy === "I do both") + "</div>" +
       '<p class="lbl">Notes</p><textarea id="notes">' + esc(draft.notes) + "</textarea>" +
       (warn ? '<p class="warn">' + esc(warn) + "</p>" : "") +
       '<div class="dock"><button type="button" class="btn primary xl" data-act="save">' + (editingId ? "Update interview" : "Save") + "</button></div>";
@@ -305,6 +321,7 @@
     record.breakContacts = draft.breakContacts;
     record.breakReconnect = draft.breakReconnect;
     record.valueEur = draft.valueEur;
+    record.sellBuy = draft.sellBuy;
     record.notes = draft.notes;
   }
   function toast(message) {
@@ -326,6 +343,15 @@
     }
     var act = t.getAttribute("data-act");
     var id = t.getAttribute("data-id");
+    if (act === "day-ok") {
+      if (!dayComplete()) { warn = "Fill in conference, location, and how many people."; render(); return; }
+      state.dayClosed = dayKey(new Date());
+      dayEditing = false;
+      save();
+      render();
+      return;
+    }
+    if (act === "day-edit") { dayEditing = true; render(); return; }
     if (act === "back") {
       editingId = null;
       confirmDelete = "";
@@ -365,7 +391,7 @@
         gender: row.gender || "", age: row.age || "", sessionName: row.sessionName || "", learned: row.learned || "",
         sessionMet: row.sessionMet || "", sessionContacts: row.sessionContacts || "", sessionReconnect: row.sessionReconnect || "", enjoyed: row.enjoyed || "",
         breakMet: row.breakMet || "", breakContacts: row.breakContacts || "", breakReconnect: row.breakReconnect || "",
-        valueEur: row.valueEur || "", notes: row.notes || ""
+        valueEur: row.valueEur || "", sellBuy: row.sellBuy || "", notes: row.notes || ""
       };
       screen = "form";
       render();
