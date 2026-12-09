@@ -825,11 +825,13 @@ input:focus, textarea:focus, select:focus {
   margin-bottom: 8px;
 }
 
+#activityGrid { display: flex; flex-direction: column; gap: 6px; }
 .activity-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
+.activity-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 .activity-grid button {
   scroll-margin-bottom: calc(var(--footer-h) + 20px);

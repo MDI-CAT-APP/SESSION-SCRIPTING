@@ -85,6 +85,13 @@ SEGMENT_TYPES = [
     "Survey",
     "Vote: with device",
     "Vote: show of hands",
+    "Panel",
+    "Panel interview",
+    "Panel discussion",
+    "Panel debate",
+    "Game",
+    "Physical activity",
+    "Watch video",
     "Closing remarks",
     "Writing",
     "Reading",
@@ -100,7 +107,7 @@ BUCKETS = [
     ("Survey", ["Survey"]),
     ("Vote: with device", ["Vote: with device"]),
     ("Vote: show of hands", ["Vote: show of hands"]),
-    ("Other", ["Other activity", "Other: Drawing", "Drawing", "Writing", "Reading"]),
+    ("Other", ["Other activity", "Other: Drawing", "Drawing", "Writing", "Reading", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Game", "Physical activity", "Watch video"]),
 ]
 
 
@@ -130,6 +137,11 @@ def canonical_segment_type(row: dict[str, str]) -> str:
 ENGAGEMENT_NAMES = ("Passive", "Active", "Interactive", "Unclassified")
 _ENGAGEMENT_CANON = {name.lower(): name for name in ENGAGEMENT_NAMES}
 _PASSIVE_NAMES = {
+    "panel",
+    "panel interview",
+    "panel discussion",
+    "panel debate",
+    "watch video",
     "introduction",
     "presentation",
     "presentations",
