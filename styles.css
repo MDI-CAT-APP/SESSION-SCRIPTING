@@ -826,12 +826,16 @@ input:focus, textarea:focus, select:focus {
 }
 
 #activityGrid { display: flex; flex-direction: column; gap: 6px; }
+#activityGrid .activity-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#activityGrid .activity-grid button { font-size: 0.64rem; padding: 5px 2px 6px; }
+#activityGrid .activity-grid button .activity-label { overflow-wrap: anywhere; }
+#activityGrid .activity-grid button svg { width: 14px; height: 14px; }
+#activityGrid .activity-grid button svg.icon-people { width: 26px; height: 13px; }
 .activity-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
-.activity-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 .activity-grid button {
   scroll-margin-bottom: calc(var(--footer-h) + 20px);
