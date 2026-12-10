@@ -90,6 +90,8 @@ SEGMENT_TYPES = [
     "Panel discussion",
     "Panel debate",
     "Game",
+    "Game solo",
+    "Game in groups",
     "Physical activity",
     "Watch video",
     "Eating",
@@ -101,6 +103,8 @@ SEGMENT_TYPES = [
     "Writing",
     "Reading",
     "Drawing",
+    "Drawing solo",
+    "Drawing in groups",
     "Other activity",
 ]
 
@@ -112,7 +116,7 @@ BUCKETS = [
     ("Survey", ["Survey"]),
     ("Vote: with device", ["Vote: with device"]),
     ("Vote: show of hands", ["Vote: show of hands"]),
-    ("Other", ["Other activity", "Other: Drawing", "Drawing", "Writing", "Reading", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Game", "Physical activity", "Watch video", "Eating", "Drinking", "Dancing", "Dancing / DJ", "Live performance"]),
+    ("Other", ["Other activity", "Other: Drawing", "Drawing", "Drawing solo", "Drawing in groups", "Writing", "Reading", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Game", "Game solo", "Game in groups", "Physical activity", "Watch video", "Eating", "Drinking", "Dancing", "Dancing / DJ", "Live performance"]),
 ]
 
 
@@ -169,7 +173,7 @@ _INTERACTIVE_NAMES = {
     "conversations (cat)",
     "conversations about the topic (cat)",
 }
-_ACTIVE_HEADS = {"drawing", "game", "physical activity", "voting", "vote", "survey", "other: drawing", "typing text on device", "writing", "reading", "dancing", "dancing / dj"}
+_ACTIVE_HEADS = {"drawing", "drawing solo", "drawing in groups", "game", "game solo", "game in groups", "physical activity", "voting", "vote", "survey", "other: drawing", "typing text on device", "writing", "reading", "dancing", "dancing / dj"}
 _PASSIVE_HEADS = {"watching a video", "watch video", "panel discussion / panel debate", "panel", "panel discussion", "panel interview", "panel debate", "eating", "drinking"}
 
 

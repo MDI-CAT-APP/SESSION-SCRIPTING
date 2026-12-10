@@ -24,6 +24,8 @@
     "Panel discussion",
     "Panel debate",
     "Game",
+    "Game solo",
+    "Game in groups",
     "Physical activity",
     "Watch video",
     "Eating",
@@ -34,6 +36,8 @@
     "Writing",
     "Reading",
     "Drawing",
+    "Drawing solo",
+    "Drawing in groups",
     "Other activity"
   ];
 
@@ -45,7 +49,7 @@
     { id: "survey", label: "Survey", types: ["Survey"] },
     { id: "vote-device", label: "Vote: with device", types: ["Vote: with device"] },
     { id: "vote", label: "Vote: show of hands", types: ["Vote: show of hands"] },
-    { id: "other", label: "Other", types: ["Other activity", "Writing", "Reading", "Drawing", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Game", "Physical activity", "Watch video", "Eating", "Drinking", "Dancing", "Live performance"] }
+    { id: "other", label: "Other", types: ["Other activity", "Writing", "Reading", "Drawing", "Drawing solo", "Drawing in groups", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Game", "Game solo", "Game in groups", "Physical activity", "Watch video", "Eating", "Drinking", "Dancing", "Live performance"] }
   ];
 
   var CLOSING_OPTIONS = [
@@ -768,7 +772,7 @@
     var type = seg && seg.type;
     if (type === "Conversation") return "Interactive";
     if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks" || type === "Feedback") return "Passive";
-    if (type === "Survey" || type === "Writing" || type === "Reading" || type === "Drawing" || type === "Vote: with device" || type === "Vote: show of hands" || type === "Game" || type === "Physical activity" || type === "Dancing" || type === "Dancing / DJ") return "Active";
+    if (type === "Survey" || type === "Writing" || type === "Reading" || type === "Drawing" || type === "Drawing solo" || type === "Drawing in groups" || type === "Vote: with device" || type === "Vote: show of hands" || type === "Game" || type === "Game solo" || type === "Game in groups" || type === "Physical activity" || type === "Dancing" || type === "Dancing / DJ") return "Active";
     if (type === "Panel" || type === "Panel interview" || type === "Panel discussion" || type === "Panel debate" || type === "Watch video" || type === "Eating" || type === "Drinking") return "Passive";
     if (type === "Other activity") {
       if (otherHeadIs(seg, ["watching a video", "watch video", "panel discussion / panel debate", "panel", "panel discussion", "panel interview", "panel debate", "eating", "drinking"])) return "Passive";
