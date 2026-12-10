@@ -18,7 +18,7 @@
     ["session_new_people", "How many NEW people did you meet in that session?", function (r) { return r.sessionMet || ""; }],
     ["session_contacts_exchanged", "With how many did you exchange contact details?", function (r) { return r.sessionContacts || ""; }],
     ["session_reconnect", "With how many do you plan or hope to reconnect?", function (r) { return r.sessionReconnect || ""; }],
-    ["enjoyed_conversations", "Did you enjoy the conversations?", function (r) { return r.enjoyed || ""; }],
+    ["enjoyed_conversations", "How much did you enjoy the conversation(s)?", function (r) { return r.enjoyed || ""; }],
     ["breaks_new_people", "How many NEW people did you meet during the breaks today?", function (r) { return r.breakMet || ""; }],
     ["breaks_contacts_exchanged", "With how many did you exchange contact details?", function (r) { return r.breakContacts || ""; }],
     ["breaks_reconnect", "With how many do you plan or hope to reconnect?", function (r) { return r.breakReconnect || ""; }],
@@ -192,6 +192,21 @@
   function counts(group, current) {
     return '<div class="counts">' + COUNTS.map(function (n) { return chip(group, n, n, current === n); }).join("") + "</div>";
   }
+  function enjoyScore(value) {
+    return /^(10|[0-9])$/.test(String(value || "")) ? String(value) : "";
+  }
+  function enjoyScale(current) {
+    var score = enjoyScore(current);
+    var set = score !== "";
+    return '<div class="scale' + (set ? " is-set" : "") + '">' +
+      '<span class="scale-end">0</span>' +
+      '<input id="enjoyed" type="range" min="0" max="10" step="1" value="' + (set ? score : "0") + '"' +
+      (set ? "" : ' data-unset="1"') + ' aria-valuemin="0" aria-valuemax="10" aria-valuenow="' + (set ? score : "") + '" aria-label="How much did you enjoy the conversation(s)?">' +
+      '<span class="scale-end">10</span>' +
+      '<span class="scale-val" id="enjoyedVal">' + (set ? score : "–") + "</span>" +
+      '<button type="button" class="btn ghost" data-act="enjoy-clear">Clear</button>' +
+      "</div>";
+  }
   function dayComplete() {
     return !!(String(state.conference || "").trim() && String(state.location || "").trim() && String(state.people || "").trim());
   }
@@ -211,10 +226,11 @@
   }
   function head(title, back) {
     var left = back ? '<button type="button" class="btn ghost" data-act="back">Back</button>' : "";
-    var name = back && String(title || "").indexOf("Interview") === 0
-      ? '<span class="app-name">New Contact counting</span>'
+    var banner = back && String(title || "").indexOf("Interview") === 0
+      ? '<p class="screen-title">New Contact counting</p>'
       : "";
-    return '<div class="row">' + name + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v8</span></div>';
+    var home = !back && title === "New Contact counting" ? ' class="home-title"' : "";
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">v9</span></div>';
   }
   function home() {
     var n = state.interviews.length;
@@ -238,7 +254,7 @@
       '<p class="lbl">2. How many NEW people did you meet in that session?</p>' + counts("sessionMet", draft.sessionMet) +
       '<p class="lbl">3. With how many did you exchange contact details?</p>' + counts("sessionContacts", draft.sessionContacts) +
       '<p class="lbl">4. With how many do you plan or hope to reconnect?</p>' + counts("sessionReconnect", draft.sessionReconnect) +
-      '<p class="lbl">5. Did you enjoy the conversations?</p>' + yesNo("enjoyed", draft.enjoyed) +
+      '<p class="lbl">5. How much did you enjoy the conversation(s)?</p>' + enjoyScale(draft.enjoyed) +
       "<h2>About the coffee breaks, lunches, dinners, bar moments, receptions, parties, ...</h2>" +
       '<p class="lbl">1. How many NEW people did you meet during the breaks today?</p>' + counts("breakMet", draft.breakMet) +
       '<p class="lbl">2. With how many did you exchange contact details?</p>' + counts("breakContacts", draft.breakContacts) +
@@ -338,7 +354,17 @@
     if (sessionName) draft.sessionName = sessionName.value;
     if (valueEur) draft.valueEur = valueEur.value;
     if (notes) draft.notes = notes.value;
+    var enjoyed = document.getElementById("enjoyed");
+    if (enjoyed) draft.enjoyed = enjoyed.getAttribute("data-unset") === "1" ? "" : String(enjoyed.value);
     save();
+  }
+  function markEnjoyed(input) {
+    input.removeAttribute("data-unset");
+    input.setAttribute("aria-valuenow", input.value);
+    var scale = input.closest(".scale");
+    if (scale) scale.classList.add("is-set");
+    var val = document.getElementById("enjoyedVal");
+    if (val) val.textContent = input.value;
   }
   function snapshot(record) {
     record.conference = String(state.conference || "").trim();
@@ -387,6 +413,7 @@
       return;
     }
     if (act === "day-edit") { dayEditing = true; render(); return; }
+    if (act === "enjoy-clear") { draft.enjoyed = ""; save(); render(); return; }
     if (act === "back") {
       editingId = null;
       confirmDelete = "";
@@ -465,9 +492,11 @@
   }
   function onInput(ev) {
     if (ev.target && (ev.target.id === "sheetDay" || ev.target.id === "sheetConf")) return;
+    if (ev.target && ev.target.id === "enjoyed") markEnjoyed(ev.target);
     readTexts();
   }
   function onChange(ev) {
+    if (ev.target && ev.target.id === "enjoyed") { markEnjoyed(ev.target); readTexts(); return; }
     if (ev.target && ev.target.id === "sheetDay") {
       sheetDay = ev.target.value;
       var found = pairs().filter(function (pair) { return pair.day === sheetDay; })[0];
