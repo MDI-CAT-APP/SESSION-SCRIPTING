@@ -10,7 +10,7 @@
     ["timestamp", "Date and time", function (r) { return stamp(new Date(r.at)); }],
     ["conference", "Conference name", function (r) { return r.conference || ""; }],
     ["location", "Location", function (r) { return r.location || ""; }],
-    ["attendee_count", "How many people", function (r) { return r.people || ""; }],
+    ["attendee_count", "How many people at the conference in total", function (r) { return r.people || ""; }],
     ["gender", "Gender", function (r) { return r.gender || ""; }],
     ["age", "Age", function (r) { return r.age || ""; }],
     ["session_name", "Session name", function (r) { return r.sessionName || ""; }],
@@ -22,7 +22,7 @@
     ["breaks_new_people", "Did you meet new people during the breaks today?", function (r) { return r.breakMet || ""; }],
     ["breaks_contacts_exchanged", "Did you exchange contact details during breaks? How many?", function (r) { return r.breakContacts || ""; }],
     ["breaks_reconnect", "Are you hoping to reconnect with them from the breaks? How many?", function (r) { return r.breakReconnect || ""; }],
-    ["contact_value_eur", "Average financial value of a good new contact (EUR)", function (r) { return r.valueEur || ""; }],
+    ["contact_value_eur", "What is the average annual financial value of a good new contact?", function (r) { return r.valueEur || ""; }],
     ["sell_buy", "Sell / buy", function (r) { return r.sellBuy || ""; }],
     ["notes", "Notes", function (r) { return r.notes || ""; }]
   ];
@@ -206,12 +206,12 @@
     }
     return '<p class="lbl">Conference name</p><input id="conf" type="text" value="' + esc(state.conference) + '" autocomplete="off">' +
       '<p class="lbl">Location</p><input id="loc" type="text" value="' + esc(state.location) + '" autocomplete="off">' +
-      '<p class="lbl">How many people</p><input id="people" type="number" inputmode="numeric" min="0" step="1" value="' + esc(state.people) + '">' +
+      '<p class="lbl">How many people at the conference in total</p><input id="people" type="number" inputmode="numeric" min="0" step="1" value="' + esc(state.people) + '">' +
       '<button type="button" class="btn" data-act="day-ok">Confirm day settings</button>';
   }
   function head(title, back) {
     var left = back ? '<button type="button" class="btn ghost" data-act="back">Back</button>' : "";
-    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v2</span></div>';
+    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v3</span></div>';
   }
   function home() {
     var n = state.interviews.length;
@@ -229,8 +229,8 @@
       dayFields() +
       '<p class="lbl">Gender</p><div class="pair">' + chip("gender", "Male", "Male", draft.gender === "Male") + chip("gender", "Female", "Female", draft.gender === "Female") + "</div>" +
       '<p class="lbl">Age</p><div class="ages">' + chip("age", "Under 30", "Under 30", draft.age === "Under 30") + chip("age", "30-50", "30-50", draft.age === "30-50") + chip("age", "50+", "50+", draft.age === "50+") + "</div>" +
-      "<h2>About the last session you attended</h2>" +
-      '<p class="lbl">Session name</p><input id="sessionName" type="text" value="' + esc(draft.sessionName) + '" autocomplete="off">' +
+      "<h2>What was the last session you attended:</h2>" +
+      '<input id="sessionName" type="text" value="' + esc(draft.sessionName) + '" autocomplete="off">' +
       '<p class="lbl">1. Did you learn something from other participants in that session?</p>' + yesNo("learned", draft.learned) +
       '<p class="lbl">2. Did you meet new people in that session?</p>' + counts("sessionMet", draft.sessionMet) +
       '<p class="lbl">3. Did you exchange contact details? How many?</p>' + counts("sessionContacts", draft.sessionContacts) +
@@ -240,11 +240,11 @@
       '<p class="lbl">1. Did you meet new people during the breaks today?</p>' + counts("breakMet", draft.breakMet) +
       '<p class="lbl">2. Did you exchange contact details? How many?</p>' + counts("breakContacts", draft.breakContacts) +
       '<p class="lbl">3. Are you hoping to reconnect with them? How many?</p>' + counts("breakReconnect", draft.breakReconnect) +
-      '<p class="lbl">What is the average financial value of a good new contact?</p><div class="eur"><span>€</span><input id="valueEur" type="number" inputmode="decimal" min="0" step="1" value="' + esc(draft.valueEur) + '"></div>' +
+      '<p class="lbl">What is the average annual financial value of a good new contact?</p><div class="eur"><span>€</span><input id="valueEur" type="number" inputmode="decimal" min="0" step="1" value="' + esc(draft.valueEur) + '"></div>' +
       '<p class="lbl">Sell / buy</p><div class="ages">' + chip("sellBuy", "I sell", "I sell", draft.sellBuy === "I sell") + chip("sellBuy", "I buy", "I buy", draft.sellBuy === "I buy") + chip("sellBuy", "I do both", "I do both", draft.sellBuy === "I do both") + "</div>" +
       '<p class="lbl">Notes</p><textarea id="notes">' + esc(draft.notes) + "</textarea>" +
       (warn ? '<p class="warn">' + esc(warn) + "</p>" : "") +
-      '<div class="dock"><button type="button" class="btn primary xl" data-act="save">' + (editingId ? "Update interview" : "Save") + "</button></div>";
+      '<div class="dock"><button type="button" class="btn primary xl" data-act="save">Save</button></div>';
   }
   function find(id) {
     for (var i = 0; i < state.interviews.length; i++) if (state.interviews[i].id === id) return state.interviews[i];
@@ -370,17 +370,14 @@
       snapshot(record);
       if (!existing) state.interviews.push(record);
       save();
-      if (existing) {
-        editingId = null;
-        draft = blank();
-        screen = "list";
-        render();
-        toast("Updated");
-      } else {
-        draft = blank();
-        render();
-        toast("Saved");
-      }
+      var names = recordNames(record);
+      download(names.txt, txtOne(record), "text/plain");
+      editingId = null;
+      dayEditing = false;
+      draft = blank();
+      screen = "form";
+      render();
+      toast("Saved");
       return;
     }
     if (act === "edit") {
