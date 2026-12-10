@@ -211,7 +211,7 @@
   }
   function head(title, back) {
     var left = back ? '<button type="button" class="btn ghost" data-act="back">Back</button>' : "";
-    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v4</span></div>';
+    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v5</span></div>';
   }
   function home() {
     var n = state.interviews.length;
@@ -227,8 +227,8 @@
     var title = editingId ? "Interview " + (find(editingId) || {}).n : "Interview " + state.nextN;
     return head(title || "Interview", true) +
       dayFields() +
-      '<p class="lbl">Gender</p><div class="pair">' + chip("gender", "Male", "Male", draft.gender === "Male") + chip("gender", "Female", "Female", draft.gender === "Female") + "</div>" +
-      '<p class="lbl">Age</p><div class="ages">' + chip("age", "Under 30", "Under 30", draft.age === "Under 30") + chip("age", "30-50", "30-50", draft.age === "30-50") + chip("age", "50+", "50+", draft.age === "50+") + "</div>" +
+      '<div class="choice-line"><p class="lbl">Gender</p><div class="pair">' + chip("gender", "Male", "Male", draft.gender === "Male") + chip("gender", "Female", "Female", draft.gender === "Female") + "</div></div>" +
+      '<div class="choice-line"><p class="lbl">Age</p><div class="ages">' + chip("age", "Under 30", "Under 30", draft.age === "Under 30") + chip("age", "30-50", "30-50", draft.age === "30-50") + chip("age", "50+", "50+", draft.age === "50+") + "</div></div>" +
       "<h2>What was the last session you attended:</h2>" +
       '<input id="sessionName" type="text" value="' + esc(draft.sessionName) + '" autocomplete="off">' +
       '<p class="lbl">1. Did you learn something from other participants in that session?</p>' + yesNo("learned", draft.learned) +

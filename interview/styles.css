@@ -46,6 +46,10 @@ textarea { min-height: 72px; resize: vertical; }
 .nav .btn, .actions .btn { flex: 1; }
 .pair, .ages { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .ages { grid-template-columns: 1fr 1fr 1fr; }
+.choice-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.choice-line .lbl { margin: 0; flex: 0 1 auto; min-width: 0; max-width: 34%; line-height: 1.15; }
+.choice-line .pair, .choice-line .ages { flex: 1; min-width: 0; }
+.choice-line .chip { min-width: 0; overflow-wrap: anywhere; line-height: 1.1; }
 .counts { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .chip { min-height: 30.82px; font-size: 16px; padding: 2.68px 2px; }
 .chip[aria-pressed="true"] { background: #0e4a4c; color: #fff; border-color: #0e4a4c; }
