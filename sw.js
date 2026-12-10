@@ -1,5 +1,6 @@
 /* Session Script service worker — offline cache for the static app. */
 const CACHE = "session-script-v121";
+/* Survey and Closing remarks sit before the Eating row. */
 const ASSETS = [
   "./",
   "./index.html",
