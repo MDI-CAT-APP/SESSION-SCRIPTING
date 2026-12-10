@@ -211,7 +211,7 @@
   }
   function head(title, back) {
     var left = back ? '<button type="button" class="btn ghost" data-act="back">Back</button>' : "";
-    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v5</span></div>';
+    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v6</span></div>';
   }
   function home() {
     var n = state.interviews.length;
@@ -286,9 +286,30 @@
       '<p class="sub">' + n + (n === 1 ? " interview" : " interviews") + "</p>" +
       '<button type="button" class="btn xl primary" data-act="download-sheet">Download .xlsx</button>';
   }
+  function fitQuestions() {
+    var labels = document.querySelectorAll("#app > .lbl");
+    for (var i = 0; i < labels.length; i++) {
+      var el = labels[i];
+      el.style.fontSize = "16.25px";
+      if (el.scrollWidth <= el.clientWidth) {
+        el.style.fontSize = "";
+        continue;
+      }
+      var lo = 11, hi = 16.25, best = 11;
+      for (var n = 0; n < 12; n++) {
+        var mid = (lo + hi) / 2;
+        el.style.fontSize = mid + "px";
+        if (el.scrollWidth <= el.clientWidth) { best = mid; lo = mid; }
+        else hi = mid;
+      }
+      el.style.fontSize = best + "px";
+      if (el.scrollWidth > el.clientWidth) el.style.fontSize = "11px";
+    }
+  }
   function render() {
     var html = screen === "form" ? form() : screen === "list" ? list() : screen === "sheet" ? sheet() : home();
     document.getElementById("app").innerHTML = html;
+    fitQuestions();
   }
   function readTexts() {
     var conf = document.getElementById("conf");
@@ -442,6 +463,7 @@
     if (ev.target && ev.target.id === "sheetConf") sheetConf = ev.target.value;
   }
 
+  window.addEventListener("resize", fitQuestions);
   document.getElementById("app").addEventListener("click", onClick);
   document.getElementById("app").addEventListener("input", onInput);
   document.getElementById("app").addEventListener("change", onChange);

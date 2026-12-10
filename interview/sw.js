@@ -1,5 +1,5 @@
 /* Networking Interview service worker. Own cache. Does not touch the other apps. */
-const CACHE = "networking-interview-v5";
+const CACHE = "networking-interview-v6";
 const ASSETS = ["./index.html", "./styles.css", "./app.js", "./xlsx.js", "./manifest.json"];
 
 self.addEventListener("install", function (event) {
