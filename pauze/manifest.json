@@ -1,6 +1,6 @@
 {
-  "name": "Break Observation App",
-  "short_name": "Break",
+  "name": "Break Conversation Watch",
+  "short_name": "Break Watch",
   "description": "Observaties tijdens de koffiepauze van een congres. Alleen voor onderzoek.",
   "start_url": "./index.html",
   "scope": "./",

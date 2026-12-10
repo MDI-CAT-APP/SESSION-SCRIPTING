@@ -326,7 +326,7 @@
   function buildReport(session) {
     var obs = (session.observations || []).map(normObs);
     var when = session.closedAt ? new Date(session.closedAt) : new Date();
-    var lines = ["BREAK SCRIPT", "For research only", "", headerLine(session.conference, session.location, longDate(when)), "Observations: " + obs.length, "", "TOTALS"];
+    var lines = ["Break Conversation Watch", "For research only", "", headerLine(session.conference, session.location, longDate(when)), "Observations: " + obs.length, "", "TOTALS"];
     var act = {}, top = {}, br = {}, duringReasons = {}, duringN = 0, reasons = {}, away = {}, energySum = 0, energyN = 0, energyUnset = 0, g = { m: 0, f: 0, u: 0, mid: 0, o: 0 }, sizeSum = 0;
     obs.forEach(function (o) {
       var parts = activityParts(o);
@@ -440,7 +440,7 @@
     var o = normObs(obs);
     var d = new Date(o.at);
     var lines = [
-      "BREAK SCRIPT",
+      "Break Conversation Watch",
       "For research only",
       "",
       "Gathering: " + (o.conference || ""),
@@ -492,15 +492,15 @@
     if (navigator.share && navigator.canShare && packed.length === 2) {
       try {
         if (navigator.canShare({ files: packed })) {
-          navigator.share({ files: packed, title: "Break — " + MAIL, text: "To: " + MAIL + "\n\n" + files.txt }).catch(function () {});
+          navigator.share({ files: packed, title: "Break Conversation Watch — " + MAIL, text: "To: " + MAIL + "\n\n" + files.txt }).catch(function () {});
           return;
         }
       } catch (e) {}
     }
-    var href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Break " + files.txtName) + "&body=" + encodeURIComponent(files.txt + "\n\n---\nAlso attach " + files.csvName + ".");
+    var href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Break Conversation Watch " + files.txtName) + "&body=" + encodeURIComponent(files.txt + "\n\n---\nAlso attach " + files.csvName + ".");
     if (href.length > 1800) {
       download(files.txtName, files.txt, "text/plain");
-      href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Break " + files.txtName) + "&body=" + encodeURIComponent("Attach " + files.txtName + " and " + files.csvName + ".");
+      href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Break Conversation Watch " + files.txtName) + "&body=" + encodeURIComponent("Attach " + files.txtName + " and " + files.csvName + ".");
     }
     window.location.href = href;
   }
@@ -509,10 +509,10 @@
     var packed = [asFile(files.txtName, files.txt, "text/plain"), asFile(files.csvName, "\ufeff" + files.csv, "text/csv")].filter(Boolean);
     if (navigator.share && navigator.canShare && packed.length === 2) {
       try {
-        if (navigator.canShare({ files: packed })) { navigator.share({ files: packed, title: "Break", text: files.txt }).catch(function () {}); return; }
+        if (navigator.canShare({ files: packed })) { navigator.share({ files: packed, title: "Break Conversation Watch", text: files.txt }).catch(function () {}); return; }
       } catch (e) {}
     }
-    if (navigator.share) navigator.share({ title: "Break", text: files.txt }).catch(function () {});
+    if (navigator.share) navigator.share({ title: "Break Conversation Watch", text: files.txt }).catch(function () {});
   }
 
   function placeLabel() {
@@ -521,7 +521,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">v33</span>'; }
+  function ver() { return '<span class="ver">v34</span>'; }
   function activityText(o) {
     return activityParts(o).join("; ");
   }
@@ -554,14 +554,14 @@
   }
 
   function viewDay() {
-    var title = dayEdit ? '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>Today</h1>' + ver() + "</div>" : '<div class="row"><h1>Break</h1>' + ver() + "</div>";
+    var title = dayEdit ? '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>Today</h1>' + ver() + "</div>" : '<div class="row"><h1>Break Conversation Watch</h1>' + ver() + "</div>";
     return title +
       '<p class="lbl">Gathering</p><input id="conf" type="text" placeholder="E.g. ASE ’27" value="' + esc(state.conference) + '" autocomplete="off">' +
       '<p class="lbl">Location</p><input id="loc" type="text" placeholder="E.g. Belgium" value="' + esc(state.location) + '" autocomplete="off">' +
       nav("Next", "day-ok");
   }
   function viewHome() {
-    return '<div class="row app-head"><h1>Break Observation App</h1>' + ver() + "</div>" +
+    return '<div class="row app-head"><h1>Break Conversation Watch</h1>' + ver() + "</div>" +
       '<button type="button" class="place" data-act="edit-day">' + esc(placeLabel()) + "</button>" +
       '<button type="button" class="btn primary big" data-act="new">New break observation</button>' +
       '<div class="nav"><button type="button" class="btn" data-act="list">Overview</button><button type="button" class="btn" data-act="finish">Finish session</button></div>';
@@ -586,7 +586,7 @@
     var topic = '<p class="lbl">Conversation about:</p><div class="tiles2">' +
       TOPICS.map(function (item) { return tile("data-topic", item.id, draft.topic === item.id, item.label, ""); }).join("") + "</div>" +
       (draft.topic === "other" ? '<input id="topicOther" class="note" type="text" placeholder="Other" value="' + esc(draft.topicOther) + '">' : "");
-    return bar("Break Observation") + breakChip() +
+    return bar("Break Conversation Watch") + breakChip() +
       '<div class="grow">' +
       '<p class="lbl">Group size</p><div class="sizes">' + sizes + "</div>" +
       people +
@@ -625,7 +625,7 @@
       if (q.id === "mainReason") block += energyRow();
       return block;
     }).join("");
-    return '<div class="row"><h1>Break</h1>' + ver() + '</div><div class="grow">' + blocks + "</div>" +
+    return '<div class="row"><h1>Break Conversation Watch</h1>' + ver() + '</div><div class="grow">' + blocks + "</div>" +
       '<div class="dock"><div class="dock-btns"><button type="button" class="btn" data-act="part2-skip">Skip</button><button type="button" class="btn primary" data-act="part2-save">Save</button></div></div>';
   }
   function viewTopic() {

@@ -1,6 +1,6 @@
 {
-  "name": "New Contact counting",
-  "short_name": "New Contact counting",
+  "name": "New Contacts Watch",
+  "short_name": "Contact Watch",
   "description": "Survey one person during a conference break. Stored on this phone.",
   "start_url": "./index.html",
   "scope": "./",

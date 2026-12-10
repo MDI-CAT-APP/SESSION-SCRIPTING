@@ -1,6 +1,6 @@
 # Session Script Bot
 
-**Session Script** is the phone app observers use while they sit in a conference session. Session Script Bot is this project: the app, the on-phone archive, and the coordinator summary tool.
+**Session Activities Watch** is the phone app observers use while they sit in a conference session. Session Script Bot is this project: the app, the on-phone archive, and the coordinator summary tool. The other two apps are **Break Conversation Watch** (`/pauze/`) and **New Contacts Watch** (`/interview/`).
 
 Up to four observers can each keep their own log. Nothing is uploaded by itself. The phone stores every session, writes a text report and a spreadsheet, and the observer sends both files to [maarten.vanneste@meetingsupport.org](mailto:maarten.vanneste@meetingsupport.org).
 
@@ -150,7 +150,9 @@ Opening `index.html` directly also works. The offline install (service worker) n
 
 ## Files
 
-- `index.html`, `styles.css`, `app.js` — Session Script
+- `index.html`, `styles.css`, `app.js` — Session Activities Watch
+- `pauze/` — Break Conversation Watch
+- `interview/` — New Contacts Watch
 - `manifest.json`, `sw.js`, `icons/` — installable app
 - `tools/combine.py` — coordinator summary
 - `server.py` — optional collector

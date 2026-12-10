@@ -92,13 +92,13 @@
     return lines.join("\r\n") + "\r\n";
   }
   function txtOne(record) {
-    var lines = ["New Contact counting", "For research only", ""];
+    var lines = ["New Contacts Watch", "For research only", ""];
     COLUMNS.forEach(function (col, i) { lines.push(col[1] + ": " + rowValues(record)[i]); });
     lines.push("");
     return lines.join("\n");
   }
   function txtAll(records) {
-    if (!records.length) return "New Contact counting\nFor research only\n\nNo interviews.\n";
+    if (!records.length) return "New Contacts Watch\nFor research only\n\nNo interviews.\n";
     return records.map(txtOne).join("\n");
   }
   function download(name, data, mime) {
@@ -113,10 +113,10 @@
     setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1500);
   }
   function emailFiles(txtName, txt, csvName) {
-    var href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("New Contact counting " + txtName) + "&body=" + encodeURIComponent(txt + "\n\n---\nAlso attach " + csvName + ".");
+    var href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("New Contacts Watch " + txtName) + "&body=" + encodeURIComponent(txt + "\n\n---\nAlso attach " + csvName + ".");
     if (href.length > 1800) {
       download(txtName, txt, "text/plain");
-      href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("New Contact counting " + txtName) + "&body=" + encodeURIComponent("Attach " + txtName + " and " + csvName + ".");
+      href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("New Contacts Watch " + txtName) + "&body=" + encodeURIComponent("Attach " + txtName + " and " + csvName + ".");
     }
     window.location.href = href;
   }
@@ -127,7 +127,7 @@
   }
   function allNames() {
     var d = new Date();
-    var base = yymmdd(d) + "_" + hhmm(d) + "_New Contact counting";
+    var base = yymmdd(d) + "_" + hhmm(d) + "_New Contacts Watch";
     return { txt: base + ".txt", csv: base + ".csv" };
   }
   function dayOf(record) { return dayKey(new Date(record.at)); }
@@ -159,7 +159,7 @@
   function xlsxName(day, conference) {
     var parts = day.split("-");
     var ymd = parts[0].slice(2) + parts[1] + parts[2];
-    return ymd + "_New Contact counting_" + fileSafe(conference) + ".xlsx";
+    return ymd + "_New Contacts Watch_" + fileSafe(conference) + ".xlsx";
   }
   function downloadSheet(day, conference) {
     var records = matching(day, conference);
@@ -227,14 +227,14 @@
   function head(title, back) {
     var left = back ? '<button type="button" class="btn ghost" data-act="back">Back</button>' : "";
     var banner = back && String(title || "").indexOf("Interview") === 0
-      ? '<p class="screen-title">New Contact counting</p>'
+      ? '<p class="screen-title">New Contacts Watch</p>'
       : "";
-    var home = !back && title === "New Contact counting" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">v10</span></div>';
+    var home = !back && title === "New Contacts Watch" ? ' class="home-title"' : "";
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">v11</span></div>';
   }
   function home() {
     var n = state.interviews.length;
-    return head("New Contact counting") +
+    return head("New Contacts Watch") +
       dayFields() +
       '<button type="button" class="btn primary" data-act="new">New interview</button>' +
       '<button type="button" class="btn xl primary" data-act="sheet">Save day spreadsheet</button>' +
