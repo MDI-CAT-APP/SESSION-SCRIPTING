@@ -12,6 +12,7 @@
   var ACTIVITY_TYPES = [
     "Introduction",
     "Presentation",
+    "Interview",
     "Conversation",
     "Participant question",
     "Q&A",
@@ -49,7 +50,7 @@
     { id: "survey", label: "Survey", types: ["Survey"] },
     { id: "vote-device", label: "Vote: with device", types: ["Vote: with device"] },
     { id: "vote", label: "Vote: show of hands", types: ["Vote: show of hands"] },
-    { id: "other", label: "Other", types: ["Other activity", "Writing", "Reading", "Drawing", "Drawing solo", "Drawing in groups", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Game", "Game solo", "Game in groups", "Physical activity", "Watch video", "Eating", "Drinking", "Dancing", "Live performance"] }
+    { id: "other", label: "Other", types: ["Other activity", "Writing", "Reading", "Drawing", "Drawing solo", "Drawing in groups", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Interview", "Game", "Game solo", "Game in groups", "Physical activity", "Watch video", "Eating", "Drinking", "Dancing", "Live performance"] }
   ];
 
   var CLOSING_OPTIONS = [
@@ -773,7 +774,7 @@
     if (type === "Conversation") return "Interactive";
     if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks" || type === "Feedback") return "Passive";
     if (type === "Survey" || type === "Writing" || type === "Reading" || type === "Drawing" || type === "Drawing solo" || type === "Drawing in groups" || type === "Vote: with device" || type === "Vote: show of hands" || type === "Game" || type === "Game solo" || type === "Game in groups" || type === "Physical activity" || type === "Dancing" || type === "Dancing / DJ") return "Active";
-    if (type === "Panel" || type === "Panel interview" || type === "Panel discussion" || type === "Panel debate" || type === "Watch video" || type === "Eating" || type === "Drinking") return "Passive";
+    if (type === "Panel" || type === "Panel interview" || type === "Panel discussion" || type === "Panel debate" || type === "Interview" || type === "Watch video" || type === "Eating" || type === "Drinking") return "Passive";
     if (type === "Other activity") {
       if (otherHeadIs(seg, ["watching a video", "watch video", "panel discussion / panel debate", "panel", "panel discussion", "panel interview", "panel debate", "eating", "drinking"])) return "Passive";
       if (otherHeadIs(seg, ["drawing", "game", "physical activity", "voting", "vote", "typing text on device", "writing", "reading", "dancing"])) return "Active";
@@ -1670,18 +1671,18 @@
       toast("Double tap ignored");
       return;
     }
-    lastTap = { type: type, at: nowMs };
-    var when = new Date();
     if (type === "Other activity") {
-      captureRunningFields();
-      var inline = $("otherInline");
-      var written = inline ? inline.value.trim() : "";
-      startSegment(session, type, when, { note: written, otherLabel: "" });
-      buzz();
+      $("otherNameText").value = "";
+      openModal("otherNameModal");
+      window.setTimeout(function () {
+        var field = $("otherNameText");
+        if (field) field.focus();
+      }, 30);
       return;
     }
+    lastTap = { type: type, at: nowMs };
     captureRunningFields();
-    startSegment(session, type, when, {});
+    startSegment(session, type, new Date(), {});
     buzz();
   }
 
@@ -1740,6 +1741,27 @@
     syncDrinkingLoud("other");
     markOtherQuick("otherQuick", "");
     openModal("otherModal");
+    buzz();
+  }
+
+  function closeOtherName() {
+    closeModal("otherNameModal");
+  }
+
+  function confirmOtherName() {
+    var text = $("otherNameText").value.trim();
+    closeOtherName();
+    if (!text) return;
+    var session = currentSession();
+    if (!session || (session.status !== "live" && session.status !== "setup")) return;
+    var nowMs = Date.now();
+    if (lastTap.type === "Other activity" && nowMs - lastTap.at < DOUBLE_TAP_MS) {
+      toast("Double tap ignored");
+      return;
+    }
+    lastTap = { type: "Other activity", at: nowMs };
+    captureRunningFields();
+    startSegment(session, "Other activity", new Date(), { note: text, otherLabel: "" });
     buzz();
   }
 
@@ -3362,6 +3384,16 @@
     $("emailMaartenBtn").addEventListener("click", function () { emailToMaarten(currentSession()); });
     $("shareBtn").addEventListener("click", function () { shareReport(currentSession()); });
     if (window.visualViewport) window.visualViewport.addEventListener("resize", revealRunTopic);
+    $("otherNameCancel").addEventListener("click", closeOtherName);
+    $("otherNameOk").addEventListener("click", confirmOtherName);
+    $("otherNameText").addEventListener("keydown", function (ev) {
+      if (ev.key !== "Enter") return;
+      ev.preventDefault();
+      confirmOtherName();
+    });
+    $("otherNameModal").addEventListener("click", function (ev) {
+      if (ev.target === $("otherNameModal")) closeOtherName();
+    });
     $("editSessionBtn").addEventListener("click", openSessionSetup);
     $("manualSaveBtn").addEventListener("click", retrySaveFiles);
     $("setupEditCancel").addEventListener("click", function () { closeModal("setupEditModal"); });
@@ -3372,7 +3404,8 @@
 
     document.addEventListener("keydown", function (ev) {
       if (ev.key !== "Escape") return;
-      if (!$("layoutModal").classList.contains("hidden")) closeModal("layoutModal");
+      if (!$("otherNameModal").classList.contains("hidden")) closeOtherName();
+      else if (!$("layoutModal").classList.contains("hidden")) closeModal("layoutModal");
       else if (!$("lineDeleteModal").classList.contains("hidden")) closeModal("lineDeleteModal");
       else if (!$("noteModal").classList.contains("hidden")) skipNoteSheet();
       else if (!$("endModal").classList.contains("hidden")) cancelEnd();

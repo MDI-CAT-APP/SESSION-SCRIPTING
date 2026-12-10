@@ -78,6 +78,7 @@ REQUIRED = {
 SEGMENT_TYPES = [
     "Introduction",
     "Presentation",
+    "Interview",
     "Conversations (CAT)",
     "Participant question",
     "Q&A",
@@ -116,7 +117,7 @@ BUCKETS = [
     ("Survey", ["Survey"]),
     ("Vote: with device", ["Vote: with device"]),
     ("Vote: show of hands", ["Vote: show of hands"]),
-    ("Other", ["Other activity", "Other: Drawing", "Drawing", "Drawing solo", "Drawing in groups", "Writing", "Reading", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Game", "Game solo", "Game in groups", "Physical activity", "Watch video", "Eating", "Drinking", "Dancing", "Dancing / DJ", "Live performance"]),
+    ("Other", ["Other activity", "Other: Drawing", "Drawing", "Drawing solo", "Drawing in groups", "Writing", "Reading", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Interview", "Game", "Game solo", "Game in groups", "Physical activity", "Watch video", "Eating", "Drinking", "Dancing", "Dancing / DJ", "Live performance"]),
 ]
 
 
@@ -150,6 +151,7 @@ _ENGAGEMENT_CANON = {name.lower(): name for name in ENGAGEMENT_NAMES}
 _PASSIVE_NAMES = {
     "panel",
     "panel interview",
+    "interview",
     "panel discussion",
     "panel debate",
     "watch video",
