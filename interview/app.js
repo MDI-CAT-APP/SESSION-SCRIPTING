@@ -18,7 +18,7 @@
     ["session_new_people", "How many NEW people did you meet in that session?", function (r) { return r.sessionMet || ""; }],
     ["session_contacts_exchanged", "With how many did you exchange contact details?", function (r) { return r.sessionContacts || ""; }],
     ["session_reconnect", "With how many do you plan or hope to reconnect?", function (r) { return r.sessionReconnect || ""; }],
-    ["enjoyed_conversations", "How much did you enjoy the conversation(s)?", function (r) { return r.enjoyed || ""; }],
+    ["enjoyed_conversations", "How much did you enjoy the conversation(s) compared to the Presentation?", function (r) { return r.enjoyed || ""; }],
     ["breaks_new_people", "How many NEW people did you meet during the breaks today?", function (r) { return r.breakMet || ""; }],
     ["breaks_contacts_exchanged", "With how many did you exchange contact details?", function (r) { return r.breakContacts || ""; }],
     ["breaks_reconnect", "With how many do you plan or hope to reconnect?", function (r) { return r.breakReconnect || ""; }],
@@ -201,7 +201,7 @@
     return '<div class="scale' + (set ? " is-set" : "") + '">' +
       '<span class="scale-end">0</span>' +
       '<input id="enjoyed" type="range" min="0" max="10" step="1" value="' + (set ? score : "0") + '"' +
-      (set ? "" : ' data-unset="1"') + ' aria-valuemin="0" aria-valuemax="10" aria-valuenow="' + (set ? score : "") + '" aria-label="How much did you enjoy the conversation(s)?">' +
+      (set ? "" : ' data-unset="1"') + ' aria-valuemin="0" aria-valuemax="10" aria-valuenow="' + (set ? score : "") + '" aria-label="How much did you enjoy the conversation(s) compared to the Presentation?">' +
       '<span class="scale-end">10</span>' +
       '<span class="scale-val" id="enjoyedVal">' + (set ? score : "–") + "</span>" +
       '<button type="button" class="btn ghost" data-act="enjoy-clear">Clear</button>' +
@@ -230,7 +230,7 @@
       ? '<p class="screen-title">New Contact counting</p>'
       : "";
     var home = !back && title === "New Contact counting" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">v9</span></div>';
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">v10</span></div>';
   }
   function home() {
     var n = state.interviews.length;
@@ -254,7 +254,7 @@
       '<p class="lbl">2. How many NEW people did you meet in that session?</p>' + counts("sessionMet", draft.sessionMet) +
       '<p class="lbl">3. With how many did you exchange contact details?</p>' + counts("sessionContacts", draft.sessionContacts) +
       '<p class="lbl">4. With how many do you plan or hope to reconnect?</p>' + counts("sessionReconnect", draft.sessionReconnect) +
-      '<p class="lbl">5. How much did you enjoy the conversation(s)?</p>' + enjoyScale(draft.enjoyed) +
+      '<p class="lbl">5. How much did you enjoy the conversation(s) compared to the Presentation?</p>' + enjoyScale(draft.enjoyed) +
       "<h2>About the coffee breaks, lunches, dinners, bar moments, receptions, parties, ...</h2>" +
       '<p class="lbl">1. How many NEW people did you meet during the breaks today?</p>' + counts("breakMet", draft.breakMet) +
       '<p class="lbl">2. With how many did you exchange contact details?</p>' + counts("breakContacts", draft.breakContacts) +
