@@ -709,6 +709,7 @@
   function activityLabel(type) {
     if (type === "Conversation") return "Conversations (CAT)";
     if (type === "Feedback") return "Plenary feedback";
+    if (type === "Dancing" || type === "Dancing / DJ") return "Dancing / DJ";
     return type || "";
   }
 
@@ -767,7 +768,7 @@
     var type = seg && seg.type;
     if (type === "Conversation") return "Interactive";
     if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks" || type === "Feedback") return "Passive";
-    if (type === "Survey" || type === "Writing" || type === "Reading" || type === "Drawing" || type === "Vote: with device" || type === "Vote: show of hands" || type === "Game" || type === "Physical activity" || type === "Dancing") return "Active";
+    if (type === "Survey" || type === "Writing" || type === "Reading" || type === "Drawing" || type === "Vote: with device" || type === "Vote: show of hands" || type === "Game" || type === "Physical activity" || type === "Dancing" || type === "Dancing / DJ") return "Active";
     if (type === "Panel" || type === "Panel interview" || type === "Panel discussion" || type === "Panel debate" || type === "Watch video" || type === "Eating" || type === "Drinking") return "Passive";
     if (type === "Other activity") {
       if (otherHeadIs(seg, ["watching a video", "watch video", "panel discussion / panel debate", "panel", "panel discussion", "panel interview", "panel debate", "eating", "drinking"])) return "Passive";
@@ -1290,7 +1291,7 @@
 
   function normalizeSegment(raw) {
     if (!raw || typeof raw !== "object" || !raw.start) return null;
-    var storedType = raw.type === "Conversations About the Topic (CAT)" || raw.type === "Conversations (CAT)" ? "Conversation" : raw.type === "Participant feedback" || raw.type === "Participants feedback" || raw.type === "Participants feedback plenary" || raw.type === "Plenary feedback" ? "Feedback" : raw.type;
+    var storedType = raw.type === "Conversations About the Topic (CAT)" || raw.type === "Conversations (CAT)" ? "Conversation" : raw.type === "Participant feedback" || raw.type === "Participants feedback" || raw.type === "Participants feedback plenary" || raw.type === "Plenary feedback" ? "Feedback" : raw.type === "Dancing / DJ" ? "Dancing" : raw.type;
     var type = ACTIVITY_TYPES.indexOf(storedType) === -1 ? "Other activity" : storedType;
     var otherLabel = canonicalOtherLabel(raw.otherLabel);
     var promoted = type === "Other activity" ? promotedDeskActivity(otherLabel) : "";

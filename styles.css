@@ -342,6 +342,18 @@ body[data-view="past"] #viewReport { display: none; }
 
 .field { margin-bottom: 12px; }
 .field:last-child { margin-bottom: 0; }
+.field-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+  align-items: end;
+}
+.field-pair .field { margin-bottom: 0; min-width: 0; }
+.field-pair input[type="time"] { min-width: 0; width: 100%; padding-left: 6px; padding-right: 2px; }
+#setupForm .field-pair input[type="time"] { padding-left: 6px; padding-right: 2px; }
+#setupForm .field-pair { margin-bottom: 14px; }
+#setupForm .field-pair .field { margin-bottom: 0; }
 
 label, .label {
   display: block;

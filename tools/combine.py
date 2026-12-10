@@ -95,6 +95,7 @@ SEGMENT_TYPES = [
     "Eating",
     "Drinking",
     "Dancing",
+    "Dancing / DJ",
     "Live performance",
     "Closing remarks",
     "Writing",
@@ -111,7 +112,7 @@ BUCKETS = [
     ("Survey", ["Survey"]),
     ("Vote: with device", ["Vote: with device"]),
     ("Vote: show of hands", ["Vote: show of hands"]),
-    ("Other", ["Other activity", "Other: Drawing", "Drawing", "Writing", "Reading", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Game", "Physical activity", "Watch video", "Eating", "Drinking", "Dancing", "Live performance"]),
+    ("Other", ["Other activity", "Other: Drawing", "Drawing", "Writing", "Reading", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Game", "Physical activity", "Watch video", "Eating", "Drinking", "Dancing", "Dancing / DJ", "Live performance"]),
 ]
 
 
@@ -125,6 +126,8 @@ def canonical_segment_type(row: dict[str, str]) -> str:
         return "Plenary feedback"
     if name in {"Writing", "Reading", "Drawing"}:
         return name
+    if name in {"Dancing", "Dancing / DJ"}:
+        return "Dancing / DJ"
     if name == "Other: Drawing":
         return "Drawing"
     if name == "Other activity":
@@ -166,7 +169,7 @@ _INTERACTIVE_NAMES = {
     "conversations (cat)",
     "conversations about the topic (cat)",
 }
-_ACTIVE_HEADS = {"drawing", "game", "physical activity", "voting", "vote", "survey", "other: drawing", "typing text on device", "writing", "reading", "dancing"}
+_ACTIVE_HEADS = {"drawing", "game", "physical activity", "voting", "vote", "survey", "other: drawing", "typing text on device", "writing", "reading", "dancing", "dancing / dj"}
 _PASSIVE_HEADS = {"watching a video", "watch video", "panel discussion / panel debate", "panel", "panel discussion", "panel interview", "panel debate", "eating", "drinking"}
 
 
