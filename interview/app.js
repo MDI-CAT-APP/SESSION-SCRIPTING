@@ -19,7 +19,7 @@
     ["session_contacts_exchanged", "With how many did you exchange contact details?", function (r) { return r.sessionContacts || ""; }],
     ["session_reconnect", "With how many do you plan or hope to reconnect?", function (r) { return r.sessionReconnect || ""; }],
     ["enjoyed_conversations", "How much did you enjoy the conversation(s) compared to the Presentation?", function (r) { return r.enjoyed || ""; }],
-    ["breaks_new_people", "How many NEW people did you meet during the breaks today?", function (r) { return r.breakMet || ""; }],
+    ["breaks_new_people", "How many NEW people did you meet during the breaks until now?", function (r) { return r.breakMet || ""; }],
     ["breaks_contacts_exchanged", "With how many did you exchange contact details?", function (r) { return r.breakContacts || ""; }],
     ["breaks_reconnect", "With how many do you plan or hope to reconnect?", function (r) { return r.breakReconnect || ""; }],
     ["contact_value_eur", "What is the average annual financial value of a good new contact?", function (r) { return r.valueEur || ""; }],
@@ -256,7 +256,7 @@
       '<p class="lbl">4. With how many do you plan or hope to reconnect?</p>' + counts("sessionReconnect", draft.sessionReconnect) +
       '<p class="lbl">5. How much did you enjoy the conversation(s) compared to the Presentation?</p>' + enjoyScale(draft.enjoyed) +
       "<h2>About the coffee breaks, lunches, dinners, bar moments, receptions, parties, ...</h2>" +
-      '<p class="lbl">1. How many NEW people did you meet during the breaks today?</p>' + counts("breakMet", draft.breakMet) +
+      '<p class="lbl">1. How many NEW people did you meet during the breaks until now?</p>' + counts("breakMet", draft.breakMet) +
       '<p class="lbl">2. With how many did you exchange contact details?</p>' + counts("breakContacts", draft.breakContacts) +
       '<p class="lbl">3. With how many do you plan or hope to reconnect?</p>' + counts("breakReconnect", draft.breakReconnect) +
       '<p class="lbl">What is the average annual financial value of a good new contact?</p><div class="eur"><span>€</span><input id="valueEur" type="number" inputmode="decimal" min="0" step="1" value="' + esc(draft.valueEur) + '"></div>' +
