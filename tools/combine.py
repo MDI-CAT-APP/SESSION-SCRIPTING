@@ -92,6 +92,10 @@ SEGMENT_TYPES = [
     "Game",
     "Physical activity",
     "Watch video",
+    "Eating",
+    "Drinking",
+    "Dancing",
+    "Live performance",
     "Closing remarks",
     "Writing",
     "Reading",
@@ -107,7 +111,7 @@ BUCKETS = [
     ("Survey", ["Survey"]),
     ("Vote: with device", ["Vote: with device"]),
     ("Vote: show of hands", ["Vote: show of hands"]),
-    ("Other", ["Other activity", "Other: Drawing", "Drawing", "Writing", "Reading", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Game", "Physical activity", "Watch video"]),
+    ("Other", ["Other activity", "Other: Drawing", "Drawing", "Writing", "Reading", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Game", "Physical activity", "Watch video", "Eating", "Drinking", "Dancing", "Live performance"]),
 ]
 
 
@@ -142,6 +146,8 @@ _PASSIVE_NAMES = {
     "panel discussion",
     "panel debate",
     "watch video",
+    "eating",
+    "drinking",
     "introduction",
     "presentation",
     "presentations",

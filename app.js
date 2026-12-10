@@ -26,6 +26,10 @@
     "Game",
     "Physical activity",
     "Watch video",
+    "Eating",
+    "Drinking",
+    "Dancing",
+    "Live performance",
     "Closing remarks",
     "Writing",
     "Reading",
@@ -41,7 +45,7 @@
     { id: "survey", label: "Survey", types: ["Survey"] },
     { id: "vote-device", label: "Vote: with device", types: ["Vote: with device"] },
     { id: "vote", label: "Vote: show of hands", types: ["Vote: show of hands"] },
-    { id: "other", label: "Other", types: ["Other activity", "Writing", "Reading", "Drawing", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Game", "Physical activity", "Watch video"] }
+    { id: "other", label: "Other", types: ["Other activity", "Writing", "Reading", "Drawing", "Panel", "Panel interview", "Panel discussion", "Panel debate", "Game", "Physical activity", "Watch video", "Eating", "Drinking", "Dancing", "Live performance"] }
   ];
 
   var CLOSING_OPTIONS = [
@@ -742,6 +746,10 @@
     var label = canonicalOtherLabel(seg && seg.otherLabel);
     if (seg && seg.loudMusic && isDrinkingLabel(label)) label += " (loud music)";
     if (seg && seg.type === "Other activity" && label) return "Other activity: " + label;
+    if (seg && seg.type === "Other activity") {
+      var written = (seg.note || "").trim();
+      return written ? "Other: " + written : "Other";
+    }
     return activityLabel(seg && seg.type);
   }
 
@@ -759,8 +767,8 @@
     var type = seg && seg.type;
     if (type === "Conversation") return "Interactive";
     if (type === "Introduction" || type === "Presentation" || type === "Participant question" || type === "Q&A" || type === "Closing remarks" || type === "Feedback") return "Passive";
-    if (type === "Survey" || type === "Writing" || type === "Reading" || type === "Drawing" || type === "Vote: with device" || type === "Vote: show of hands" || type === "Game" || type === "Physical activity") return "Active";
-    if (type === "Panel" || type === "Panel interview" || type === "Panel discussion" || type === "Panel debate" || type === "Watch video") return "Passive";
+    if (type === "Survey" || type === "Writing" || type === "Reading" || type === "Drawing" || type === "Vote: with device" || type === "Vote: show of hands" || type === "Game" || type === "Physical activity" || type === "Dancing") return "Active";
+    if (type === "Panel" || type === "Panel interview" || type === "Panel discussion" || type === "Panel debate" || type === "Watch video" || type === "Eating" || type === "Drinking") return "Passive";
     if (type === "Other activity") {
       if (otherHeadIs(seg, ["watching a video", "watch video", "panel discussion / panel debate", "panel", "panel discussion", "panel interview", "panel debate", "eating", "drinking"])) return "Passive";
       if (otherHeadIs(seg, ["drawing", "game", "physical activity", "voting", "vote", "typing text on device", "writing", "reading", "dancing"])) return "Active";
@@ -1659,7 +1667,11 @@
     lastTap = { type: type, at: nowMs };
     var when = new Date();
     if (type === "Other activity") {
-      openOther(when);
+      captureRunningFields();
+      var inline = $("otherInline");
+      var written = inline ? inline.value.trim() : "";
+      startSegment(session, type, when, { note: written, otherLabel: "" });
+      buzz();
       return;
     }
     captureRunningFields();
@@ -2438,6 +2450,7 @@
     else if (seg.type === "Conversation" && seg.groupSize != null) bits.push("avg " + seg.groupSize);
     else if (seg.groupSize != null) bits.push("group " + seg.groupSize);
     var note = (seg.note || "").trim().replace(/\s+/g, " ");
+    if (seg.type === "Other activity" && !String(seg.otherLabel || "").trim()) note = "";
     if (note.length > 24) note = note.slice(0, 23).trim() + "…";
     if (note) bits.push(note);
     var topic = topicLine(seg).replace(/\s+/g, " ");
@@ -3180,23 +3193,23 @@
     $("logList").addEventListener("click", onLogClick);
     $("reportLog").addEventListener("click", onLogClick);
 
-    $("otherText").addEventListener("input", function () {
-      var text = $("otherText").value.trim();
-      markOtherQuick("otherQuick", text);
-      syncDrinkingLoud("other");
-    });
-    $("otherLoudDismiss").addEventListener("click", function () {
-      otherLoudDismissed = true;
-      $("otherLoud").classList.add("hidden");
-    });
-    bindOtherQuick("otherQuick", "otherText", "otherSave");
+    var otherInline = $("otherInline");
+    if (otherInline) {
+      otherInline.addEventListener("input", function () {
+        var session = currentSession();
+        var seg = runningSegment(session);
+        if (!seg || seg.type !== "Other activity" || String(seg.otherLabel || "").trim()) return;
+        seg.note = otherInline.value.trim();
+        var name = document.querySelector(".run-kicker-name");
+        if (name) name.textContent = seg.note ? "Other: " + seg.note : "Other";
+        liveSessionTouch();
+      });
+    }
     $("editOther").addEventListener("input", function () {
       markOtherQuick("editQuick", $("editOther").value.trim());
       syncDrinkingLoud("edit");
     });
     bindOtherQuick("editQuick", "editOther");
-    $("otherSave").addEventListener("click", confirmOther);
-    $("otherCancel").addEventListener("click", cancelOther);
     $("noteSkip").addEventListener("click", skipNoteSheet);
     $("noteSave").addEventListener("click", saveNoteSheet);
     $("noteText").addEventListener("focus", function () {
@@ -3204,12 +3217,8 @@
     });
     bindChipRow("noteChips");
     bindChipRow("editChips");
-    bindChipRow("otherGroupChips");
     bindChipRow("editGroupChips");
     $("editGroupChips").addEventListener("click", function () { editOtherGroupKept = null; });
-    $("otherModal").addEventListener("click", function (ev) {
-      if (ev.target === $("otherModal")) cancelOther();
-    });
     $("noteModal").addEventListener("click", function (ev) {
       if (ev.target === $("noteModal")) skipNoteSheet();
     });
@@ -3311,7 +3320,6 @@
       if (!$("layoutModal").classList.contains("hidden")) closeModal("layoutModal");
       else if (!$("lineDeleteModal").classList.contains("hidden")) closeModal("lineDeleteModal");
       else if (!$("noteModal").classList.contains("hidden")) skipNoteSheet();
-      else if (!$("otherModal").classList.contains("hidden")) cancelOther();
       else if (!$("endModal").classList.contains("hidden")) cancelEnd();
       else if (!$("editModal").classList.contains("hidden")) {
         editingId = null;
