@@ -241,8 +241,8 @@
       '<p class="lbl">2. Did you exchange contact details? How many?</p>' + counts("breakContacts", draft.breakContacts) +
       '<p class="lbl">3. Are you hoping to reconnect with them? How many?</p>' + counts("breakReconnect", draft.breakReconnect) +
       '<p class="lbl">What is the average annual financial value of a good new contact?</p><div class="eur"><span>€</span><input id="valueEur" type="number" inputmode="decimal" min="0" step="1" value="' + esc(draft.valueEur) + '"></div>' +
-      '<p class="lbl">Sell / buy</p><div class="ages">' + chip("sellBuy", "I sell", "I sell", draft.sellBuy === "I sell") + chip("sellBuy", "I buy", "I buy", draft.sellBuy === "I buy") + chip("sellBuy", "I do both", "I do both", draft.sellBuy === "I do both") + "</div>" +
-      '<p class="lbl">Notes</p><textarea id="notes">' + esc(draft.notes) + "</textarea>" +
+      '<div class="choice-line"><p class="lbl">Sell / buy</p><div class="ages">' + chip("sellBuy", "I sell", "I sell", draft.sellBuy === "I sell") + chip("sellBuy", "I buy", "I buy", draft.sellBuy === "I buy") + chip("sellBuy", "I do both", "I do both", draft.sellBuy === "I do both") + "</div></div>" +
+      '<div class="choice-line"><p class="lbl">Notes</p><textarea id="notes">' + esc(draft.notes) + "</textarea></div>" +
       (warn ? '<p class="warn">' + esc(warn) + "</p>" : "") +
       '<div class="dock"><button type="button" class="btn primary xl" data-act="save">Save</button></div>';
   }
