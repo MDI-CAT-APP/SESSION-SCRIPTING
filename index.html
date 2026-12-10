@@ -38,7 +38,7 @@
       <rect x="126" y="445" width="261" height="15" fill="#3E5A6C"></rect>
     </svg>
     <div class="brand">
-      <h1>Session Activity Report <span class="app-ver">v120</span></h1>
+      <h1>Session Activity Report <span class="app-ver">v121</span></h1>
     </div>
     <button type="button" class="header-btn" id="pastBtn">Past</button>
   </header>
@@ -252,21 +252,29 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"></rect><path d="M8 20h8M12 16v4"></path></svg>
             <span class="activity-label">Presentation</span>
           </button>
+        </div>
+        <div class="activity-grid">
+          <button type="button" data-type="Participant question">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V7.5a2 2 0 0 1 4 0V11"></path><path d="M12 11V6.5a2 2 0 0 1 4 0V13"></path><path d="M8 11.5 6.8 13A4 4 0 0 0 10 20h5.2a3.5 3.5 0 0 0 3.4-2.6l.7-2.6A2 2 0 0 0 17.4 12H16"></path></svg>
+            <span class="activity-label">Participant question</span>
+          </button>
+        </div>
+        <div class="activity-grid">
           <button type="button" data-type="Conversation">
             <svg class="icon-people" viewBox="0 0 48 24" aria-hidden="true"><g transform="translate(2.6,0.2) scale(0.62)"><path d="M12 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3Z"></path><path d="M6 19v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1"></path></g><g transform="translate(16.6,0.2) scale(0.62)"><path d="M12 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3Z"></path><path d="M6 19v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1"></path></g><g transform="translate(30.6,0.2) scale(0.62)"><path d="M12 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3Z"></path><path d="M6 19v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1"></path></g><g transform="translate(8.6,6) scale(0.7)"><path d="M12 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3Z"></path><path d="M6 19v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1"></path></g><g transform="translate(22.6,6) scale(0.7)"><path d="M12 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3Z"></path><path d="M6 19v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1"></path></g></svg>
             <span class="activity-label">Conversations (CAT)</span>
           </button>
-          <button type="button" data-type="Participant question">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V7.5a2 2 0 0 1 4 0V11"></path><path d="M12 11V6.5a2 2 0 0 1 4 0V13"></path><path d="M8 11.5 6.8 13A4 4 0 0 0 10 20h5.2a3.5 3.5 0 0 0 3.4-2.6l.7-2.6A2 2 0 0 0 17.4 12H16"></path></svg>
-            <span class="activity-label">Participant question</span>
+          <button type="button" data-type="Feedback">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5 4.5 19V8A1.5 1.5 0 0 1 6 6.5h12A1.5 1.5 0 0 1 19.5 8v7a1.5 1.5 0 0 1-1.5 1.5H6Z"></path><path d="M8 10.5h8M8 13.5h5"></path></svg>
+            <span class="activity-label">Plenary feedback</span>
           </button>
           <button type="button" data-type="Q&amp;A">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 3.2 2.4c-.7.3-1.2.9-1.2 1.6V14"></path><path d="M12 17h.01"></path></svg>
             <span class="activity-label">Q&amp;A</span>
           </button>
-          <button type="button" data-type="Feedback">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5 4.5 19V8A1.5 1.5 0 0 1 6 6.5h12A1.5 1.5 0 0 1 19.5 8v7a1.5 1.5 0 0 1-1.5 1.5H6Z"></path><path d="M8 10.5h8M8 13.5h5"></path></svg>
-            <span class="activity-label">Plenary feedback</span>
+          <button type="button" data-type="Watch video">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12" rx="1.5"></rect><path d="M10 9.5 14.5 12 10 14.5Z"></path></svg>
+            <span class="activity-label">Watch video</span>
           </button>
           <button type="button" data-type="Writing">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="1.5"></rect><path d="M10 7h4M10 10h4M10 13h2.5"></path><path d="M11 17.5h2"></path></svg>
@@ -279,10 +287,6 @@
           <button type="button" data-type="Drawing">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.2 4.5 19.5 9.8 9 20.2H4.2V15.4L14.2 4.5Z"></path><path d="M12.2 6.5 17.5 11.8"></path></svg>
             <span class="activity-label">Drawing</span>
-          </button>
-          <button type="button" data-type="Survey">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="1.5"></rect><path d="M9 8h6M9 12h6M9 16h3"></path></svg>
-            <span class="activity-label">Survey</span>
           </button>
           <button type="button" data-type="Vote: with device">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="1.5"></rect><path d="M11 18.2h2"></path></svg>
@@ -320,10 +324,6 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4.8" r="1.6"></circle><path d="M7.5 19.5 11 14l2.6 1.2 1.6-3.2 3.2 1"></path><path d="M11 14 8.6 10.2"></path><path d="M13.4 12.2 16.2 9"></path></svg>
             <span class="activity-label">Physical activity</span>
           </button>
-          <button type="button" data-type="Watch video">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12" rx="1.5"></rect><path d="M10 9.5 14.5 12 10 14.5Z"></path></svg>
-            <span class="activity-label">Watch video</span>
-          </button>
         </div>
         <div class="activity-grid">
           <button type="button" data-type="Eating">
@@ -344,16 +344,18 @@
           </button>
         </div>
         <div class="activity-grid">
+          <button type="button" data-type="Survey">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="1.5"></rect><path d="M9 8h6M9 12h6M9 16h3"></path></svg>
+            <span class="activity-label">Survey</span>
+          </button>
+        </div>
+        <div class="activity-grid">
           <button type="button" data-type="Closing remarks">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16"></path><path d="M6 5h10l-2.2 3L16 11H6"></path></svg>
             <span class="activity-label">Closing remarks</span>
           </button>
-          <button type="button" data-type="Other activity">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.3"></circle><circle cx="12" cy="12" r="1.3"></circle><circle cx="18" cy="12" r="1.3"></circle></svg>
-            <span class="activity-label">Other activity</span>
-          </button>
         </div>
-        <label class="other-inline" for="otherInline">Other
+        <label class="other-inline" for="otherInline">Other activity
           <input id="otherInline" type="text" placeholder="Describe the other activity" autocomplete="off">
         </label>
         </div>
@@ -361,7 +363,7 @@
 
       <section class="card" id="logSection">
         <div class="card-head">
-          <h2>Activity log</h2>
+          <h2>Activity log = session script</h2>
         </div>
         <ol class="log-list" id="logList"></ol>
       </section>
@@ -370,7 +372,8 @@
     <section id="viewReport">
       <section class="card save-card" id="saveConfirm">
         <div id="saveFilesBlock"></div>
-        <button type="button" class="btn btn-block" id="editSessionBtn">Edit session</button>
+        <button type="button" class="btn btn-block" id="editSessionBtn">Edit session basics</button>
+        <button type="button" class="btn btn-block hidden" id="manualSaveBtn">Save</button>
         <div class="send-row">
           <button type="button" class="btn btn-primary" id="emailMaartenBtn">Email to Maarten</button>
           <button type="button" class="btn" id="shareBtn">Share</button>
@@ -386,17 +389,6 @@
           <h2>Activities</h2>
         </div>
         <ol class="log-list" id="reportLog"></ol>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <h2>Text report</h2>
-        </div>
-        <textarea id="reportPreview" class="preview" readonly spellcheck="false" aria-label="Text report"></textarea>
-        <details class="csv-details">
-          <summary>Spreadsheet preview</summary>
-          <textarea id="csvPreview" class="preview" readonly spellcheck="false" aria-label="CSV preview"></textarea>
-        </details>
       </section>
 
     </section>

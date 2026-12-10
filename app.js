@@ -1391,6 +1391,7 @@
     }
     session.lastFiles = raw.lastFiles && raw.lastFiles.txtName ? raw.lastFiles : null;
     session.dirtyExport = !!raw.dirtyExport;
+    session.manualSave = !!raw.manualSave;
     return session;
   }
 
@@ -2038,39 +2039,87 @@
     });
   }
 
-  function autoSaveFiles(session) {
-    var files = buildFiles(session);
-    var ios = isIOS();
+  function downloadBlocked() {
+    try {
+      var link = document.createElement("a");
+      if (typeof link.download === "undefined") return true;
+      var ua = navigator.userAgent || "";
+      if (/\b(FBAN|FBAV|Instagram|Line\/|Twitter|LinkedInApp|Snapchat|MicroMessenger|; wv\)|\bwv\b)/i.test(ua)) return true;
+      return false;
+    } catch (err) {
+      return true;
+    }
+  }
+
+  function rememberFiles(session, files) {
     session.lastFiles = {
       txtName: files.txtName,
       csvName: files.csvName,
-      method: ios ? "share" : "download",
+      method: isIOS() ? "share" : "download",
       savedAt: new Date().toISOString()
     };
     session.dirtyExport = false;
-    exportNote = { text: "", error: false };
+  }
+
+  function showManualSave(session, message) {
+    session.manualSave = true;
+    exportNote = { text: message, error: true };
     save();
     render();
-    if (ios) {
+  }
+
+  function sendExportFiles(session, files) {
+    if (isIOS()) {
       var packed = [files.txtFile, files.csvFile];
-      if (canShareFiles(packed)) {
-        navigator.share({
-          files: packed,
-          title: "Session Script — " + COORDINATOR,
-          text: "Save both files to Files, then email them to " + COORDINATOR + ".\n\n" + files.txtName + "\n" + files.csvName
-        }).catch(function (err) {
-          if (err && err.name === "AbortError") return;
-          setStatus("The share sheet did not open. Use Email to Maarten or Share, then send both files to " + COORDINATOR + ".", true);
-        });
-      } else {
-        setStatus("This browser cannot open the share sheet. Use Email to Maarten or Share, then send both files to " + COORDINATOR + ".", true);
+      if (!canShareFiles(packed)) {
+        showManualSave(session, "This browser cannot save the files on its own. Tap Save to try again.");
+        return;
       }
+      navigator.share({
+        files: packed,
+        title: "Session Script — " + COORDINATOR,
+        text: "Save both files to Files, then email them to " + COORDINATOR + ".\n\n" + files.txtName + "\n" + files.csvName
+      }).catch(function (err) {
+        if (err && err.name === "AbortError") return;
+        showManualSave(session, "The files were not saved. Tap Save to try again.");
+      });
       return;
     }
     downloadBoth([
       { name: files.txtName, text: files.txt, mime: "text/plain", bom: false },
       { name: files.csvName, text: files.csv, mime: "text/csv", bom: true }
     ]);
+  }
+
+  function autoSaveFiles(session) {
+    var files = buildFiles(session);
+    rememberFiles(session, files);
+    if (downloadBlocked()) {
+      showManualSave(session, "This browser cannot save the files on its own. Tap Save to try again.");
+      return;
+    }
+    exportNote = { text: "", error: false };
+    session.manualSave = false;
+    save();
+    render();
+    try {
+      sendExportFiles(session, files);
+    } catch (err) {
+      showManualSave(session, "The files were not saved. Tap Save to try again.");
+    }
+  }
+
+  function retrySaveFiles() {
+    var session = currentSession();
+    if (!session) return;
+    var files = buildFiles(session);
+    rememberFiles(session, files);
+    save();
+    try {
+      sendExportFiles(session, files);
+    } catch (err) {
+      setStatus("The files were not saved. Tap Save to try again.", true);
+    }
   }
 
   function finalizeSession(storeClose) {
@@ -2809,8 +2858,8 @@
     $("saveFilesBlock").innerHTML = saveCardHtml(session);
     $("totalsCard").innerHTML = totalsHtml(session);
     renderLog($("reportLog"), null, session);
-    $("reportPreview").value = buildReport(session);
-    $("csvPreview").value = buildCsv(session);
+    var manual = $("manualSaveBtn");
+    if (manual) manual.classList.toggle("hidden", !session.manualSave);
     var status = $("exportStatus");
     status.textContent = exportNote.text;
     status.classList.toggle("error", exportNote.error);
@@ -3309,6 +3358,7 @@
     $("shareBtn").addEventListener("click", function () { shareReport(currentSession()); });
     if (window.visualViewport) window.visualViewport.addEventListener("resize", revealRunTopic);
     $("editSessionBtn").addEventListener("click", openSessionSetup);
+    $("manualSaveBtn").addEventListener("click", retrySaveFiles);
     $("setupEditCancel").addEventListener("click", function () { closeModal("setupEditModal"); });
     $("setupEditSave").addEventListener("click", saveSessionSetup);
     $("setupEditModal").addEventListener("click", function (ev) {
