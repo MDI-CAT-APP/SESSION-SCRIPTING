@@ -211,7 +211,10 @@
   }
   function head(title, back) {
     var left = back ? '<button type="button" class="btn ghost" data-act="back">Back</button>' : "";
-    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v7</span></div>';
+    var name = back && String(title || "").indexOf("Interview") === 0
+      ? '<span class="app-name">New Contact counting</span>'
+      : "";
+    return '<div class="row">' + name + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v8</span></div>';
   }
   function home() {
     var n = state.interviews.length;
