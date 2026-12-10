@@ -15,13 +15,13 @@
     ["age", "Age", function (r) { return r.age || ""; }],
     ["session_name", "Session name", function (r) { return r.sessionName || ""; }],
     ["learned_from_participants", "Did you learn something from other participants in that session?", function (r) { return r.learned || ""; }],
-    ["session_new_people", "Did you meet new people in that session?", function (r) { return r.sessionMet || ""; }],
-    ["session_contacts_exchanged", "Did you exchange contact details in that session? How many?", function (r) { return r.sessionContacts || ""; }],
-    ["session_reconnect", "Are you hoping to reconnect with them from that session? How many?", function (r) { return r.sessionReconnect || ""; }],
+    ["session_new_people", "How many NEW people did you meet in that session?", function (r) { return r.sessionMet || ""; }],
+    ["session_contacts_exchanged", "With how many did you exchange contact details?", function (r) { return r.sessionContacts || ""; }],
+    ["session_reconnect", "With how many do you plan or hope to reconnect?", function (r) { return r.sessionReconnect || ""; }],
     ["enjoyed_conversations", "Did you enjoy the conversations?", function (r) { return r.enjoyed || ""; }],
-    ["breaks_new_people", "Did you meet new people during the breaks today?", function (r) { return r.breakMet || ""; }],
-    ["breaks_contacts_exchanged", "Did you exchange contact details during breaks? How many?", function (r) { return r.breakContacts || ""; }],
-    ["breaks_reconnect", "Are you hoping to reconnect with them from the breaks? How many?", function (r) { return r.breakReconnect || ""; }],
+    ["breaks_new_people", "How many NEW people did you meet during the breaks today?", function (r) { return r.breakMet || ""; }],
+    ["breaks_contacts_exchanged", "With how many did you exchange contact details?", function (r) { return r.breakContacts || ""; }],
+    ["breaks_reconnect", "With how many do you plan or hope to reconnect?", function (r) { return r.breakReconnect || ""; }],
     ["contact_value_eur", "What is the average annual financial value of a good new contact?", function (r) { return r.valueEur || ""; }],
     ["sell_buy", "Sell / buy", function (r) { return r.sellBuy || ""; }],
     ["notes", "Notes", function (r) { return r.notes || ""; }]
@@ -211,7 +211,7 @@
   }
   function head(title, back) {
     var left = back ? '<button type="button" class="btn ghost" data-act="back">Back</button>' : "";
-    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v6</span></div>';
+    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v7</span></div>';
   }
   function home() {
     var n = state.interviews.length;
@@ -232,14 +232,14 @@
       "<h2>What was the last session you attended:</h2>" +
       '<input id="sessionName" type="text" value="' + esc(draft.sessionName) + '" autocomplete="off">' +
       '<p class="lbl">1. Did you learn something from other participants in that session?</p>' + yesNo("learned", draft.learned) +
-      '<p class="lbl">2. Did you meet new people in that session?</p>' + counts("sessionMet", draft.sessionMet) +
-      '<p class="lbl">3. Did you exchange contact details? How many?</p>' + counts("sessionContacts", draft.sessionContacts) +
-      '<p class="lbl">4. Are you hoping to reconnect with them? How many?</p>' + counts("sessionReconnect", draft.sessionReconnect) +
+      '<p class="lbl">2. How many NEW people did you meet in that session?</p>' + counts("sessionMet", draft.sessionMet) +
+      '<p class="lbl">3. With how many did you exchange contact details?</p>' + counts("sessionContacts", draft.sessionContacts) +
+      '<p class="lbl">4. With how many do you plan or hope to reconnect?</p>' + counts("sessionReconnect", draft.sessionReconnect) +
       '<p class="lbl">5. Did you enjoy the conversations?</p>' + yesNo("enjoyed", draft.enjoyed) +
-      "<h2>About the conference breaks</h2>" +
-      '<p class="lbl">1. Did you meet new people during the breaks today?</p>' + counts("breakMet", draft.breakMet) +
-      '<p class="lbl">2. Did you exchange contact details? How many?</p>' + counts("breakContacts", draft.breakContacts) +
-      '<p class="lbl">3. Are you hoping to reconnect with them? How many?</p>' + counts("breakReconnect", draft.breakReconnect) +
+      "<h2>About the coffee breaks, lunches, dinners, bar moments, receptions, parties, ...</h2>" +
+      '<p class="lbl">1. How many NEW people did you meet during the breaks today?</p>' + counts("breakMet", draft.breakMet) +
+      '<p class="lbl">2. With how many did you exchange contact details?</p>' + counts("breakContacts", draft.breakContacts) +
+      '<p class="lbl">3. With how many do you plan or hope to reconnect?</p>' + counts("breakReconnect", draft.breakReconnect) +
       '<p class="lbl">What is the average annual financial value of a good new contact?</p><div class="eur"><span>€</span><input id="valueEur" type="number" inputmode="decimal" min="0" step="1" value="' + esc(draft.valueEur) + '"></div>' +
       '<div class="choice-line"><p class="lbl">Sell / buy</p><div class="ages">' + chip("sellBuy", "I sell", "I sell", draft.sellBuy === "I sell") + chip("sellBuy", "I buy", "I buy", draft.sellBuy === "I buy") + chip("sellBuy", "I do both", "I do both", draft.sellBuy === "I do both") + "</div></div>" +
       '<div class="choice-line"><p class="lbl">Notes</p><textarea id="notes">' + esc(draft.notes) + "</textarea></div>" +
@@ -288,22 +288,33 @@
   }
   function fitQuestions() {
     var labels = document.querySelectorAll("#app > .lbl");
-    for (var i = 0; i < labels.length; i++) {
+    if (!labels.length) return;
+    var probe = 16.25;
+    var i;
+    var widest = 0;
+    var box = 0;
+    for (i = 0; i < labels.length; i++) labels[i].style.fontSize = probe + "px";
+    for (i = 0; i < labels.length; i++) {
       var el = labels[i];
-      el.style.fontSize = "16.25px";
-      if (el.scrollWidth <= el.clientWidth) {
-        el.style.fontSize = "";
-        continue;
+      if (el.clientWidth <= 0) continue;
+      if (!box) box = el.clientWidth;
+      if (el.scrollWidth > widest) widest = el.scrollWidth;
+    }
+    if (!box || !widest) return;
+    var size = probe * box / widest;
+    if (size > probe) size = probe;
+    size = Math.floor(size * 100) / 100;
+    for (i = 0; i < labels.length; i++) labels[i].style.fontSize = size + "px";
+    var guard = 0;
+    while (guard < 40) {
+      var overflow = false;
+      for (i = 0; i < labels.length; i++) {
+        if (labels[i].scrollWidth > labels[i].clientWidth) overflow = true;
       }
-      var lo = 11, hi = 16.25, best = 11;
-      for (var n = 0; n < 12; n++) {
-        var mid = (lo + hi) / 2;
-        el.style.fontSize = mid + "px";
-        if (el.scrollWidth <= el.clientWidth) { best = mid; lo = mid; }
-        else hi = mid;
-      }
-      el.style.fontSize = best + "px";
-      if (el.scrollWidth > el.clientWidth) el.style.fontSize = "11px";
+      if (!overflow) break;
+      size = Math.max(1, Math.round((size - 0.1) * 100) / 100);
+      for (i = 0; i < labels.length; i++) labels[i].style.fontSize = size + "px";
+      guard++;
     }
   }
   function render() {
