@@ -1,6 +1,6 @@
 {
-  "name": "Networking Interview",
-  "short_name": "Interview",
+  "name": "New Contact counting",
+  "short_name": "New Contact counting",
   "description": "Survey one person during a conference break. Stored on this phone.",
   "start_url": "./index.html",
   "scope": "./",

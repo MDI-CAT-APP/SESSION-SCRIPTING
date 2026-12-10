@@ -92,13 +92,13 @@
     return lines.join("\r\n") + "\r\n";
   }
   function txtOne(record) {
-    var lines = ["NETWORKING INTERVIEW", "For research only", ""];
+    var lines = ["New Contact counting", "For research only", ""];
     COLUMNS.forEach(function (col, i) { lines.push(col[1] + ": " + rowValues(record)[i]); });
     lines.push("");
     return lines.join("\n");
   }
   function txtAll(records) {
-    if (!records.length) return "NETWORKING INTERVIEW\nFor research only\n\nNo interviews.\n";
+    if (!records.length) return "New Contact counting\nFor research only\n\nNo interviews.\n";
     return records.map(txtOne).join("\n");
   }
   function download(name, data, mime) {
@@ -113,10 +113,10 @@
     setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1500);
   }
   function emailFiles(txtName, txt, csvName) {
-    var href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Networking Interview " + txtName) + "&body=" + encodeURIComponent(txt + "\n\n---\nAlso attach " + csvName + ".");
+    var href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("New Contact counting " + txtName) + "&body=" + encodeURIComponent(txt + "\n\n---\nAlso attach " + csvName + ".");
     if (href.length > 1800) {
       download(txtName, txt, "text/plain");
-      href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Networking Interview " + txtName) + "&body=" + encodeURIComponent("Attach " + txtName + " and " + csvName + ".");
+      href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("New Contact counting " + txtName) + "&body=" + encodeURIComponent("Attach " + txtName + " and " + csvName + ".");
     }
     window.location.href = href;
   }
@@ -127,7 +127,7 @@
   }
   function allNames() {
     var d = new Date();
-    var base = yymmdd(d) + "_" + hhmm(d) + "_Networking Interview";
+    var base = yymmdd(d) + "_" + hhmm(d) + "_New Contact counting";
     return { txt: base + ".txt", csv: base + ".csv" };
   }
   function dayOf(record) { return dayKey(new Date(record.at)); }
@@ -159,7 +159,7 @@
   function xlsxName(day, conference) {
     var parts = day.split("-");
     var ymd = parts[0].slice(2) + parts[1] + parts[2];
-    return ymd + "_Networking Interview_" + fileSafe(conference) + ".xlsx";
+    return ymd + "_New Contact counting_" + fileSafe(conference) + ".xlsx";
   }
   function downloadSheet(day, conference) {
     var records = matching(day, conference);
@@ -211,11 +211,11 @@
   }
   function head(title, back) {
     var left = back ? '<button type="button" class="btn ghost" data-act="back">Back</button>' : "";
-    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v3</span></div>';
+    return '<div class="row">' + left + "<h1>" + esc(title) + "</h1>" + '<span class="ver">v4</span></div>';
   }
   function home() {
     var n = state.interviews.length;
-    return head("Networking Interview") +
+    return head("New Contact counting") +
       dayFields() +
       '<button type="button" class="btn primary" data-act="new">New interview</button>' +
       '<button type="button" class="btn xl primary" data-act="sheet">Save day spreadsheet</button>' +
