@@ -5,6 +5,17 @@
   var KEY = "networking-interview-v1";
   var MAIL = "maarten.vanneste@meetingsupport.org";
   var COUNTS = ["0", "1", "2", "3", "4", "5", "5+"];
+  var CHALLENGES = [
+    { id: "no_strangers", label: "I usually don't talk to strangers" },
+    { id: "subject", label: "What subject to talk about" },
+    { id: "small_talk", label: "Not good at small talk" },
+    { id: "wrong_person", label: "Could be the wrong person for me" },
+    { id: "stuck", label: "Risk of getting stuck in a conversation" },
+    { id: "alone", label: "I prefer to be alone" },
+    { id: "network_enough", label: "My network is big enough" },
+    { id: "phone", label: "I need time to be on my phone" },
+    { id: "other", label: "Other:" }
+  ];
   var COLUMNS = [
     ["interview_number", "Interview number", function (r) { return String(r.n); }],
     ["timestamp", "Date and time", function (r) { return stamp(new Date(r.at)); }],
@@ -13,6 +24,10 @@
     ["attendee_count", "How many people at the conference in total", function (r) { return r.people || ""; }],
     ["gender", "Gender", function (r) { return r.gender || ""; }],
     ["age", "Age", function (r) { return r.age || ""; }],
+    ["cat_comfort", "You sit in the sun on a bench in a park. A cat walks up to you. How comfortable are you to pet this unknown cat?", function (r) { return r.catComfort || ""; }],
+    ["stranger_comfort", "At an event like this, how comfortable are you with walking up to a stranger and starting a conversation?", function (r) { return r.strangerComfort || ""; }],
+    ["network_challenges", "What is, for you, the main challenge in 'networking'?", function (r) { return challengeExport(r); }],
+    ["network_challenge_other", "Other", function (r) { return challengeOtherText(r); }],
     ["session_name", "Session name", function (r) { return r.sessionName || ""; }],
     ["learned_from_participants", "Did you learn something from other participants in that session?", function (r) { return r.learned || ""; }],
     ["session_new_people", "How many NEW people did you meet in that session?", function (r) { return r.sessionMet || ""; }],
@@ -68,7 +83,7 @@
   }
   function blank() {
     return {
-      gender: "", age: "", sessionName: "", learned: "", sessionMet: "", sessionContacts: "", sessionReconnect: "", enjoyed: "",
+      gender: "", age: "", catComfort: "", strangerComfort: "", challenges: [], challengeOther: "", sessionName: "", learned: "", sessionMet: "", sessionContacts: "", sessionReconnect: "", enjoyed: "",
       breakMet: "", breakContacts: "", breakReconnect: "", valueEur: "", sellBuy: "", notes: ""
     };
   }
@@ -192,20 +207,47 @@
   function counts(group, current) {
     return '<div class="counts">' + COUNTS.map(function (n) { return chip(group, n, n, current === n); }).join("") + "</div>";
   }
-  function enjoyScore(value) {
-    return /^(10|[0-9])$/.test(String(value || "")) ? String(value) : "";
+  function scaleScore(value, max) {
+    if (!/^\d+$/.test(String(value == null ? "" : value))) return "";
+    var n = Number(value);
+    if (n < 0 || n > max) return "";
+    return String(n);
   }
-  function enjoyScale(current) {
-    var score = enjoyScore(current);
+  function scaleControl(id, current, max, label) {
+    var score = scaleScore(current, max);
     var set = score !== "";
     return '<div class="scale' + (set ? " is-set" : "") + '">' +
       '<span class="scale-end">0</span>' +
-      '<input id="enjoyed" type="range" min="0" max="10" step="1" value="' + (set ? score : "0") + '"' +
-      (set ? "" : ' data-unset="1"') + ' aria-valuemin="0" aria-valuemax="10" aria-valuenow="' + (set ? score : "") + '" aria-label="How much did you enjoy the conversation(s) compared to the Presentation?">' +
-      '<span class="scale-end">10</span>' +
-      '<span class="scale-val" id="enjoyedVal">' + (set ? score : "–") + "</span>" +
-      '<button type="button" class="btn ghost" data-act="enjoy-clear">Clear</button>' +
+      '<input id="' + id + '" type="range" min="0" max="' + max + '" step="1" value="' + (set ? score : "0") + '"' +
+      (set ? "" : ' data-unset="1"') + ' aria-valuemin="0" aria-valuemax="' + max + '" aria-valuenow="' + (set ? score : "") + '" aria-label="' + esc(label) + '">' +
+      '<span class="scale-end">' + max + "</span>" +
+      '<span class="scale-val" id="' + id + 'Val">' + (set ? score : "–") + "</span>" +
+      '<button type="button" class="btn ghost" data-act="scale-clear" data-scale="' + id + '">Clear</button>' +
       "</div>";
+  }
+  function enjoyScale(current) {
+    return scaleControl("enjoyed", current, 10, "How much did you enjoy the conversation(s) compared to the Presentation?");
+  }
+  function challengeList(record) {
+    return Array.isArray(record && record.challenges) ? record.challenges : [];
+  }
+  function challengeExport(record) {
+    var chosen = challengeList(record);
+    return CHALLENGES.filter(function (item) { return chosen.indexOf(item.id) !== -1; }).map(function (item) { return item.label; }).join("; ");
+  }
+  function challengeOtherText(record) {
+    if (challengeList(record).indexOf("other") === -1) return "";
+    return record.challengeOther || "";
+  }
+  function challengeBlock() {
+    var chosen = challengeList(draft);
+    var buttons = CHALLENGES.map(function (item) {
+      return '<button type="button" class="chip" data-multi="challenges" data-value="' + esc(item.id) + '" aria-pressed="' + (chosen.indexOf(item.id) !== -1 ? "true" : "false") + '">' + esc(item.label) + "</button>";
+    }).join("");
+    var other = chosen.indexOf("other") !== -1
+      ? '<label class="other-label" for="challengeOther">Other:</label><input id="challengeOther" type="text" value="' + esc(draft.challengeOther || "") + '" autocomplete="off" placeholder="Type the other challenge">'
+      : "";
+    return '<p class="ask">What is, for you, the main challenge in \'networking\'? (choose multiple)</p><div class="checks">' + buttons + "</div>" + other;
   }
   function dayComplete() {
     return !!(String(state.conference || "").trim() && String(state.location || "").trim() && String(state.people || "").trim());
@@ -230,7 +272,7 @@
       ? '<p class="screen-title">New Contacts Watch</p>'
       : "";
     var home = !back && title === "New Contacts Watch" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">v11</span></div>';
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">v12</span></div>';
   }
   function home() {
     var n = state.interviews.length;
@@ -248,6 +290,9 @@
       dayFields() +
       '<div class="choice-line"><p class="lbl">Gender</p><div class="pair">' + chip("gender", "Male", "Male", draft.gender === "Male") + chip("gender", "Female", "Female", draft.gender === "Female") + "</div></div>" +
       '<div class="choice-line"><p class="lbl">Age</p><div class="ages">' + chip("age", "Under 30", "Under 30", draft.age === "Under 30") + chip("age", "30-50", "30-50", draft.age === "30-50") + chip("age", "50+", "50+", draft.age === "50+") + "</div></div>" +
+      '<p class="ask">You sit in the sun on a bench in a park. A cat walks up to you.<br>How comfortable are you to pet this unknown cat?</p>' + scaleControl("catComfort", draft.catComfort, 5, "How comfortable are you to pet this unknown cat?") +
+      '<p class="ask">At an event like this, how comfortable are you with walking up to a stranger and starting a conversation?</p>' + scaleControl("strangerComfort", draft.strangerComfort, 5, "At an event like this, how comfortable are you with walking up to a stranger and starting a conversation?") +
+      challengeBlock() +
       "<h2>What was the last session you attended:</h2>" +
       '<input id="sessionName" type="text" value="' + esc(draft.sessionName) + '" autocomplete="off">' +
       '<p class="lbl">1. Did you learn something from other participants in that session?</p>' + yesNo("learned", draft.learned) +
@@ -354,8 +399,13 @@
     if (sessionName) draft.sessionName = sessionName.value;
     if (valueEur) draft.valueEur = valueEur.value;
     if (notes) draft.notes = notes.value;
-    var enjoyed = document.getElementById("enjoyed");
-    if (enjoyed) draft.enjoyed = enjoyed.getAttribute("data-unset") === "1" ? "" : String(enjoyed.value);
+    ["enjoyed", "catComfort", "strangerComfort"].forEach(function (id) {
+      var input = document.getElementById(id);
+      if (!input) return;
+      draft[id] = input.getAttribute("data-unset") === "1" ? "" : String(input.value);
+    });
+    var challengeOther = document.getElementById("challengeOther");
+    if (challengeOther) draft.challengeOther = challengeOther.value;
     save();
   }
   function markEnjoyed(input) {
@@ -363,7 +413,7 @@
     input.setAttribute("aria-valuenow", input.value);
     var scale = input.closest(".scale");
     if (scale) scale.classList.add("is-set");
-    var val = document.getElementById("enjoyedVal");
+    var val = document.getElementById(input.id + "Val");
     if (val) val.textContent = input.value;
   }
   function snapshot(record) {
@@ -372,6 +422,10 @@
     record.people = String(state.people || "").trim();
     record.gender = draft.gender;
     record.age = draft.age;
+    record.catComfort = draft.catComfort || "";
+    record.strangerComfort = draft.strangerComfort || "";
+    record.challenges = challengeList(draft).slice();
+    record.challengeOther = record.challenges.indexOf("other") === -1 ? "" : (draft.challengeOther || "");
     record.sessionName = draft.sessionName;
     record.learned = draft.learned;
     record.sessionMet = draft.sessionMet;
@@ -393,10 +447,21 @@
     setTimeout(function () { if (el.parentNode) el.remove(); }, 1200);
   }
   function onClick(ev) {
-    var t = ev.target.closest("[data-act],[data-group]");
+    var t = ev.target.closest("[data-act],[data-group],[data-multi]");
     if (!t) return;
     readTexts();
     warn = "";
+    if (t.hasAttribute("data-multi")) {
+      var multi = t.getAttribute("data-multi");
+      var picked = t.getAttribute("data-value");
+      var list = challengeList(draft).slice();
+      var at = list.indexOf(picked);
+      if (at === -1) list.push(picked);
+      else list.splice(at, 1);
+      draft[multi] = list;
+      render();
+      return;
+    }
     if (t.hasAttribute("data-group")) {
       draft[t.getAttribute("data-group")] = t.getAttribute("data-value");
       render();
@@ -413,7 +478,12 @@
       return;
     }
     if (act === "day-edit") { dayEditing = true; render(); return; }
-    if (act === "enjoy-clear") { draft.enjoyed = ""; save(); render(); return; }
+    if (act === "enjoy-clear" || act === "scale-clear") {
+      draft[t.getAttribute("data-scale") || "enjoyed"] = "";
+      save();
+      render();
+      return;
+    }
     if (act === "back") {
       editingId = null;
       confirmDelete = "";
@@ -447,7 +517,11 @@
       if (!row) return;
       editingId = id;
       draft = {
-        gender: row.gender || "", age: row.age || "", sessionName: row.sessionName || "", learned: row.learned || "",
+        gender: row.gender || "", age: row.age || "",
+        catComfort: row.catComfort || "", strangerComfort: row.strangerComfort || "",
+        challenges: Array.isArray(row.challenges) ? row.challenges.slice() : [],
+        challengeOther: row.challengeOther || "",
+        sessionName: row.sessionName || "", learned: row.learned || "",
         sessionMet: row.sessionMet || "", sessionContacts: row.sessionContacts || "", sessionReconnect: row.sessionReconnect || "", enjoyed: row.enjoyed || "",
         breakMet: row.breakMet || "", breakContacts: row.breakContacts || "", breakReconnect: row.breakReconnect || "",
         valueEur: row.valueEur || "", sellBuy: row.sellBuy || "", notes: row.notes || ""
@@ -492,11 +566,11 @@
   }
   function onInput(ev) {
     if (ev.target && (ev.target.id === "sheetDay" || ev.target.id === "sheetConf")) return;
-    if (ev.target && ev.target.id === "enjoyed") markEnjoyed(ev.target);
+    if (ev.target && ev.target.closest && ev.target.closest(".scale")) markEnjoyed(ev.target);
     readTexts();
   }
   function onChange(ev) {
-    if (ev.target && ev.target.id === "enjoyed") { markEnjoyed(ev.target); readTexts(); return; }
+    if (ev.target && ev.target.closest && ev.target.closest(".scale")) { markEnjoyed(ev.target); readTexts(); return; }
     if (ev.target && ev.target.id === "sheetDay") {
       sheetDay = ev.target.value;
       var found = pairs().filter(function (pair) { return pair.day === sheetDay; })[0];
