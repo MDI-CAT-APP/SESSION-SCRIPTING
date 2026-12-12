@@ -14,7 +14,7 @@
     { id: "interrupt", label: "It is not nice to interrupt a conversation" },
     { id: "dont_want", label: "Maybe they don't want to talk" },
     { id: "ignored", label: "I could be ignored" },
-    { id: "wrong_person", label: "Could be the wrong person for me" },
+    { id: "wrong_person", label: "This could be the wrong person for me" },
     { id: "stuck", label: "Risk of getting stuck in a conversation" },
     { id: "alone", label: "I prefer to be alone" },
     { id: "network_enough", label: "My network is big enough" },
@@ -277,7 +277,7 @@
       ? '<p class="screen-title">New Contacts Watch</p>'
       : "";
     var home = !back && title === "New Contacts Watch" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">v13</span></div>';
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">v14</span></div>';
   }
   function home() {
     var n = state.interviews.length;
@@ -295,7 +295,7 @@
       dayFields() +
       '<div class="choice-line"><p class="lbl">Gender</p><div class="pair">' + chip("gender", "Male", "Male", draft.gender === "Male") + chip("gender", "Female", "Female", draft.gender === "Female") + "</div></div>" +
       '<div class="choice-line"><p class="lbl">Age</p><div class="ages">' + chip("age", "Under 30", "Under 30", draft.age === "Under 30") + chip("age", "30-50", "30-50", draft.age === "30-50") + chip("age", "50+", "50+", draft.age === "50+") + "</div></div>" +
-      '<p class="ask">You sit in the sun on a bench in a park. A cat walks up to you.<br>How comfortable are you to pet this unknown cat?</p>' + scaleControl("catComfort", draft.catComfort, 5, "How comfortable are you to pet this unknown cat?") +
+      '<p class="ask">You sit in the sun on a bench in a park. A cat walks up to you. How comfortable are you to pet this unknown cat?</p>' + scaleControl("catComfort", draft.catComfort, 5, "How comfortable are you to pet this unknown cat?") +
       '<p class="ask">When you are standing alone at an event like this, how comfortable are you with walking up to a stranger and starting a conversation?</p>' + scaleControl("strangerComfort", draft.strangerComfort, 5, "When you are standing alone at an event like this, how comfortable are you with walking up to a stranger and starting a conversation?") +
       challengeBlock() +
       "<h2>What was the last session you attended:</h2>" +
