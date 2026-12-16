@@ -1,6 +1,6 @@
 {
-  "name": "Break Conversation Watch",
-  "short_name": "Break Watch",
+  "name": "Break Conversation Survey",
+  "short_name": "Break Survey",
   "description": "Observaties tijdens de koffiepauze van een congres. Alleen voor onderzoek.",
   "start_url": "./index.html",
   "scope": "./",

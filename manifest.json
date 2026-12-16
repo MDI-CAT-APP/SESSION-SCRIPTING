@@ -1,6 +1,6 @@
 {
-  "name": "Session Activities Watch",
-  "short_name": "Session Watch",
+  "name": "Session Activities Survey",
+  "short_name": "Session Survey",
   "description": "Time each activity in a conference session or presentation. The resulting session script is saved on your device and can be saved, copied, shared or e-mailed.",
   "start_url": "./index.html",
   "scope": "./",

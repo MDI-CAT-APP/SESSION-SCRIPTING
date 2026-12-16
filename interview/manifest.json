@@ -1,6 +1,6 @@
 {
-  "name": "New Contacts Watch",
-  "short_name": "Contact Watch",
+  "name": "New Contacts Survey",
+  "short_name": "Contact Survey",
   "description": "Survey one person during a conference break. Stored on this phone.",
   "start_url": "./index.html",
   "scope": "./",

@@ -1,4 +1,4 @@
-/* Session Activities Watch — segment timer for observers.
+/* Session Activities Survey — segment timer for observers.
    Stays on the phone (localStorage). Optional server.py can still collect files.
    The activity time is taken when the activity is chosen, not when a dialog opens. */
 (function () {
@@ -1216,7 +1216,7 @@
     var first = times.started;
     var totals = computeTotals(session);
     var lines = [
-      "Session Activities Watch",
+      "Session Activities Survey",
       "For research only",
       ""
     ];
@@ -1463,7 +1463,7 @@
         }
       }
     } catch (e) {
-      console.warn("Could not load Session Activities Watch", e);
+      console.warn("Could not load Session Activities Survey", e);
     }
     migrateLegacy();
   }
@@ -2104,7 +2104,7 @@
       }
       navigator.share({
         files: packed,
-        title: "Session Activities Watch — " + COORDINATOR,
+        title: "Session Activities Survey — " + COORDINATOR,
         text: "Save both files to Files, then email them to " + COORDINATOR + ".\n\n" + files.txtName + "\n" + files.csvName
       }).catch(function (err) {
         if (err && err.name === "AbortError") return;
@@ -2185,7 +2185,7 @@
   }
 
   function openMailto(session, files) {
-    var subject = "Session Activities Watch: " + (session.title || "session") +
+    var subject = "Session Activities Survey: " + (session.title || "session") +
       (session.observer ? " — " + session.observer : "");
     var body = files.txt + "\n\n---\nPlease attach the CSV file " + files.csvName + " as well.";
     var href = "mailto:" + COORDINATOR +
@@ -2210,7 +2210,7 @@
     var packed = [files.txtFile, files.csvFile];
     var payload = {
       files: packed,
-      title: "Session Activities Watch — " + COORDINATOR,
+      title: "Session Activities Survey — " + COORDINATOR,
       text: "To: " + COORDINATOR + "\n\n" + files.txt
     };
     if (canShareFiles(packed)) {
@@ -2229,7 +2229,7 @@
   function shareReport(session) {
     var files = buildFiles(session);
     var packed = [files.txtFile, files.csvFile];
-    var title = "Session Activities Watch: " + (session.title || "session");
+    var title = "Session Activities Survey: " + (session.title || "session");
     if (canShareFiles(packed)) {
       navigator.share({ files: packed, title: title, text: files.txt }).then(function () {
         clearDirty(session);
