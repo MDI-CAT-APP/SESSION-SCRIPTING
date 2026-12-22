@@ -7,20 +7,29 @@
   var COUNTS = ["0", "1", "2", "3", "4", "5", "5+"];
   var CHALLENGES = [
     { id: "no_strangers", label: "I usually don't talk to strangers" },
-    { id: "subject", label: "What subject to talk about" },
     { id: "small_talk", label: "Not good at small talk" },
-    { id: "not_nature", label: "It is not in my nature to do that" },
-    { id: "shy", label: "I am shy" },
     { id: "interrupt", label: "It is not nice to interrupt a conversation" },
-    { id: "dont_want", label: "Maybe they don't want to talk" },
-    { id: "ignored", label: "I could be ignored" },
-    { id: "wrong_person", label: "This could be the wrong person for me" },
-    { id: "stuck", label: "Risk of getting stuck in a conversation" },
-    { id: "alone", label: "I prefer to be alone" },
     { id: "network_enough", label: "My network is big enough" },
     { id: "phone", label: "I need time to be on my phone" },
     { id: "other", label: "Other:" }
   ];
+  var CHALLENGE_LABELS = {
+    no_strangers: "I usually don't talk to strangers",
+    subject: "What subject to talk about",
+    small_talk: "Not good at small talk",
+    not_nature: "It is not in my nature to do that",
+    shy: "I am shy",
+    interrupt: "It is not nice to interrupt a conversation",
+    dont_want: "Maybe they don't want to talk",
+    ignored: "I could be ignored",
+    wrong_person: "This could be the wrong person for me",
+    "Could be the wrong person for me": "This could be the wrong person for me",
+    stuck: "Risk of getting stuck in a conversation",
+    alone: "I prefer to be alone",
+    network_enough: "My network is big enough",
+    phone: "I need time to be on my phone",
+    other: "Other:"
+  };
   var COLUMNS = [
     ["interview_number", "Interview number", function (r) { return String(r.n); }],
     ["timestamp", "Date and time", function (r) { return stamp(new Date(r.at)); }],
@@ -42,7 +51,7 @@
     ["breaks_new_people", "How many NEW people did you meet during the breaks until now?", function (r) { return r.breakMet || ""; }],
     ["breaks_contacts_exchanged", "With how many did you exchange contact details?", function (r) { return r.breakContacts || ""; }],
     ["breaks_reconnect", "With how many do you plan or hope to reconnect?", function (r) { return r.breakReconnect || ""; }],
-    ["contact_value_eur", "What is the average annual financial value of a good new contact?", function (r) { return r.valueEur || ""; }],
+    ["contact_value_eur", "What is the average annual financial value of a good new contact?", function (r) { return valueExport(r); }],
     ["sell_buy", "Sell / buy", function (r) { return r.sellBuy || ""; }],
     ["notes", "Notes", function (r) { return r.notes || ""; }]
   ];
@@ -66,7 +75,7 @@
         return raw;
       }
     } catch (e) {}
-    return { conference: "", location: "", people: "", nextN: 1, interviews: [] };
+    return { conference: "", location: "", people: "", nextN: 1, sessionStartedAt: "", interviews: [] };
   }
   function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
   function nextFrom(list) {
@@ -89,7 +98,7 @@
   function blank() {
     return {
       gender: "", age: "", catComfort: "", strangerComfort: "", challenges: [], challengeOther: "", sessionName: "", learned: "", sessionMet: "", sessionContacts: "", sessionReconnect: "", enjoyed: "",
-      breakMet: "", breakContacts: "", breakReconnect: "", valueEur: "", sellBuy: "", notes: ""
+      breakMet: "", breakContacts: "", breakReconnect: "", valueEur: "", valueUnknown: false, sellBuy: "", notes: ""
     };
   }
   function fileSafe(name) {
@@ -174,7 +183,7 @@
   function matching(day, conference) {
     return state.interviews.filter(function (record) {
       return dayOf(record) === day && confOf(record) === String(conference || "").trim();
-    }).sort(function (a, b) { return a.n - b.n; });
+    }).sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : a.n - b.n; });
   }
   function xlsxName(day, conference) {
     var parts = day.split("-");
@@ -230,15 +239,20 @@
       '<button type="button" class="btn ghost" data-act="scale-clear" data-scale="' + id + '">Clear</button>' +
       "</div>";
   }
-  function enjoyScale(current) {
-    return scaleControl("enjoyed", current, 10, "How much did you enjoy the conversation(s) compared to the Presentation?");
+  function valueExport(record) {
+    if (record && record.valueUnknown) return "Don't know";
+    return record && record.valueEur ? record.valueEur : "";
+  }
+  function sessionCount() {
+    var start = state.sessionStartedAt || "";
+    if (!start) return state.interviews.length;
+    return state.interviews.filter(function (record) { return String(record.at || "") >= start; }).length;
   }
   function challengeList(record) {
     return Array.isArray(record && record.challenges) ? record.challenges : [];
   }
   function challengeExport(record) {
-    var chosen = challengeList(record);
-    return CHALLENGES.filter(function (item) { return chosen.indexOf(item.id) !== -1; }).map(function (item) { return item.label; }).join("; ");
+    return challengeList(record).map(function (id) { return CHALLENGE_LABELS[id] || id; }).filter(Boolean).join("; ");
   }
   function challengeOtherText(record) {
     if (challengeList(record).indexOf("other") === -1) return "";
@@ -277,10 +291,10 @@
       ? '<p class="screen-title">New Contacts Survey</p>'
       : "";
     var home = !back && title === "New Contacts Survey" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.15</span></div>';
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.16</span></div>';
   }
   function home() {
-    var n = state.interviews.length;
+    var n = sessionCount();
     return head("New Contacts Survey") +
       dayFields() +
       '<button type="button" class="btn primary" data-act="new">New interview</button>' +
@@ -295,7 +309,6 @@
       dayFields() +
       '<div class="choice-line"><p class="lbl">Gender</p><div class="pair">' + chip("gender", "Male", "Male", draft.gender === "Male") + chip("gender", "Female", "Female", draft.gender === "Female") + "</div></div>" +
       '<div class="choice-line"><p class="lbl">Age</p><div class="ages">' + chip("age", "Under 30", "Under 30", draft.age === "Under 30") + chip("age", "30-50", "30-50", draft.age === "30-50") + chip("age", "50+", "50+", draft.age === "50+") + "</div></div>" +
-      '<p class="ask">You sit in the sun on a bench in a park. A cat walks up to you. How comfortable are you to pet this unknown cat?</p>' + scaleControl("catComfort", draft.catComfort, 5, "How comfortable are you to pet this unknown cat?") +
       '<p class="ask">When you are standing alone at an event like this, how comfortable are you with walking up to a stranger and starting a conversation?</p>' + scaleControl("strangerComfort", draft.strangerComfort, 5, "When you are standing alone at an event like this, how comfortable are you with walking up to a stranger and starting a conversation?") +
       challengeBlock() +
       "<h2>What was the last session you attended:</h2>" +
@@ -304,12 +317,11 @@
       '<p class="lbl">2. How many NEW people did you meet in that session?</p>' + counts("sessionMet", draft.sessionMet) +
       '<p class="lbl">3. With how many did you exchange contact details?</p>' + counts("sessionContacts", draft.sessionContacts) +
       '<p class="lbl">4. With how many do you plan or hope to reconnect?</p>' + counts("sessionReconnect", draft.sessionReconnect) +
-      '<p class="lbl">5. How much did you enjoy the conversation(s) compared to the Presentation?</p>' + enjoyScale(draft.enjoyed) +
-      "<h2>About the coffee breaks, lunches, dinners, bar moments, receptions, parties, ...</h2>" +
+      "<h2>About the breaks: coffee, lunch, dinners, receptions, parties, bar moments, ...</h2>" +
       '<p class="lbl">1. How many NEW people did you meet during the breaks until now?</p>' + counts("breakMet", draft.breakMet) +
       '<p class="lbl">2. With how many did you exchange contact details?</p>' + counts("breakContacts", draft.breakContacts) +
       '<p class="lbl">3. With how many do you plan or hope to reconnect?</p>' + counts("breakReconnect", draft.breakReconnect) +
-      '<p class="lbl">What is the average annual financial value of a good new contact?</p><div class="eur"><span>€</span><input id="valueEur" type="number" inputmode="decimal" min="0" step="1" value="' + esc(draft.valueEur) + '"></div>' +
+      '<p class="lbl">What is the average annual financial value of a good new contact?</p><div class="eur"><span>€</span><input id="valueEur" type="number" inputmode="decimal" min="0" step="1" value="' + esc(draft.valueUnknown ? "" : draft.valueEur) + '"><button type="button" class="chip" data-act="value-unknown" aria-pressed="' + (draft.valueUnknown ? "true" : "false") + '">Don\'t know</button><button type="button" class="btn ghost" data-act="value-clear">Clear</button></div>' +
       '<div class="choice-line"><p class="lbl">Sell / buy</p><div class="ages">' + chip("sellBuy", "I sell", "I sell", draft.sellBuy === "I sell") + chip("sellBuy", "I buy", "I buy", draft.sellBuy === "I buy") + chip("sellBuy", "I do both", "I do both", draft.sellBuy === "I do both") + "</div></div>" +
       '<div class="choice-line"><p class="lbl">Notes</p><textarea id="notes">' + esc(draft.notes) + "</textarea></div>" +
       (warn ? '<p class="warn">' + esc(warn) + "</p>" : "") +
@@ -325,6 +337,7 @@
       var asking = confirmDelete === record.id;
       return '<article class="card"><strong>#' + record.n + " · " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " · " + esc(record.gender || "—") + " · " + esc(record.age || "—") + "</strong>" +
         esc(record.sessionName || "No session name") +
+        (valueExport(record) ? "<br>" + esc(valueExport(record) === "Don't know" ? "Don't know" : "€ " + valueExport(record)) : "") +
         '<div class="actions"><button type="button" class="btn" data-act="edit" data-id="' + esc(record.id) + '">Edit</button>' +
         '<button type="button" class="btn" data-act="txt" data-id="' + esc(record.id) + '">.txt</button>' +
         '<button type="button" class="btn" data-act="csv" data-id="' + esc(record.id) + '">.csv</button>' +
@@ -402,9 +415,12 @@
     var valueEur = document.getElementById("valueEur");
     var notes = document.getElementById("notes");
     if (sessionName) draft.sessionName = sessionName.value;
-    if (valueEur) draft.valueEur = valueEur.value;
+    if (valueEur) {
+      draft.valueEur = valueEur.value;
+      if (String(valueEur.value || "").trim()) draft.valueUnknown = false;
+    }
     if (notes) draft.notes = notes.value;
-    ["enjoyed", "catComfort", "strangerComfort"].forEach(function (id) {
+    ["strangerComfort"].forEach(function (id) {
       var input = document.getElementById(id);
       if (!input) return;
       draft[id] = input.getAttribute("data-unset") === "1" ? "" : String(input.value);
@@ -427,7 +443,8 @@
     record.people = String(state.people || "").trim();
     record.gender = draft.gender;
     record.age = draft.age;
-    record.catComfort = draft.catComfort || "";
+    if (draft.catComfort) record.catComfort = draft.catComfort;
+    else if (!record.catComfort) record.catComfort = "";
     record.strangerComfort = draft.strangerComfort || "";
     record.challenges = challengeList(draft).slice();
     record.challengeOther = record.challenges.indexOf("other") === -1 ? "" : (draft.challengeOther || "");
@@ -436,11 +453,13 @@
     record.sessionMet = draft.sessionMet;
     record.sessionContacts = draft.sessionContacts;
     record.sessionReconnect = draft.sessionReconnect;
-    record.enjoyed = draft.enjoyed;
+    if (draft.enjoyed) record.enjoyed = draft.enjoyed;
+    else if (!record.enjoyed) record.enjoyed = "";
     record.breakMet = draft.breakMet;
     record.breakContacts = draft.breakContacts;
     record.breakReconnect = draft.breakReconnect;
-    record.valueEur = draft.valueEur;
+    record.valueUnknown = !!draft.valueUnknown;
+    record.valueEur = record.valueUnknown ? "" : draft.valueEur;
     record.sellBuy = draft.sellBuy;
     record.notes = draft.notes;
   }
@@ -477,7 +496,23 @@
     if (act === "day-ok") {
       if (!dayComplete()) { warn = "Fill in conference, location, and how many people."; render(); return; }
       state.dayClosed = dayKey(new Date());
+      state.nextN = 1;
+      state.sessionStartedAt = new Date().toISOString();
       dayEditing = false;
+      save();
+      render();
+      return;
+    }
+    if (act === "value-unknown") {
+      draft.valueUnknown = !draft.valueUnknown;
+      if (draft.valueUnknown) draft.valueEur = "";
+      save();
+      render();
+      return;
+    }
+    if (act === "value-clear") {
+      draft.valueUnknown = false;
+      draft.valueEur = "";
       save();
       render();
       return;
@@ -529,7 +564,7 @@
         sessionName: row.sessionName || "", learned: row.learned || "",
         sessionMet: row.sessionMet || "", sessionContacts: row.sessionContacts || "", sessionReconnect: row.sessionReconnect || "", enjoyed: row.enjoyed || "",
         breakMet: row.breakMet || "", breakContacts: row.breakContacts || "", breakReconnect: row.breakReconnect || "",
-        valueEur: row.valueEur || "", sellBuy: row.sellBuy || "", notes: row.notes || ""
+        valueEur: row.valueUnknown ? "" : (row.valueEur || ""), valueUnknown: !!row.valueUnknown, sellBuy: row.sellBuy || "", notes: row.notes || ""
       };
       screen = "form";
       render();
@@ -555,7 +590,7 @@
     }
     if (act === "all-txt" || act === "all-csv" || act === "all-mail") {
       var namesAll = allNames();
-      var all = state.interviews.slice().sort(function (a, b) { return a.n - b.n; });
+      var all = state.interviews.slice().sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : a.n - b.n; });
       if (act === "all-txt") download(namesAll.txt, txtAll(all), "text/plain");
       if (act === "all-csv") download(namesAll.csv, "\ufeff" + csvText(all), "text/csv");
       if (act === "all-mail") emailFiles(namesAll.txt, txtAll(all), namesAll.csv);
@@ -573,6 +608,10 @@
     if (ev.target && (ev.target.id === "sheetDay" || ev.target.id === "sheetConf")) return;
     if (ev.target && ev.target.closest && ev.target.closest(".scale")) markEnjoyed(ev.target);
     readTexts();
+    if (ev.target && ev.target.id === "valueEur" && String(ev.target.value || "").trim()) {
+      var unknownBtn = document.querySelector('[data-act="value-unknown"]');
+      if (unknownBtn) unknownBtn.setAttribute("aria-pressed", "false");
+    }
   }
   function onChange(ev) {
     if (ev.target && ev.target.closest && ev.target.closest(".scale")) { markEnjoyed(ev.target); readTexts(); return; }

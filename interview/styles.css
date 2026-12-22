@@ -76,8 +76,10 @@ textarea { min-height: 72px; resize: vertical; }
 .scale:not(.is-set) input[type="range"]::-webkit-slider-thumb { background: #a8a29e; }
 .scale:not(.is-set) input[type="range"]::-moz-range-thumb { background: #a8a29e; }
 .scale .btn { flex: 0 0 auto; }
-.eur { display: flex; align-items: center; gap: 8px; }
-.eur span { font-size: 20px; font-weight: 800; }
+.eur { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.eur span { font-size: 20px; font-weight: 800; flex: 0 0 auto; }
+.eur input { flex: 1 1 auto; min-width: 0; width: auto; }
+.eur .chip, .eur .btn { flex: 0 0 auto; white-space: nowrap; min-height: 36px; padding: 4px 8px; font-size: 13px; }
 .card {
   border: 1px solid #e7e5e4;
   border-radius: 10px;
