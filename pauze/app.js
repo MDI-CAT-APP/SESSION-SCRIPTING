@@ -43,7 +43,7 @@
     { id: "product", label: "Product" },
     { id: "presentation", label: "A presentation" },
     { id: "speaker", label: "A speaker" },
-    { id: "divers", label: "Fait divers" },
+    { id: "divers", label: "Non job topic" },
     { id: "other", label: "Other" }
   ];
   var AGES = [{ id: "u", code: "<30", label: "<30" }, { id: "m", code: "30-50", label: "30–50" }, { id: "o", code: "50+", label: "50+" }];
@@ -64,6 +64,11 @@
     { id: "motivation", label: "Motivation" },
     { id: "boss", label: "Boss sent me" },
     { id: "other", label: "Other" }
+  ];
+  var VALUES = [
+    { id: "learning", label: "Learning", short: "Learn" },
+    { id: "networking", label: "Networking", short: "Netw." },
+    { id: "motivation", label: "Motivation", short: "Mot." }
   ];
   var NOT_IN = [
     { id: "topic", label: "No topic for me" },
@@ -134,28 +139,39 @@
     if (typeof v === "string" && /^(10|[1-9])$/.test(v)) return Number(v);
     return "-";
   }
-  function energySummary(list) {
-    var sum = 0;
-    var answered = 0;
-    var unset = 0;
-    list.forEach(function (o) {
-      if (o.energy === "-") unset += 1;
-      else { sum += o.energy; answered += 1; }
+  function personLabel(p, index) {
+    p = p || {};
+    var g = p.g === "V" ? "W" : p.g;
+    var age = byId(AGES, p.a);
+    if ((g === "M" || g === "W") && age) return (g === "M" ? "Man " : "Woman ") + age.label;
+    return "Person " + (index + 1);
+  }
+  function valueLabel(id) {
+    var item = byId(VALUES, id);
+    return item ? item.label : "";
+  }
+  function normValues(raw, count) {
+    var src = Array.isArray(raw) ? raw : [];
+    var out = [];
+    for (var i = 0; i < count; i++) out.push(byId(VALUES, src[i]) ? src[i] : "");
+    return out;
+  }
+  function valueLine(o) {
+    var bits = [];
+    (o.persons || []).forEach(function (p, i) {
+      var label = valueLabel((o.personValues || [])[i]);
+      if (label) bits.push(personLabel(p, i) + ": " + label);
     });
-    var avg = answered ? String(Math.round((sum / answered) * 10) / 10) : "—";
-    return "Energy avg " + avg + " · - " + unset;
+    return bits.join("; ");
   }
-  function energyRow() {
-    var set = part2Answers.energySet;
-    var shown = set ? String(part2Answers.energy) : "-";
-    var val = set ? part2Answers.energy : 5;
-    return '<div class="energy"><p class="lbl">My energy level is</p><span class="n" id="energyRead">' + esc(shown) + '</span><input id="energy" type="range" min="0" max="10" step="1" value="' + val + '"></div>';
-  }
-  function touchEnergy(el) {
-    part2Answers.energySet = true;
-    part2Answers.energy = Number(el.value);
-    var read = document.getElementById("energyRead");
-    if (read) read.textContent = String(part2Answers.energy);
+  function valueCounts(list) {
+    var counts = { learning: 0, networking: 0, motivation: 0 };
+    list.forEach(function (o) {
+      (o.personValues || []).forEach(function (id) {
+        if (counts[id] != null) counts[id] += 1;
+      });
+    });
+    return counts;
   }
 
   function orderedTalks(ids) {
@@ -213,9 +229,10 @@
       note: o.note || "", observationNote: o.observationNote || "", topicOther: o.topicOther || "", breakType: normBreak(o.breakType),
       sessionBreak: byId(SESSION_BREAKS, o.sessionBreak) ? o.sessionBreak : "",
       mainReason: o.mainReason || "", mainReasonOther: o.mainReason === "other" ? (o.mainReasonOther || "") : "",
+      personValues: normValues(o.personValues, persons.length),
       notInSession: normBreak(o.breakType) === "during" && byId(NOT_IN, o.notInSession) ? o.notInSession : "",
       notInSessionOther: normBreak(o.breakType) === "during" && o.notInSession === "other" ? (o.notInSessionOther || "") : "",
-      energy: energyValue(o.energy),
+      energy: o.energy == null || o.energy === "" ? "" : energyValue(o.energy),
       conference: o.conference, location: o.location, date: o.date
     };
   }
@@ -268,7 +285,7 @@
   function blankDraft() {
     var breakType = ensureBreak();
     return {
-      groupSize: 0, persons: [], conversations: [], activity: "", deviceDetail: "", note: "", observationNote: "",
+      groupSize: 0, persons: [], personValues: [], conversations: [], activity: "", deviceDetail: "", note: "", observationNote: "",
       topic: "", topicOther: "", breakType: breakType, split: false,
       sessionBreak: ""
     };
@@ -276,6 +293,9 @@
   function syncPersons() {
     while (draft.persons.length < draft.groupSize) draft.persons.push({ g: "", a: "" });
     draft.persons.length = draft.groupSize;
+    if (!draft.personValues) draft.personValues = [];
+    while (draft.personValues.length < draft.groupSize) draft.personValues.push("");
+    draft.personValues.length = draft.groupSize;
   }
   function whyNotReady() {
     if (!draft) return "Nothing to save.";
@@ -327,7 +347,8 @@
     var obs = (session.observations || []).map(normObs);
     var when = session.closedAt ? new Date(session.closedAt) : new Date();
     var lines = ["Break Conversation Survey", "For research only", "", headerLine(session.conference, session.location, longDate(when)), "Observations: " + obs.length, "", "TOTALS"];
-    var act = {}, top = {}, br = {}, duringReasons = {}, duringN = 0, reasons = {}, away = {}, energySum = 0, energyN = 0, energyUnset = 0, g = { m: 0, f: 0, u: 0, mid: 0, o: 0 }, sizeSum = 0;
+    var act = {}, top = {}, br = {}, duringReasons = {}, duringN = 0, reasons = {}, away = {}, energySum = 0, energyN = 0, energyUnset = 0, energySeen = 0, g = { m: 0, f: 0, u: 0, mid: 0, o: 0 }, sizeSum = 0;
+    var values = valueCounts(obs);
     obs.forEach(function (o) {
       var parts = activityParts(o);
       if (!parts.length) act["—"] = (act["—"] || 0) + 1;
@@ -346,8 +367,11 @@
       sizeSum += o.groupSize || 0;
       if (byId(REASONS, o.mainReason)) reasons[o.mainReason] = (reasons[o.mainReason] || 0) + 1;
       if (byId(NOT_IN, o.notInSession)) away[o.notInSession] = (away[o.notInSession] || 0) + 1;
-      if (o.energy === "-") energyUnset += 1;
-      else { energySum += o.energy; energyN += 1; }
+      if (o.energy !== "") {
+        energySeen += 1;
+        if (o.energy === "-") energyUnset += 1;
+        else { energySum += o.energy; energyN += 1; }
+      }
     });
     lines.push("Average group size: " + (obs.length ? String(Math.round((sizeSum / obs.length) * 10) / 10) : "—"));
     lines.push("Break type:");
@@ -364,12 +388,18 @@
     Object.keys(top).forEach(function (k) { lines.push("  " + k + ": " + top[k]); });
     if (!Object.keys(top).length) lines.push("  —");
     lines.push("At this gathering:");
-    REASONS.forEach(function (item) { lines.push("  " + item.label + ": " + (reasons[item.id] || 0)); });
+    VALUES.forEach(function (item) { lines.push("  " + item.label + ": " + (values[item.id] || 0)); });
+    if (obs.some(function (o) { return !!o.mainReason; })) {
+      lines.push("Earlier gathering answers:");
+      REASONS.forEach(function (item) { lines.push("  " + item.label + ": " + (reasons[item.id] || 0)); });
+    }
     lines.push("Why not in the sessions:");
     NOT_IN.forEach(function (item) { lines.push("  " + item.label + ": " + (away[item.id] || 0)); });
-    lines.push("Energy level:");
-    lines.push("  Average: " + (energyN ? String(Math.round((energySum / energyN) * 10) / 10) : "—"));
-    lines.push("  -: " + energyUnset);
+    if (energySeen) {
+      lines.push("Energy level:");
+      lines.push("  Average: " + (energyN ? String(Math.round((energySum / energyN) * 10) / 10) : "—"));
+      lines.push("  -: " + energyUnset);
+    }
     lines.push("Gender: men " + g.m + ", women " + g.f);
     lines.push("Age: <30 " + g.u + ", 30–50 " + g.mid + ", 50+ " + g.o);
     lines.push("", "OBSERVATIONS");
@@ -383,11 +413,12 @@
       if (o.observationNote) lines.push("  observation note: " + o.observationNote);
       if (o.topic) lines.push("  Conversation about: " + (labelOf(TOPICS, o.topic) || o.topic));
       if (o.topicOther) lines.push("  other: " + o.topicOther);
-      if (o.mainReason) lines.push("  at this gathering: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
+      if (valueLine(o)) lines.push("  at this gathering: " + valueLine(o));
+      if (o.mainReason) lines.push("  earlier gathering answer: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
       if (o.mainReasonOther) lines.push("  main reason other: " + o.mainReasonOther);
       if (o.notInSession) lines.push("  why not in the sessions: " + (labelOf(NOT_IN, o.notInSession) || o.notInSession));
       if (o.notInSessionOther) lines.push("  why not in the sessions other: " + o.notInSessionOther);
-      lines.push("  energy: " + o.energy);
+      if (o.energy !== "") lines.push("  energy: " + o.energy);
     });
     lines.push("");
     return lines.join("\n");
@@ -399,7 +430,7 @@
     return t;
   }
   function buildCsv(session) {
-    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic", "device_detail", "note", "topic_other", "break_type", "session_break_type", "observation_note", "main_reason", "main_reason_other", "not_in_session_reason", "not_in_session_other", "energy_level"];
+    var head = ["timestamp", "conference", "location", "group_size", "conversation", "persons", "n_male", "n_female", "n_u30", "n_30_50", "n_50p", "activity", "topic", "device_detail", "note", "topic_other", "break_type", "session_break_type", "observation_note", "main_reason", "main_reason_other", "person_values", "value_1", "value_2", "value_3", "value_4", "value_5", "value_6", "not_in_session_reason", "not_in_session_other", "energy_level"];
     var lines = [head.join(",")];
     (session.observations || []).map(normObs).forEach(function (o) {
       var n = counts(o);
@@ -421,9 +452,16 @@
         csvCell(o.observationNote || ""),
         csvCell(labelOf(REASONS, o.mainReason)),
         csvCell(o.mainReasonOther || ""),
+        csvCell(valueLine(o)),
+        csvCell(valueLabel((o.personValues || [])[0])),
+        csvCell(valueLabel((o.personValues || [])[1])),
+        csvCell(valueLabel((o.personValues || [])[2])),
+        csvCell(valueLabel((o.personValues || [])[3])),
+        csvCell(valueLabel((o.personValues || [])[4])),
+        csvCell(valueLabel((o.personValues || [])[5])),
         csvCell(labelOf(NOT_IN, o.notInSession)),
         csvCell(o.notInSessionOther || ""),
-        o.energy === "-" ? "-" : String(o.energy)
+        o.energy === "" ? "" : (o.energy === "-" ? "-" : String(o.energy))
       ].join(","));
     });
     return lines.join("\r\n") + "\r\n";
@@ -456,11 +494,12 @@
     if (deviceLine) lines.push("Device: " + deviceLine);
     lines.push("Conversation about: " + (labelOf(TOPICS, o.topic) || ""));
     if (o.observationNote) lines.push("Note: " + o.observationNote);
-    if (o.mainReason) lines.push("At this gathering: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
+    if (valueLine(o)) lines.push("At this gathering: " + valueLine(o));
+    if (o.mainReason) lines.push("Earlier gathering answer: " + (labelOf(REASONS, o.mainReason) || o.mainReason));
     if (o.mainReasonOther) lines.push("Main reason other: " + o.mainReasonOther);
     if (o.notInSession) lines.push("Why not in the sessions: " + (labelOf(NOT_IN, o.notInSession) || o.notInSession));
     if (o.notInSessionOther) lines.push("Why not in the sessions other: " + o.notInSessionOther);
-    lines.push("Energy level: " + o.energy);
+    if (o.energy !== "") lines.push("Energy level: " + o.energy);
     lines.push("Notes: " + [o.note, o.topicOther].filter(Boolean).join(" — "));
     lines.push("");
     return lines.join("\n");
@@ -521,7 +560,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">V0.35</span>'; }
+  function ver() { return '<span class="ver">V0.36</span>'; }
   function activityText(o) {
     return activityParts(o).join("; ");
   }
@@ -595,8 +634,21 @@
       part2Block() + "</div>" +
       dock("Save", "save");
   }
+  function valueRows(persons, values) {
+    if (!persons || !persons.length) return "";
+    var rows = persons.map(function (p, i) {
+      var chosen = (values && values[i]) || "";
+      var btns = VALUES.map(function (item) {
+        return '<button type="button" class="mini" data-val="' + item.id + '" data-i="' + i + '" aria-pressed="' + (chosen === item.id ? "true" : "false") + '">' + item.short + "</button>";
+      }).join("");
+      return '<div class="pval"><span class="who">' + esc(personLabel(p, i)) + '</span><div class="btns">' + btns + "</div></div>";
+    }).join("");
+    return '<p class="lbl">At this gathering: What creates most value for you?</p><div class="pvals">' + rows + "</div>";
+  }
   function part2Block() {
-    var blocks = part2Questions(draft).map(function (q) {
+    syncPersons();
+    var blocks = valueRows(draft.persons, draft.personValues);
+    blocks += part2Questions(draft).filter(function (q) { return q.id !== "mainReason"; }).map(function (q) {
       var chosen = part2Answers[q.id] || "";
       var tiles = q.options.map(function (opt) {
         return tile("data-part", q.id + ":" + opt.id, chosen === opt.id, opt.label, "");
@@ -605,14 +657,14 @@
       if (q.otherKey && chosen === "other") {
         extra = '<input id="' + q.otherKey + '" class="note" type="text" placeholder="Other" value="' + esc(part2Answers[q.otherKey] || "") + '" autocomplete="off">';
       }
-      var block = '<p class="lbl">' + esc(q.prompt) + '</p><div class="part2q">' + tiles + "</div>" + extra;
-      if (q.id === "mainReason") block += energyRow();
-      return block;
+      return '<p class="lbl">' + esc(q.prompt) + '</p><div class="part2q">' + tiles + "</div>" + extra;
     }).join("");
     return blocks;
   }
   function viewPart2() {
-    var blocks = part2Questions(part2Obs).map(function (q) {
+    var persons = (part2Obs && part2Obs.persons) || [];
+    var blocks = valueRows(persons, draft && draft.personValues);
+    blocks += part2Questions(part2Obs).filter(function (q) { return q.id !== "mainReason"; }).map(function (q) {
       var chosen = part2Answers[q.id] || "";
       var tiles = q.options.map(function (opt) {
         return tile("data-part", q.id + ":" + opt.id, chosen === opt.id, opt.label, "");
@@ -621,9 +673,7 @@
       if (q.otherKey && chosen === "other") {
         extra = '<input id="' + q.otherKey + '" class="note" type="text" placeholder="Other" value="' + esc(part2Answers[q.otherKey] || "") + '" autocomplete="off">';
       }
-      var block = '<p class="lbl">' + esc(q.prompt) + '</p><div class="part2q">' + tiles + "</div>" + extra;
-      if (q.id === "mainReason") block += energyRow();
-      return block;
+      return '<p class="lbl">' + esc(q.prompt) + '</p><div class="part2q">' + tiles + "</div>" + extra;
     }).join("");
     return '<div class="row"><h1>Break Conversation Survey</h1>' + ver() + '</div><div class="grow">' + blocks + "</div>" +
       '<div class="dock"><div class="dock-btns"><button type="button" class="btn" data-act="part2-skip">Skip</button><button type="button" class="btn primary" data-act="part2-save">Save</button></div></div>';
@@ -645,21 +695,23 @@
     var d = new Date(o.at);
     var split = countKinds(all.map(function (item) { return item.obs; }));
     var detail = labelOf(SESSION_BREAKS, o.sessionBreak) ? esc(labelOf(SESSION_BREAKS, o.sessionBreak)) + "<br>" : "";
-    var reasonLine = REASONS.map(function (item) {
-      return item.label + " " + all.filter(function (row) { return row.obs.mainReason === item.id; }).length;
+    var countsNow = valueCounts(all.map(function (row) { return row.obs; }));
+    var reasonLine = VALUES.map(function (item) {
+      return item.label + " " + countsNow[item.id];
     }).join(" · ");
-    var energyLine = energySummary(all.map(function (row) { return row.obs; }));
     var awayLine = NOT_IN.map(function (item) {
       return item.label + " " + all.filter(function (row) { return row.obs.notInSession === item.id; }).length;
     }).join(" · ");
+    var values = valueLine(o);
     return bar("Overview") + '<p class="sub">' + (listAt + 1) + " / " + all.length + "</p>" +
       '<p class="sub">Breaks ' + split.breaks + " · During sessions " + split.during + "</p>" +
       '<p class="sub">' + esc(reasonLine) + "</p>" +
       '<p class="sub">' + esc(awayLine) + "</p>" +
-      '<p class="sub">' + esc(energyLine) + "</p>" +
       '<div class="card"><strong>' + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " · group " + o.groupSize + " · " + esc(labelOf(BREAKS, o.breakType) || "—") + "</strong>" +
       detail +
-      esc(activityText(o) || "—") + (o.topic ? "<br>" + esc(labelOf(TOPICS, o.topic)) : "") + "</div>" +
+      esc(activityText(o) || "—") + (o.topic ? "<br>" + esc(labelOf(TOPICS, o.topic)) : "") +
+      (values ? "<br>" + esc(values) : "") +
+      (o.mainReason ? "<br>" + esc(labelOf(REASONS, o.mainReason) || o.mainReason) : "") + "</div>" +
       '<button type="button" class="btn" data-act="del" data-sid="' + esc(item.session.id) + '" data-oid="' + esc(item.raw.id) + '">Delete</button>' +
       '<div class="nav"><button type="button" class="btn" data-act="prev">Previous</button><button type="button" class="btn" data-act="next">Next</button></div>';
   }
@@ -712,7 +764,7 @@
   }
 
   function onClick(ev) {
-    var t = ev.target.closest("[data-act],[data-size],[data-kind],[data-activity],[data-mobile],[data-topic],[data-break],[data-part]");
+    var t = ev.target.closest("[data-act],[data-size],[data-kind],[data-val],[data-activity],[data-mobile],[data-topic],[data-break],[data-part]");
     if (!t) return;
     readNote();
     if (t.getAttribute("data-act") !== "save") formError = "";
@@ -730,6 +782,15 @@
     if (t.hasAttribute("data-kind")) {
       var person = draft.persons[Number(t.getAttribute("data-i"))];
       if (person) person[t.getAttribute("data-kind") === "g" ? "g" : "a"] = t.getAttribute("data-v");
+      render();
+      return;
+    }
+    if (t.hasAttribute("data-val")) {
+      if (!draft) return;
+      syncPersons();
+      var vi = Number(t.getAttribute("data-i"));
+      var vv = t.getAttribute("data-val");
+      if (vi >= 0 && vi < draft.personValues.length) draft.personValues[vi] = draft.personValues[vi] === vv ? "" : vv;
       render();
       return;
     }
@@ -891,13 +952,13 @@
       sessionBreak: "",
       mainReason: "",
       mainReasonOther: "",
+      personValues: [],
       notInSession: "",
-      notInSessionOther: "",
-      energy: part2Answers.energySet ? part2Answers.energy : "-"
+      notInSessionOther: ""
     };
     if (keep) {
-      obs.mainReason = part2Answers.mainReason || "";
-      obs.mainReasonOther = obs.mainReason === "other" ? (part2Answers.mainReasonOther || "") : "";
+      syncPersons();
+      obs.personValues = (draft.personValues || []).slice(0, draft.groupSize);
       if (normBreak(obs.breakType) === "during") {
         obs.notInSession = part2Answers.notInSession || "";
         obs.notInSessionOther = obs.notInSession === "other" ? (part2Answers.notInSessionOther || "") : "";
@@ -954,14 +1015,10 @@
     var el = ev.target;
     if (el && el.scrollIntoView) setTimeout(function () { el.scrollIntoView({ block: "nearest" }); }, 80);
   });
-  document.getElementById("app").addEventListener("pointerdown", function (ev) {
-    if (ev.target && ev.target.id === "energy") touchEnergy(ev.target);
-  });
   document.getElementById("app").addEventListener("input", function (ev) {
     readDay();
     readNote();
     readPart2();
-    if (ev.target && ev.target.id === "energy") touchEnergy(ev.target);
   });
   if (state.setupDay === todayKey()) screen = "home";
   if (window.visualViewport) {
