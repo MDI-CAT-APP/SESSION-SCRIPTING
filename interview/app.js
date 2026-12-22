@@ -240,11 +240,6 @@
     if (record && record.valueUnknown) return "Don't know";
     return record && record.valueEur ? record.valueEur : "";
   }
-  function sessionCount() {
-    var start = state.sessionStartedAt || "";
-    if (!start) return state.interviews.length;
-    return state.interviews.filter(function (record) { return String(record.at || "") >= start; }).length;
-  }
   function challengeList(record) {
     return Array.isArray(record && record.challenges) ? record.challenges : [];
   }
@@ -295,16 +290,12 @@
       ? '<p class="screen-title">New Contacts Survey</p>'
       : "";
     var home = !back && title === "New Contacts Survey" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.20</span></div>';
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.21</span></div>';
   }
   function home() {
-    var n = sessionCount();
     return head("New Contacts Survey") +
       dayFields() +
       '<button type="button" class="btn primary" data-act="new">New interview</button>' +
-      '<button type="button" class="btn xl primary" data-act="sheet">Save day spreadsheet</button>' +
-      '<div class="nav"><button type="button" class="btn" data-act="list">Saved interviews (' + n + ')</button></div>' +
-      '<div class="nav"><button type="button" class="btn" data-act="all-txt">All .txt</button><button type="button" class="btn" data-act="all-csv">All .csv</button><button type="button" class="btn" data-act="all-mail">Email</button></div>' +
       (warn ? '<p class="warn">' + esc(warn) + "</p>" : "");
   }
   function form() {
