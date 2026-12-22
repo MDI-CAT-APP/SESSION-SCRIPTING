@@ -344,12 +344,12 @@
       ? '<p class="screen-title">New Contacts Survey</p>'
       : "";
     var home = !back && title === "New Contacts Survey" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.24</span></div>';
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.25</span></div>';
   }
   function home() {
     return head("New Contacts Survey") +
       dayFields() +
-      '<button type="button" class="btn primary" data-act="new">New \'New-Contacts Survey\'</button>' +
+      '<button type="button" class="btn primary" data-act="new">New New-Contact Interview</button>' +
       (warn ? '<p class="warn">' + esc(warn) + "</p>" : "");
   }
   function form() {
