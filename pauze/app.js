@@ -561,7 +561,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">V0.37</span>'; }
+  function ver() { return '<span class="ver">V0.38</span>'; }
   function activityText(o) {
     return activityParts(o).join("; ");
   }
@@ -578,9 +578,8 @@
   function dock(label, act) {
     var msg = formError ? '<p class="warn">' + esc(formError) + "</p>" : "";
     var general = '<label class="lbl" for="obsNote">Note</label><input id="obsNote" class="note" type="text" placeholder="Anything special? (optional)" value="' + esc((draft && draft.observationNote) || "") + '" autocomplete="off">';
-    var skip = act === "save" ? '<button type="button" class="btn" data-act="part2-skip">Skip</button>' : "";
     return '<div class="dock">' + general + msg +
-      '<div class="dock-btns"><button type="button" class="btn ghost" data-act="back">Back</button>' + skip + '<button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div></div>";
+      '<div class="dock-btns"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn primary" data-act="' + act + '">' + label + "</button></div></div>";
   }
   function tile(attr, id, on, label, hint) {
     return '<button type="button" class="tile" ' + attr + '="' + esc(id) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + (hint ? "<small>" + esc(hint) + "</small>" : "") + "</button>";
@@ -677,7 +676,7 @@
       return '<p class="lbl">' + esc(q.prompt) + '</p><div class="part2q">' + tiles + "</div>" + extra;
     }).join("");
     return '<div class="row"><h1>Break Conversation Survey</h1>' + ver() + '</div><div class="grow">' + blocks + "</div>" +
-      '<div class="dock"><div class="dock-btns"><button type="button" class="btn" data-act="part2-skip">Skip</button><button type="button" class="btn primary" data-act="part2-save">Save</button></div></div>';
+      '<div class="dock"><div class="dock-btns"><button type="button" class="btn primary" data-act="part2-save">Save</button></div></div>';
   }
   function viewTopic() {
     var tiles = TOPICS.map(function (item) { return tile("data-topic", item.id, draft.topic === item.id, item.label, ""); }).join("");
@@ -885,8 +884,7 @@
       render();
       return;
     }
-    if (act === "save" || act === "part2" || act === "part2-save") { commitObs(true); return; }
-    if (act === "part2-skip") { commitObs(false); return; }
+    if (act === "save" || act === "part2" || act === "part2-save") { commitObs(); return; }
     if (act === "del") {
       var sess = sessionById(t.getAttribute("data-sid"));
       var oid = t.getAttribute("data-oid");
@@ -922,7 +920,7 @@
     part2Obs = null;
     part2Answers = { mainReason: "", mainReasonOther: "", notInSession: "", notInSessionOther: "", energySet: false, energy: null };
   }
-  function commitObs(keep) {
+  function commitObs() {
     readNote();
     readPart2();
     var why = whyNotReady();
@@ -957,13 +955,11 @@
       notInSession: "",
       notInSessionOther: ""
     };
-    if (keep) {
-      syncPersons();
-      obs.personValues = (draft.personValues || []).slice(0, draft.groupSize);
-      if (normBreak(obs.breakType) === "during") {
-        obs.notInSession = part2Answers.notInSession || "";
-        obs.notInSessionOther = obs.notInSession === "other" ? (part2Answers.notInSessionOther || "") : "";
-      }
+    syncPersons();
+    obs.personValues = (draft.personValues || []).slice(0, draft.groupSize);
+    if (normBreak(obs.breakType) === "during") {
+      obs.notInSession = part2Answers.notInSession || "";
+      obs.notInSessionOther = obs.notInSession === "other" ? (part2Answers.notInSessionOther || "") : "";
     }
     session.observations.push(obs);
     var n = session.observations.length;
