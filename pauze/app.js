@@ -561,7 +561,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">V0.41</span>'; }
+  function ver() { return '<span class="ver">V0.42</span>'; }
   function activityText(o) {
     return activityParts(o).join("; ");
   }
@@ -602,8 +602,7 @@
   function viewHome() {
     return '<div class="row app-head"><h1>Break Conversation Survey</h1>' + ver() + "</div>" +
       '<button type="button" class="place" data-act="edit-day">' + esc(placeLabel()) + "</button>" +
-      '<button type="button" class="btn primary big" data-act="new">New break observation</button>' +
-      '<div class="nav"><button type="button" class="btn" data-act="list">Overview</button><button type="button" class="btn" data-act="finish">Finish session</button></div>';
+      '<button type="button" class="btn primary big start-survey" data-act="new">NEW BREAK CONVERSATION SURVEY</button>';
   }
   function viewBreak() {
     var chosen = draft ? draft.breakType : state.breakType;

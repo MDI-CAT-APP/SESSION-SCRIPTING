@@ -77,6 +77,14 @@ input[type="text"] {
 .btn { min-height: 34px; font-size: 14px; }
 .btn.primary { background: #0e4a4c; color: #fff; border-color: #0e4a4c; }
 .btn.big { min-height: 52px; font-size: 17px; }
+.btn.start-survey {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 14px;
+  line-height: 1.15;
+  padding: 8px 6px;
+  white-space: nowrap;
+}
 .btn.ghost { background: transparent; min-height: 28px; font-size: 13px; padding: 0 8px; }
 .place, .break-label {
   appearance: none;
