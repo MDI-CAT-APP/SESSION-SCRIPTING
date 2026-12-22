@@ -561,7 +561,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">V0.42</span>'; }
+  function ver() { return '<span class="ver">V0.43</span>'; }
   function activityText(o) {
     return activityParts(o).join("; ");
   }
@@ -593,15 +593,15 @@
   }
 
   function viewDay() {
-    var title = dayEdit ? '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>Today</h1>' + ver() + "</div>" : '<div class="row"><h1>Break Conversation Survey</h1>' + ver() + "</div>";
+    var title = dayEdit ? '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>Today</h1>' + ver() + "</div>" : '<div class="row app-head"><h1 class="home-title">Break Conversation Survey</h1>' + ver() + "</div>";
     return title +
       '<p class="lbl">Gathering</p><input id="conf" type="text" placeholder="E.g. ASE ’27" value="' + esc(state.conference) + '" autocomplete="off">' +
       '<p class="lbl">Location</p><input id="loc" type="text" placeholder="E.g. Belgium" value="' + esc(state.location) + '" autocomplete="off">' +
       nav("Next", "day-ok");
   }
   function viewHome() {
-    return '<div class="row app-head"><h1>Break Conversation Survey</h1>' + ver() + "</div>" +
-      '<button type="button" class="place" data-act="edit-day">' + esc(placeLabel()) + "</button>" +
+    return '<div class="row app-head"><h1 class="home-title">Break Conversation Survey</h1>' + ver() + "</div>" +
+      '<div class="day-sum"><span>' + esc(placeLabel()) + '</span><button type="button" class="btn day-edit" data-act="edit-day">Edit</button></div>' +
       '<button type="button" class="btn primary big start-survey" data-act="new">NEW BREAK CONVERSATION SURVEY</button>';
   }
   function viewBreak() {
