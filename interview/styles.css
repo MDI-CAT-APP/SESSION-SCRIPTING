@@ -122,3 +122,8 @@ select {
   background: #f4f1ea;
   padding-top: 8px;
 }
+
+button,
+button * {
+  font-weight: 400 !important;
+}

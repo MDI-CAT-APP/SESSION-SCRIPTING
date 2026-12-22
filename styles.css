@@ -1637,3 +1637,8 @@ body.modal-open .live-footer { visibility: hidden; }
 }
 
 .modal:focus-visible { outline: none; }
+
+button,
+button * {
+  font-weight: 400 !important;
+}
