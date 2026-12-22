@@ -530,6 +530,14 @@ input:focus, textarea:focus, select:focus {
   color: var(--teal);
   cursor: pointer;
   min-height: 28px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+
+#detailsSummaryText {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .details[open] summary { margin-bottom: 10px; }

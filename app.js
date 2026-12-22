@@ -1873,6 +1873,33 @@
     el.textContent = n ? (n + (n === 1 ? " required field empty" : " required fields empty")) : "";
   }
 
+  function detailsSpeakerText(text) {
+    return String(text || "")
+      .split(/\r?\n/)
+      .map(function (line) { return line.trim(); })
+      .filter(Boolean)
+      .join(", ");
+  }
+
+  function detailsHeaderText(title, speakers) {
+    var titleText = String(title || "").trim();
+    var speakerText = detailsSpeakerText(speakers);
+    if (titleText && speakerText) return titleText + " · " + speakerText;
+    if (titleText) return titleText;
+    if (speakerText) return speakerText;
+    return "Session details";
+  }
+
+  function syncDetailsHeader(session) {
+    var el = $("detailsSummaryText");
+    if (!el) return;
+    var title = session ? session.title : "";
+    var speakers = session ? session.speakers : "";
+    if ($("liveTitle") && document.activeElement === $("liveTitle")) title = $("liveTitle").value;
+    if ($("liveSpeakers") && document.activeElement === $("liveSpeakers")) speakers = $("liveSpeakers").value;
+    el.textContent = detailsHeaderText(title, speakers);
+  }
+
   var dayUserOpen = null;
   var dayForId = null;
   var daySyncing = false;
@@ -1917,6 +1944,7 @@
     if (wantOpen) details.setAttribute("open", "");
     else details.removeAttribute("open");
     detailsSyncing = false;
+    syncDetailsHeader(session);
   }
 
   function showEmptyFields(items) {
@@ -2771,6 +2799,7 @@
     syncEmptyCount(session);
     syncDayCard(session);
     syncDetailsCard(session);
+    syncDetailsHeader(session);
   }
 
   function renderReport(session) {
@@ -3037,6 +3066,7 @@
     save();
     syncEmptyCount(session);
     syncDayCard(session);
+    syncDetailsHeader(session);
     if (document.body.dataset.view === "live") renderStrip(session);
   }
 
