@@ -31,25 +31,25 @@
   };
   var COLUMNS = [
     ["interview_number", "Interview number", function (r) { return String(r.n); }],
-    ["timestamp", "Date and time", function (r) { return stamp(new Date(r.at)); }],
+    ["timestamp", "Date time", function (r) { return stamp(new Date(r.at)); }],
     ["conference", "Conference name", function (r) { return r.conference || ""; }],
     ["location", "Location", function (r) { return r.location || ""; }],
-    ["attendee_count", "How many people at the conference in total", function (r) { return r.people || ""; }],
+    ["attendee_count", "Attendee count", function (r) { return r.people || ""; }],
     ["gender", "Gender", function (r) { return r.gender || ""; }],
     ["age", "Age", function (r) { return r.age || ""; }],
-    ["stranger_comfort", "When you are standing alone at an event like this, how comfortable are you with walking up to a stranger and starting a conversation?", function (r) { return r.strangerComfort || ""; }],
-    ["network_challenges", "What is, for you, the main challenge in 'networking'?", function (r) { return challengeExport(r); }],
-    ["network_challenge_other", "Other", function (r) { return challengeOtherText(r); }],
+    ["stranger_comfort", "Stranger comfort", function (r) { return r.strangerComfort || ""; }],
+    ["network_challenges", "Networking challenge", function (r) { return challengeExport(r); }],
+    ["network_challenge_other", "Other challenge", function (r) { return challengeOtherText(r); }],
     ["session_name", "Session name", function (r) { return r.sessionName || ""; }],
-    ["learned_from_participants", "Did you learn something from other participants in that session?", function (r) { return r.learned || ""; }],
-    ["session_new_people", "How many NEW people did you meet in that session?", function (r) { return r.sessionMet || ""; }],
-    ["session_contacts_exchanged", "With how many did you exchange contact details?", function (r) { return r.sessionContacts || ""; }],
-    ["session_reconnect", "With how many do you plan or hope to reconnect?", function (r) { return r.sessionReconnect || ""; }],
-    ["breaks_new_people", "How many NEW people did you meet during the breaks until now?", function (r) { return r.breakMet || ""; }],
-    ["breaks_contacts_exchanged", "With how many did you exchange contact details?", function (r) { return r.breakContacts || ""; }],
-    ["breaks_reconnect", "With how many do you plan or hope to reconnect?", function (r) { return r.breakReconnect || ""; }],
-    ["contact_value_eur", "What is the average annual financial value of a good new contact?", function (r) { return valueExport(r); }],
-    ["sell_buy", "Sell / buy", function (r) { return r.sellBuy || ""; }],
+    ["learned_from_participants", "Session learning", function (r) { return r.learned || ""; }],
+    ["session_new_people", "Session new people", function (r) { return r.sessionMet || ""; }],
+    ["session_contacts_exchanged", "Session contacts", function (r) { return r.sessionContacts || ""; }],
+    ["session_reconnect", "Session reconnect", function (r) { return r.sessionReconnect || ""; }],
+    ["breaks_new_people", "Breaks new people", function (r) { return r.breakMet || ""; }],
+    ["breaks_contacts_exchanged", "Breaks contacts", function (r) { return r.breakContacts || ""; }],
+    ["breaks_reconnect", "Breaks reconnect", function (r) { return r.breakReconnect || ""; }],
+    ["contact_value_eur", "Connection value", function (r) { return valueExport(r); }],
+    ["sell_buy", "Sell / Buy", function (r) { return r.sellBuy || ""; }],
     ["notes", "Notes", function (r) { return r.notes || ""; }]
   ];
 
@@ -295,7 +295,7 @@
       ? '<p class="screen-title">New Contacts Survey</p>'
       : "";
     var home = !back && title === "New Contacts Survey" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.18</span></div>';
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.19</span></div>';
   }
   function home() {
     var n = sessionCount();
