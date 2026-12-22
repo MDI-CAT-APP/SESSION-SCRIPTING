@@ -225,3 +225,42 @@ button,
 button * {
   font-weight: 400 !important;
 }
+
+/* Survey/observation page: +2pt (~2.67px) on every text element. Home stays unchanged. */
+html.obs-page h1 { font-size: 17.67px; }
+html.obs-page .ver { font-size: 14.67px; }
+html.obs-page .btn { font-size: 16.67px; }
+html.obs-page .btn.ghost { font-size: 15.67px; }
+html.obs-page .place { font-size: 15.67px; }
+html.obs-page .chip { font-size: 23.07px; }
+html.obs-page .lbl { font-size: 14.67px; }
+html.obs-page .tile { font-size: 13.67px; }
+html.obs-page .person span { font-size: 13.67px; }
+html.obs-page .mini { font-size: 13.67px; }
+html.obs-page .pval .who { font-size: 14.67px; }
+html.obs-page .part2q .tile { font-size: 14.67px; }
+html.obs-page input[type="text"],
+html.obs-page .note { font-size: 18.67px; }
+html.obs-page .warn { font-size: 14.67px; }
+html.obs-page .sub { font-size: 13.67px; }
+.toast { font-size: 18.67px; }
+html.obs-page .person { grid-template-columns: 18px repeat(5, minmax(0, 1fr)); }
+html.obs-page .pval .who {
+  flex: 0 0 108px;
+  width: 108px;
+  white-space: normal;
+  overflow: visible;
+}
+html.obs-page .pval .mini {
+  white-space: normal;
+  line-height: 1.1;
+  min-height: 36px;
+  padding: 2px 2px;
+}
+html.obs-page .part2q .tile {
+  height: auto;
+  max-height: none;
+  min-height: 36px;
+  white-space: normal;
+}
+html.obs-page .mini { min-height: 30px; }

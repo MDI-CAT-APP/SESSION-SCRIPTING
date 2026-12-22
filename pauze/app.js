@@ -561,7 +561,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">V0.43</span>'; }
+  function ver() { return '<span class="ver">V0.44</span>'; }
   function activityText(o) {
     return activityParts(o).join("; ");
   }
