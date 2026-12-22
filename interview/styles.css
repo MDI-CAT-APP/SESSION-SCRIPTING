@@ -134,3 +134,145 @@ button,
 button * {
   font-weight: 400 !important;
 }
+
+/* Interview page matches Break Conversation Survey V0.44 survey-page styling. Home stays unchanged. */
+html.form-page,
+html.form-page body {
+  height: auto;
+  min-height: 100%;
+  overflow: auto;
+}
+#app.form-page {
+  min-height: 100dvh;
+  padding: 8px 8px 6px;
+  gap: 4px;
+}
+html.form-page h1 {
+  margin: 0;
+  font-size: 17.67px;
+  line-height: 1.1;
+  font-weight: 700;
+}
+html.form-page .row { gap: 4px; }
+html.form-page .row h1,
+html.form-page .row .btn { white-space: nowrap; flex: 0 0 auto; }
+html.form-page .ver {
+  margin-left: auto;
+  font-size: 14.67px;
+  font-weight: 800;
+  color: #a8a29e;
+}
+html.form-page .place {
+  margin: 0;
+  font-size: 15.67px;
+  font-weight: 700;
+  color: #0e4a4c;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+html.form-page h2,
+html.form-page .lbl,
+html.form-page .ask,
+html.form-page .other-label {
+  margin: 0;
+  font-size: 14.67px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #1c1917;
+}
+html.form-page h2 { margin-top: 4px; }
+html.form-page .ask { margin: 4px 0 0; }
+html.form-page .btn,
+html.form-page .chip {
+  appearance: none;
+  border: 1px solid #d6d3d1;
+  background: #fff;
+  border-radius: 8px;
+  color: #134e4a;
+}
+html.form-page .btn {
+  min-height: 34px;
+  font-size: 16.67px;
+  padding: 1px 6px;
+}
+html.form-page .btn.ghost {
+  background: transparent;
+  min-height: 28px;
+  font-size: 15.67px;
+  padding: 0 8px;
+}
+html.form-page .btn.primary {
+  background: #0e4a4c;
+  color: #fff;
+  border-color: #0e4a4c;
+}
+html.form-page .chip {
+  min-height: 32px;
+  font-size: 13.67px;
+  line-height: 1.1;
+  padding: 2px 4px;
+}
+html.form-page .chip[aria-pressed="true"] {
+  background: #0e4a4c;
+  color: #fff;
+  border-color: #0e4a4c;
+}
+html.form-page .checks .chip {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  text-align: left;
+  font-size: 14.67px;
+  line-height: 1.15;
+  white-space: normal;
+}
+html.form-page input[type="text"],
+html.form-page input[type="number"],
+html.form-page textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 18.67px;
+  border: 1px solid #d6d3d1;
+  border-radius: 8px;
+  padding: 0 8px;
+  background: #fff;
+  color: #000;
+}
+html.form-page input[type="text"],
+html.form-page input[type="number"] { height: 32px; }
+html.form-page textarea {
+  min-height: 32px;
+  padding: 4px 8px;
+  resize: vertical;
+}
+html.form-page .choice-line { gap: 4px; }
+html.form-page .choice-line .lbl { max-width: 34%; }
+html.form-page .pair,
+html.form-page .ages,
+html.form-page .counts { gap: 4px; }
+html.form-page .scale { gap: 4px; min-height: 36px; }
+html.form-page .scale-end,
+html.form-page .scale-val { font-size: 14.67px; font-weight: 800; }
+html.form-page .eur { gap: 4px; }
+html.form-page .eur span { font-size: 15.67px; font-weight: 800; color: #0e4a4c; }
+html.form-page .eur .chip,
+html.form-page .eur .btn {
+  min-height: 32px;
+  padding: 2px 6px;
+  font-size: 13.67px;
+}
+html.form-page .other-row { gap: 4px; margin-top: 4px; }
+html.form-page .warn { font-size: 14.67px; }
+html.form-page .dock {
+  position: sticky;
+  bottom: 0;
+  background: #f4f1ea;
+  padding: 6px 0 2px;
+}
+html.form-page .dock-btns { display: flex; gap: 6px; }
+html.form-page .dock-btns .btn {
+  flex: 1;
+  min-height: 44px;
+}
+html.form-page .dock-btns .btn.ghost { font-size: 15.67px; }
+html.form-page .dock-btns .btn.primary { font-size: 16.67px; }

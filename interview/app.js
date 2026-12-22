@@ -344,7 +344,26 @@
       ? '<p class="screen-title">New Contacts Survey</p>'
       : "";
     var home = !back && title === "New Contacts Survey" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.26</span></div>';
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.27</span></div>';
+  }
+  function interviewTitle() {
+    var n = editingId ? ((find(editingId) || {}).n || state.nextN) : state.nextN;
+    return "Interview " + n;
+  }
+  function formMetaLine() {
+    var people = String(state.people || "").trim();
+    var bits = [];
+    var conf = String(state.conference || "").trim();
+    var loc = String(state.location || "").trim();
+    if (conf) bits.push(conf);
+    if (loc) bits.push(loc);
+    if (people) bits.push(people + (people === "1" ? " person" : " people"));
+    bits.push(interviewTitle());
+    return bits.join(" · ");
+  }
+  function formHead() {
+    return '<div class="row"><button type="button" class="btn ghost" data-act="back">Back</button><h1>New Contacts Survey</h1><span class="ver">V0.27</span></div>' +
+      '<p class="place">' + esc(formMetaLine()) + "</p>";
   }
   function home() {
     return head("New Contacts Survey") +
@@ -353,9 +372,7 @@
       (warn ? '<p class="warn">' + esc(warn) + "</p>" : "");
   }
   function form() {
-    var title = editingId ? "Interview " + (find(editingId) || {}).n : "Interview " + state.nextN;
-    return head(title || "Interview", true) +
-      dayFields() +
+    return formHead() +
       '<div class="choice-line"><p class="lbl">Gender</p><div class="pair">' + chip("gender", "Male", "Male", draft.gender === "Male") + chip("gender", "Female", "Female", draft.gender === "Female") + "</div></div>" +
       '<div class="choice-line"><p class="lbl">Age</p><div class="ages">' + chip("age", "Under 30", "Under 30", draft.age === "Under 30") + chip("age", "30-50", "30-50", draft.age === "30-50") + chip("age", "50+", "50+", draft.age === "50+") + "</div></div>" +
       '<p class="ask">When you are standing alone at an event like this, how comfortable are you with walking up to a stranger and starting a conversation?</p>' + scaleControl("strangerComfort", draft.strangerComfort, 5, "When you are standing alone at an event like this, how comfortable are you with walking up to a stranger and starting a conversation?") +
@@ -374,7 +391,7 @@
       '<div class="choice-line"><p class="lbl">Sell / buy</p><div class="ages">' + chip("sellBuy", "I sell", "I sell", draft.sellBuy === "I sell") + chip("sellBuy", "I buy", "I buy", draft.sellBuy === "I buy") + chip("sellBuy", "I do both", "I do both", draft.sellBuy === "I do both") + "</div></div>" +
       '<div class="choice-line"><p class="lbl">Notes</p><textarea id="notes">' + esc(draft.notes) + "</textarea></div>" +
       (warn ? '<p class="warn">' + esc(warn) + "</p>" : "") +
-      '<div class="dock"><button type="button" class="btn primary xl" data-act="save">Save</button></div>';
+      '<div class="dock"><div class="dock-btns"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn primary" data-act="save">Save</button></div></div>';
   }
   function find(id) {
     for (var i = 0; i < state.interviews.length; i++) if (state.interviews[i].id === id) return state.interviews[i];
@@ -451,8 +468,11 @@
   }
   function render() {
     var html = screen === "form" ? form() : screen === "list" ? list() : screen === "sheet" ? sheet() : home();
-    document.getElementById("app").innerHTML = html;
-    fitQuestions();
+    var app = document.getElementById("app");
+    app.className = screen === "form" ? "form-page" : "";
+    document.documentElement.classList.toggle("form-page", screen === "form");
+    app.innerHTML = html;
+    if (screen !== "form") fitQuestions();
   }
   function readTexts() {
     var conf = document.getElementById("conf");
