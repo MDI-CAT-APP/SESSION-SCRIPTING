@@ -439,16 +439,14 @@ input:focus, textarea:focus, select:focus {
 
 .btn-primary:disabled { opacity: 0.4; }
 
-.btn-new,
-.send-row .btn-new {
+.btn-new {
   background: #c45100;
   border-color: #c45100;
   color: #fff;
   font-weight: 800;
 }
 
-.btn-new:active,
-.send-row .btn-new:active {
+.btn-new:active {
   background: #a34300;
   border-color: #a34300;
   color: #fff;
@@ -472,29 +470,7 @@ input:focus, textarea:focus, select:focus {
 .btn-block { width: 100%; }
 
 #editSessionBtn { margin-top: 10px; }
-
-.send-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 6px;
-  align-items: stretch;
-  margin-top: 8px;
-}
-
-.send-row .btn {
-  min-height: 44px;
-  width: auto;
-  margin: 0;
-  padding: 6px 8px;
-  font-size: 0.78rem;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-
-.send-row #emailMaartenBtn {
-  width: 100%;
-  font-size: 0.82rem;
-}
+#reportNewBtn { margin-top: 8px; }
 
 .text-btn {
   appearance: none;

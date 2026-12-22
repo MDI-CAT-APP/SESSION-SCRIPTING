@@ -2177,38 +2177,6 @@
     openMailto(session, files);
   }
 
-  function shareReport(session) {
-    var files = buildFiles(session);
-    var packed = [files.txtFile, files.csvFile];
-    var title = "Session Activities Survey: " + (session.title || "session");
-    if (canShareFiles(packed)) {
-      navigator.share({ files: packed, title: title, text: files.txt }).then(function () {
-        clearDirty(session);
-        setStatus("Shared.");
-      }).catch(function (err) {
-        if (err && err.name === "AbortError") return;
-        shareText(files, title);
-      });
-      return;
-    }
-    shareText(files, title);
-  }
-
-  function shareText(files, title) {
-    if (navigator.share) {
-      navigator.share({ title: title, text: files.txt }).then(function () {
-        setStatus("Shared the text report. Use Save CSV if you still need the spreadsheet.");
-      }).catch(function (err) {
-        if (err && err.name === "AbortError") return;
-        copyText(files.txt, true);
-        setStatus("Sharing did not work. The text report was copied.", true);
-      });
-      return;
-    }
-    copyText(files.txt, true);
-    setStatus("Sharing is not available in this browser. The text report was copied.");
-  }
-
   function copyText(value, silent) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(value).then(function () {
@@ -3284,8 +3252,6 @@
       if (button.hasAttribute("data-delete")) askDelete(id);
     });
 
-    $("emailMaartenBtn").addEventListener("click", function () { emailToMaarten(currentSession()); });
-    $("shareBtn").addEventListener("click", function () { shareReport(currentSession()); });
     if (window.visualViewport) window.visualViewport.addEventListener("resize", revealRunTopic);
     $("otherNameCancel").addEventListener("click", closeOtherName);
     $("otherNameOk").addEventListener("click", confirmOtherName);
