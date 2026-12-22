@@ -128,7 +128,7 @@
     return records.map(txtOne).join("\n");
   }
   function download(name, data, mime) {
-    var blob = data instanceof Uint8Array ? new Blob([data], { type: mime }) : new Blob([data], { type: mime + ";charset=utf-8" });
+    var blob = new Blob([data], { type: "application/octet-stream" });
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
@@ -344,7 +344,7 @@
       ? '<p class="screen-title">New Contacts Survey</p>'
       : "";
     var home = !back && title === "New Contacts Survey" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.22</span></div>';
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.23</span></div>';
   }
   function home() {
     return head("New Contacts Survey") +

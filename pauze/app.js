@@ -511,7 +511,7 @@
     return yymmdd(d) + "_break" + (slug ? "_" + slug : "");
   }
   function download(name, text, mime) {
-    var blob = new Blob([text], { type: mime + ";charset=utf-8" });
+    var blob = new Blob([text], { type: "application/octet-stream" });
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
@@ -561,7 +561,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">V0.40</span>'; }
+  function ver() { return '<span class="ver">V0.41</span>'; }
   function activityText(o) {
     return activityParts(o).join("; ");
   }

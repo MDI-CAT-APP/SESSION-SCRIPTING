@@ -2002,7 +2002,7 @@
   }
 
   function clickDownload(job) {
-    var blob = new Blob([(job.bom ? "\ufeff" : "") + job.text], { type: job.mime + ";charset=utf-8" });
+    var blob = new Blob([(job.bom ? "\ufeff" : "") + job.text], { type: "application/octet-stream" });
     var url = URL.createObjectURL(blob);
     var link = document.createElement("a");
     link.href = url;
@@ -2052,7 +2052,7 @@
     session.lastFiles = {
       txtName: files.txtName,
       csvName: files.csvName,
-      method: isIOS() ? "share" : "download",
+      method: "download",
       savedAt: new Date().toISOString()
     };
     session.dirtyExport = false;
@@ -2066,22 +2066,6 @@
   }
 
   function sendExportFiles(session, files) {
-    if (isIOS()) {
-      var packed = [files.txtFile, files.csvFile];
-      if (!canShareFiles(packed)) {
-        showManualSave(session, "This browser cannot save the files on its own. Tap Save to try again.");
-        return;
-      }
-      navigator.share({
-        files: packed,
-        title: "Session Activities Survey — " + COORDINATOR,
-        text: "Save both files to Files, then email them to " + COORDINATOR + ".\n\n" + files.txtName + "\n" + files.csvName
-      }).catch(function (err) {
-        if (err && err.name === "AbortError") return;
-        showManualSave(session, "The files were not saved. Tap Save to try again.");
-      });
-      return;
-    }
     downloadBoth([
       { name: files.txtName, text: files.txt, mime: "text/plain", bom: false },
       { name: files.csvName, text: files.csv, mime: "text/csv", bom: true }
@@ -2091,11 +2075,7 @@
   function autoSaveFiles(session) {
     var files = buildFiles(session);
     rememberFiles(session, files);
-    if (downloadBlocked()) {
-      showManualSave(session, "This browser cannot save the files on its own. Tap Save to try again.");
-      return;
-    }
-    exportNote = { text: "", error: false };
+    exportNote = { text: "Saved to Downloads", error: false };
     session.manualSave = false;
     save();
     render();
