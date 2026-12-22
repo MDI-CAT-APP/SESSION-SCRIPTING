@@ -141,7 +141,7 @@ button.place { font-size: 19px; }
   overflow: hidden;
 }
 .pval .btns { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px; }
-.pval .mini { min-height: 32px; font-size: 12px; padding: 0 2px; }
+.pval .mini { min-height: 32px; font-size: 11px; padding: 0 1px; white-space: nowrap; }
 .ask { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; align-content: start; }
 .ask .tile { height: auto; max-height: none; min-height: 36px; font-size: 11px; line-height: 1.15; white-space: normal; }
 .tile { min-height: 32px; font-size: 11px; line-height: 1.1; padding: 2px 4px; }

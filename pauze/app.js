@@ -66,9 +66,9 @@
     { id: "other", label: "Other" }
   ];
   var VALUES = [
-    { id: "learning", label: "Learning", short: "Learn" },
-    { id: "networking", label: "Networking", short: "Netw." },
-    { id: "motivation", label: "Motivation", short: "Mot." }
+    { id: "learning", label: "Learning" },
+    { id: "networking", label: "Networking" },
+    { id: "motivation", label: "Motivation" }
   ];
   var NOT_IN = [
     { id: "topic", label: "No topic for me" },
@@ -142,9 +142,10 @@
   function personLabel(p, index) {
     p = p || {};
     var g = p.g === "V" ? "W" : p.g;
+    if (g !== "M" && g !== "W") return "Person " + (index + 1);
     var age = byId(AGES, p.a);
-    if ((g === "M" || g === "W") && age) return (g === "M" ? "Man " : "Woman ") + age.label;
-    return "Person " + (index + 1);
+    var name = g === "M" ? "Man" : "Woman";
+    return age ? name + " " + age.label : name;
   }
   function valueLabel(id) {
     var item = byId(VALUES, id);
@@ -560,7 +561,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">V0.36</span>'; }
+  function ver() { return '<span class="ver">V0.37</span>'; }
   function activityText(o) {
     return activityParts(o).join("; ");
   }
@@ -639,7 +640,7 @@
     var rows = persons.map(function (p, i) {
       var chosen = (values && values[i]) || "";
       var btns = VALUES.map(function (item) {
-        return '<button type="button" class="mini" data-val="' + item.id + '" data-i="' + i + '" aria-pressed="' + (chosen === item.id ? "true" : "false") + '">' + item.short + "</button>";
+        return '<button type="button" class="mini" data-val="' + item.id + '" data-i="' + i + '" aria-pressed="' + (chosen === item.id ? "true" : "false") + '">' + item.label + "</button>";
       }).join("");
       return '<div class="pval"><span class="who">' + esc(personLabel(p, i)) + '</span><div class="btns">' + btns + "</div></div>";
     }).join("");
