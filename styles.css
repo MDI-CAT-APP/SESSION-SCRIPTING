@@ -565,6 +565,26 @@ input:focus, textarea:focus, select:focus {
   padding: 8px 12px 10px;
 }
 
+.run-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.run-status {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.run-head .undo-btn,
+.run-head .run-actions {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
 .run-kicker {
   display: flex;
   align-items: baseline;
@@ -634,8 +654,11 @@ input:focus, textarea:focus, select:focus {
 
 .run-empty-title {
   margin: 0;
-  font-size: 1.15rem;
+  flex: 1 1 140px;
+  min-width: 0;
+  font-size: 0.98rem;
   font-weight: 780;
+  line-height: 1.2;
 }
 
 .run-empty-copy {
@@ -837,7 +860,7 @@ input:focus, textarea:focus, select:focus {
   margin-bottom: 8px;
 }
 
-#activityGrid { display: flex; flex-direction: column; gap: 6px; }
+#activityGrid { display: flex; flex-direction: column; gap: 8px; }
 .other-inline {
   display: flex;
   flex-direction: column;

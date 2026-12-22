@@ -38,7 +38,7 @@
       <rect x="126" y="445" width="261" height="15" fill="#3E5A6C"></rect>
     </svg>
     <div class="brand">
-      <h1>Session Activities Survey <span class="app-ver">V0.130</span></h1>
+      <h1>Session Activities Survey <span class="app-ver">V0.131</span></h1>
     </div>
     <button type="button" class="header-btn" id="pastBtn">Past</button>
   </header>
@@ -183,13 +183,8 @@
         </div>
       </details>
 
-      <section class="card running-card" id="runningCard" aria-live="polite"></section>
-
-      <section class="card grid-card">
-        <div class="card-head">
-          <h2>Activity</h2>
-        </div>
-        <p class="hint grid-hint">Tap to switch activity. A second tap on the same one is ignored for 2 seconds.</p>
+      <section class="card running-card grid-card">
+        <div id="runningCard" aria-live="polite"></div>
         <div id="activityGrid">
         <div class="activity-grid">
           <button type="button" data-type="Introduction">

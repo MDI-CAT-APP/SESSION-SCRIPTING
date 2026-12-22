@@ -2632,8 +2632,10 @@
     card.setAttribute("data-key", key);
     if (!seg) {
       card.innerHTML =
-        '<p class="run-empty-title">Tap an activity to start timing</p>' +
-        '<button type="button" class="undo-btn" id="undoBtn">Undo last tap</button>';
+        '<div class="run-head">' +
+          '<p class="run-empty-title">Tap an activity to start timing</p>' +
+          '<button type="button" class="undo-btn" id="undoBtn">Undo last tap</button>' +
+        "</div>";
       bindRunning(null);
       return;
     }
@@ -2658,9 +2660,11 @@
         "</div>";
     }
     card.innerHTML =
-      '<p class="run-kicker"><span class="run-dot" aria-hidden="true"></span><span class="run-kicker-label">Running:</span><span class="run-kicker-name">' + escapeHtml(segmentLabel(seg)) + "</span></p>" +
-      '<div class="run-clock-row">' +
-        '<p class="run-timer" id="runTimer">' + escapeHtml(formatElapsed(seg.start, seg.end)) + "</p>" +
+      '<div class="run-head">' +
+        '<div class="run-status">' +
+          '<p class="run-kicker"><span class="run-dot" aria-hidden="true"></span><span class="run-kicker-label">Running:</span><span class="run-kicker-name">' + escapeHtml(segmentLabel(seg)) + "</span></p>" +
+          '<p class="run-timer" id="runTimer">' + escapeHtml(formatElapsed(seg.start, seg.end)) + "</p>" +
+        "</div>" +
         '<div class="run-actions">' +
           '<button type="button" class="undo-btn" id="runNotesBtn">Note</button>' +
           '<button type="button" class="undo-btn" id="undoBtn">Undo last tap</button>' +
