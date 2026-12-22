@@ -236,9 +236,63 @@
       '<button type="button" class="btn ghost" data-act="scale-clear" data-scale="' + id + '">Clear</button>' +
       "</div>";
   }
+  var CURRENCIES = [
+    { symbol: "€", code: "EUR", terms: ["belgium", "belgie", "brussels", "antwerp", "ghent", "bruges", "france", "paris", "lyon", "nice", "monaco", "ireland", "dublin", "cork", "galway", "netherlands", "nederland", "amsterdam", "rotterdam", "utrecht", "germany", "deutschland", "duitsland", "berlin", "munich", "frankfurt", "spain", "madrid", "barcelona", "italy", "rome", "milan", "portugal", "lisbon", "austria", "vienna", "luxembourg", "finland", "helsinki", "greece", "athens", "estonia", "latvia", "lithuania", "slovakia", "slovenia", "croatia", "malta", "cyprus"] },
+    { symbol: "R", code: "ZAR", terms: ["south africa", "zuid afrika", "afrique du sud", "cape town", "kaapstad", "johannesburg", "durban", "pretoria", "sandton"] },
+    { symbol: "£", code: "GBP", terms: ["uk", "united kingdom", "britain", "great britain", "england", "scotland", "wales", "northern ireland", "london", "edinburgh", "manchester", "birmingham", "glasgow", "belfast"] },
+    { symbol: "$", code: "USD", terms: ["usa", "us", "united states", "america", "new york", "nyc", "san francisco", "los angeles", "chicago", "las vegas", "boston", "austin", "miami", "seattle", "washington", "orlando", "atlanta", "dallas", "denver"] },
+    { symbol: "CHF", code: "CHF", terms: ["switzerland", "zwitserland", "suisse", "schweiz", "zurich", "geneva", "geneve", "basel", "bern", "lausanne"] },
+    { symbol: "CA$", code: "CAD", terms: ["canada", "toronto", "montreal", "vancouver", "ottawa", "calgary"] },
+    { symbol: "A$", code: "AUD", terms: ["australia", "australie", "sydney", "melbourne", "brisbane", "perth"] },
+    { symbol: "NZ$", code: "NZD", terms: ["new zealand", "nieuw zeeland", "auckland", "wellington"] },
+    { symbol: "kr", code: "SEK", terms: ["sweden", "zweden", "stockholm", "gothenburg"] },
+    { symbol: "kr", code: "NOK", terms: ["norway", "noorwegen", "oslo", "bergen"] },
+    { symbol: "kr", code: "DKK", terms: ["denmark", "denemarken", "copenhagen", "kobenhavn"] },
+    { symbol: "zł", code: "PLN", terms: ["poland", "polen", "warsaw", "krakow"] },
+    { symbol: "Kč", code: "CZK", terms: ["czech", "czechia", "prague", "praha"] },
+    { symbol: "Ft", code: "HUF", terms: ["hungary", "hongarije", "budapest"] },
+    { symbol: "¥", code: "JPY", terms: ["japan", "tokyo", "osaka", "kyoto"] },
+    { symbol: "S$", code: "SGD", terms: ["singapore"] },
+    { symbol: "AED", code: "AED", terms: ["uae", "united arab emirates", "dubai", "abu dhabi"] },
+    { symbol: "₹", code: "INR", terms: ["india", "mumbai", "delhi", "bengaluru", "bangalore"] },
+    { symbol: "R$", code: "BRL", terms: ["brazil", "brazilie", "sao paulo", "rio de janeiro"] },
+    { symbol: "MX$", code: "MXN", terms: ["mexico", "mexico city", "cancun"] }
+  ];
+  function foldLocation(value) {
+    return String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function currencyFor(location) {
+    var hay = " " + foldLocation(location) + " ";
+    var best = null;
+    var bestLen = 0;
+    if (hay.trim()) {
+      CURRENCIES.forEach(function (currency) {
+        currency.terms.forEach(function (term) {
+          var needle = " " + foldLocation(term) + " ";
+          if (needle.trim() && hay.indexOf(needle) !== -1 && needle.length > bestLen) {
+            best = currency;
+            bestLen = needle.length;
+          }
+        });
+      });
+    }
+    return best ? { symbol: best.symbol, code: best.code } : { symbol: "€", code: "EUR" };
+  }
+  function recordCurrency(record) {
+    if (record && record.currencySymbol && record.currencyCode) {
+      return { symbol: record.currencySymbol, code: record.currencyCode };
+    }
+    return currencyFor(record && record.location);
+  }
+  function formCurrency() {
+    var row = editingId ? find(editingId) : null;
+    if (row) return recordCurrency(row);
+    return currencyFor(state.location);
+  }
   function valueExport(record) {
     if (record && record.valueUnknown) return "Don't know";
-    return record && record.valueEur ? record.valueEur : "";
+    if (!record || record.valueEur == null || record.valueEur === "") return "";
+    return recordCurrency(record).symbol + " " + record.valueEur;
   }
   function challengeList(record) {
     return Array.isArray(record && record.challenges) ? record.challenges : [];
@@ -290,7 +344,7 @@
       ? '<p class="screen-title">New Contacts Survey</p>'
       : "";
     var home = !back && title === "New Contacts Survey" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.21</span></div>';
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.22</span></div>';
   }
   function home() {
     return head("New Contacts Survey") +
@@ -316,7 +370,7 @@
       '<p class="lbl">1. How many NEW people did you meet during the breaks until now?</p>' + counts("breakMet", draft.breakMet) +
       '<p class="lbl">2. With how many did you exchange contact details?</p>' + counts("breakContacts", draft.breakContacts) +
       '<p class="lbl">3. With how many do you plan or hope to reconnect?</p>' + counts("breakReconnect", draft.breakReconnect) +
-      '<p class="lbl">What is the average annual financial value of a good new contact?</p><div class="eur"><span>€</span><input id="valueEur" type="number" inputmode="decimal" min="0" step="1" value="' + esc(draft.valueUnknown ? "" : draft.valueEur) + '"><button type="button" class="chip" data-act="value-unknown" aria-pressed="' + (draft.valueUnknown ? "true" : "false") + '">Don\'t know</button><button type="button" class="btn ghost" data-act="value-clear">Clear</button></div>' +
+      '<p class="lbl">What is the average annual financial value of a good new contact?</p><div class="eur"><span>' + esc(formCurrency().symbol) + '</span><input id="valueEur" type="number" inputmode="decimal" min="0" step="1" placeholder="' + esc(formCurrency().code) + '" value="' + esc(draft.valueUnknown ? "" : draft.valueEur) + '"><button type="button" class="chip" data-act="value-unknown" aria-pressed="' + (draft.valueUnknown ? "true" : "false") + '">Don\'t know</button><button type="button" class="btn ghost" data-act="value-clear">Clear</button></div>' +
       '<div class="choice-line"><p class="lbl">Sell / buy</p><div class="ages">' + chip("sellBuy", "I sell", "I sell", draft.sellBuy === "I sell") + chip("sellBuy", "I buy", "I buy", draft.sellBuy === "I buy") + chip("sellBuy", "I do both", "I do both", draft.sellBuy === "I do both") + "</div></div>" +
       '<div class="choice-line"><p class="lbl">Notes</p><textarea id="notes">' + esc(draft.notes) + "</textarea></div>" +
       (warn ? '<p class="warn">' + esc(warn) + "</p>" : "") +
@@ -332,7 +386,7 @@
       var asking = confirmDelete === record.id;
       return '<article class="card"><strong>#' + record.n + " · " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " · " + esc(record.gender || "—") + " · " + esc(record.age || "—") + "</strong>" +
         esc(record.sessionName || "No session name") +
-        (valueExport(record) ? "<br>" + esc(valueExport(record) === "Don't know" ? "Don't know" : "€ " + valueExport(record)) : "") +
+        (valueExport(record) ? "<br>" + esc(valueExport(record)) : "") +
         (challengeOtherText(record) ? "<br>Other: " + esc(challengeOtherText(record)) : "") +
         '<div class="actions"><button type="button" class="btn" data-act="edit" data-id="' + esc(record.id) + '">Edit</button>' +
         '<button type="button" class="btn" data-act="txt" data-id="' + esc(record.id) + '">.txt</button>' +
@@ -458,6 +512,9 @@
     record.breakReconnect = draft.breakReconnect;
     record.valueUnknown = !!draft.valueUnknown;
     record.valueEur = record.valueUnknown ? "" : draft.valueEur;
+    var currency = currencyFor(record.location || state.location);
+    record.currencySymbol = currency.symbol;
+    record.currencyCode = currency.code;
     record.sellBuy = draft.sellBuy;
     record.notes = draft.notes;
   }
