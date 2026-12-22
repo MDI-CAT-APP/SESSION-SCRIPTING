@@ -43,6 +43,13 @@ textarea { min-height: 72px; resize: vertical; }
 }
 .btn { min-height: 29.48px; font-size: 15px; padding: 5.36px 10px; }
 .btn.primary { background: #0e4a4c; color: #fff; border-color: #0e4a4c; }
+.btn.start-survey {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 8px 6px;
+  border-radius: 8px;
+}
 .btn.xl { min-height: 37.52px; font-size: 17px; width: 100%; }
 .btn.ghost { background: transparent; min-height: 24.12px; }
 .btn.danger { color: #9a3412; border-color: #fdba74; }
