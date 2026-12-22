@@ -61,6 +61,10 @@ textarea { min-height: 72px; resize: vertical; }
 .checks { display: flex; flex-direction: column; gap: 6px; }
 .checks .chip { width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; font-size: 15px; line-height: 1.25; }
 .other-label { display: block; margin: 8px 0 4px; font-size: 16px; font-weight: 800; }
+.other-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; min-width: 0; }
+.other-row .other-label { margin: 0; flex: 0 0 auto; }
+.other-row input { flex: 1 1 auto; min-width: 0; width: auto; }
+.other-row .btn { flex: 0 0 auto; }
 .scale { display: flex; align-items: center; gap: 8px; min-height: 48px; }
 .scale-end, .scale-val { font-weight: 800; font-size: 16px; min-width: 1.5em; text-align: center; }
 .scale input[type="range"] {

@@ -10,8 +10,7 @@
     { id: "small_talk", label: "Not good at small talk" },
     { id: "interrupt", label: "It is not nice to interrupt a conversation" },
     { id: "network_enough", label: "My network is big enough" },
-    { id: "phone", label: "I need time to be on my phone" },
-    { id: "other", label: "Other:" }
+    { id: "phone", label: "I need time to be on my phone" }
   ];
   var CHALLENGE_LABELS = {
     no_strangers: "I usually don't talk to strangers",
@@ -251,21 +250,28 @@
   function challengeList(record) {
     return Array.isArray(record && record.challenges) ? record.challenges : [];
   }
-  function challengeExport(record) {
-    return challengeList(record).map(function (id) { return CHALLENGE_LABELS[id] || id; }).filter(Boolean).join("; ");
+  function otherChallengeText(record) {
+    return String(record && record.challengeOther || "").trim();
   }
   function challengeOtherText(record) {
+    var text = otherChallengeText(record);
+    if (text) return text;
     if (challengeList(record).indexOf("other") === -1) return "";
     return record.challengeOther || "";
+  }
+  function challengeExport(record) {
+    var labels = challengeList(record).filter(function (id) { return id !== "other"; }).map(function (id) {
+      return CHALLENGE_LABELS[id] || id;
+    }).filter(Boolean);
+    if (otherChallengeText(record) || challengeList(record).indexOf("other") !== -1) labels.push("Other:");
+    return labels.join("; ");
   }
   function challengeBlock() {
     var chosen = challengeList(draft);
     var buttons = CHALLENGES.map(function (item) {
       return '<button type="button" class="chip" data-multi="challenges" data-value="' + esc(item.id) + '" aria-pressed="' + (chosen.indexOf(item.id) !== -1 ? "true" : "false") + '">' + esc(item.label) + "</button>";
     }).join("");
-    var other = chosen.indexOf("other") !== -1
-      ? '<label class="other-label" for="challengeOther">Other:</label><input id="challengeOther" type="text" value="' + esc(draft.challengeOther || "") + '" autocomplete="off" placeholder="Type the other challenge">'
-      : "";
+    var other = '<div class="other-row"><label class="other-label" for="challengeOther">Other:</label><input id="challengeOther" type="text" value="' + esc(draft.challengeOther || "") + '" autocomplete="off" placeholder="Type the other challenge"><button type="button" class="btn ghost" data-act="other-clear">Clear</button></div>';
     return '<p class="ask">What is, for you, the main challenge in \'networking\'? (choose multiple)</p><div class="checks">' + buttons + "</div>" + other;
   }
   function dayComplete() {
@@ -291,7 +297,7 @@
       ? '<p class="screen-title">New Contacts Survey</p>'
       : "";
     var home = !back && title === "New Contacts Survey" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.16</span></div>';
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.17</span></div>';
   }
   function home() {
     var n = sessionCount();
@@ -338,6 +344,7 @@
       return '<article class="card"><strong>#' + record.n + " · " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " · " + esc(record.gender || "—") + " · " + esc(record.age || "—") + "</strong>" +
         esc(record.sessionName || "No session name") +
         (valueExport(record) ? "<br>" + esc(valueExport(record) === "Don't know" ? "Don't know" : "€ " + valueExport(record)) : "") +
+        (challengeOtherText(record) ? "<br>Other: " + esc(challengeOtherText(record)) : "") +
         '<div class="actions"><button type="button" class="btn" data-act="edit" data-id="' + esc(record.id) + '">Edit</button>' +
         '<button type="button" class="btn" data-act="txt" data-id="' + esc(record.id) + '">.txt</button>' +
         '<button type="button" class="btn" data-act="csv" data-id="' + esc(record.id) + '">.csv</button>' +
@@ -446,8 +453,10 @@
     if (draft.catComfort) record.catComfort = draft.catComfort;
     else if (!record.catComfort) record.catComfort = "";
     record.strangerComfort = draft.strangerComfort || "";
-    record.challenges = challengeList(draft).slice();
-    record.challengeOther = record.challenges.indexOf("other") === -1 ? "" : (draft.challengeOther || "");
+    var otherText = String(draft.challengeOther || "").trim();
+    record.challenges = challengeList(draft).filter(function (id) { return id !== "other"; });
+    if (otherText) record.challenges.push("other");
+    record.challengeOther = otherText;
     record.sessionName = draft.sessionName;
     record.learned = draft.learned;
     record.sessionMet = draft.sessionMet;
@@ -513,6 +522,12 @@
     if (act === "value-clear") {
       draft.valueUnknown = false;
       draft.valueEur = "";
+      save();
+      render();
+      return;
+    }
+    if (act === "other-clear") {
+      draft.challengeOther = "";
       save();
       render();
       return;
