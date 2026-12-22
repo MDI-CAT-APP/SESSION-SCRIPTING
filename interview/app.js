@@ -37,7 +37,6 @@
     ["attendee_count", "How many people at the conference in total", function (r) { return r.people || ""; }],
     ["gender", "Gender", function (r) { return r.gender || ""; }],
     ["age", "Age", function (r) { return r.age || ""; }],
-    ["cat_comfort", "You sit in the sun on a bench in a park. A cat walks up to you. How comfortable are you to pet this unknown cat?", function (r) { return r.catComfort || ""; }],
     ["stranger_comfort", "When you are standing alone at an event like this, how comfortable are you with walking up to a stranger and starting a conversation?", function (r) { return r.strangerComfort || ""; }],
     ["network_challenges", "What is, for you, the main challenge in 'networking'?", function (r) { return challengeExport(r); }],
     ["network_challenge_other", "Other", function (r) { return challengeOtherText(r); }],
@@ -46,7 +45,6 @@
     ["session_new_people", "How many NEW people did you meet in that session?", function (r) { return r.sessionMet || ""; }],
     ["session_contacts_exchanged", "With how many did you exchange contact details?", function (r) { return r.sessionContacts || ""; }],
     ["session_reconnect", "With how many do you plan or hope to reconnect?", function (r) { return r.sessionReconnect || ""; }],
-    ["enjoyed_conversations", "How much did you enjoy the conversation(s) compared to the Presentation?", function (r) { return r.enjoyed || ""; }],
     ["breaks_new_people", "How many NEW people did you meet during the breaks until now?", function (r) { return r.breakMet || ""; }],
     ["breaks_contacts_exchanged", "With how many did you exchange contact details?", function (r) { return r.breakContacts || ""; }],
     ["breaks_reconnect", "With how many do you plan or hope to reconnect?", function (r) { return r.breakReconnect || ""; }],
@@ -297,7 +295,7 @@
       ? '<p class="screen-title">New Contacts Survey</p>'
       : "";
     var home = !back && title === "New Contacts Survey" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.17</span></div>';
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.18</span></div>';
   }
   function home() {
     var n = sessionCount();
