@@ -2006,7 +2006,7 @@
   }
 
   function clickDownload(job) {
-    var blob = new Blob([(job.bom ? "\ufeff" : "") + job.text], { type: "application/octet-stream" });
+    var blob = new Blob([(job.bom ? "\ufeff" : "") + job.text], { type: (job.mime || "text/plain") + ";charset=utf-8" });
     var url = URL.createObjectURL(blob);
     var link = document.createElement("a");
     link.href = url;
@@ -2070,10 +2070,7 @@
   }
 
   function sendExportFiles(session, files) {
-    downloadBoth([
-      { name: files.txtName, text: files.txt, mime: "text/plain", bom: false },
-      { name: files.csvName, text: files.csv, mime: "text/csv", bom: true }
-    ]);
+    clickDownload({ name: files.txtName, text: files.txt, mime: "text/plain", bom: false });
   }
 
   function autoSaveFiles(session) {
@@ -2086,7 +2083,7 @@
     try {
       sendExportFiles(session, files);
     } catch (err) {
-      showManualSave(session, "The files were not saved. Tap Save to try again.");
+      showManualSave(session, "The .txt file was not saved. Tap Save to try again.");
     }
   }
 
@@ -2099,7 +2096,7 @@
     try {
       sendExportFiles(session, files);
     } catch (err) {
-      setStatus("The files were not saved. Tap Save to try again.", true);
+      setStatus("The .txt file was not saved. Tap Save to try again.", true);
     }
   }
 
@@ -2670,10 +2667,10 @@
   function saveCardHtml(session) {
     var files = session.lastFiles;
     var names = files
-      ? '<div class="file-row"><p class="file-name">' + escapeHtml(files.txtName) + '</p><p class="file-name">' + escapeHtml(files.csvName) + "</p></div>"
+      ? '<div class="file-row"><p class="file-name">' + escapeHtml(files.txtName) + "</p></div>"
       : "";
     var dirty = session.dirtyExport
-      ? '<p id="dirtyNote">Details changed after these files were saved. Save them again before you email.</p>'
+      ? '<p id="dirtyNote">Details changed after this .txt file was saved. Save it again before you email.</p>'
       : "";
     return '<p class="save-kicker">Session ended</p>' + names + dirty;
   }
