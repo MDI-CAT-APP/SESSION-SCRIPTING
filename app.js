@@ -745,10 +745,10 @@
   function segmentLabel(seg) {
     var label = canonicalOtherLabel(seg && seg.otherLabel);
     if (seg && seg.loudMusic && isDrinkingLabel(label)) label += " (loud music)";
-    if (seg && seg.type === "Other activity" && label) return "Other activity: " + label;
+    if (seg && seg.type === "Other activity" && label) return label;
     if (seg && seg.type === "Other activity") {
       var written = (seg.note || "").trim();
-      return written ? "Other: " + written : "Other";
+      return written || "Other activity";
     }
     return activityLabel(seg && seg.type);
   }
@@ -1613,6 +1613,11 @@
     var group = $("runGroup");
     if (note) seg.note = note.value.trim();
     if (group) applyGroupAvg(seg, group.value);
+    var otherInline = $("otherInline");
+    if (seg.type === "Other activity" && otherInline) {
+      seg.otherLabel = otherInline.value.trim();
+      if (seg.otherLabel) seg.note = "";
+    }
   }
 
   function startSegment(session, type, when, extra) {
@@ -1648,17 +1653,16 @@
       toast("Double tap ignored");
       return;
     }
+    lastTap = { type: type, at: nowMs };
     if (type === "Other activity") {
-      $("otherNameText").value = "";
-      openModal("otherNameModal");
-      window.setTimeout(function () {
-        var field = $("otherNameText");
-        if (field) field.focus();
-      }, 30);
+      captureRunningFields();
+      var typed = $("otherInline") ? $("otherInline").value.trim() : "";
+      startSegment(session, type, new Date(), { otherLabel: typed, note: "" });
+      buzz();
       return;
     }
-    lastTap = { type: type, at: nowMs };
     captureRunningFields();
+    if ($("otherInline")) $("otherInline").value = "";
     startSegment(session, type, new Date(), {});
     buzz();
   }
@@ -3175,10 +3179,11 @@
       otherInline.addEventListener("input", function () {
         var session = currentSession();
         var seg = runningSegment(session);
-        if (!seg || seg.type !== "Other activity" || String(seg.otherLabel || "").trim()) return;
-        seg.note = otherInline.value.trim();
+        if (!seg || seg.type !== "Other activity") return;
+        seg.otherLabel = otherInline.value.trim();
+        seg.note = "";
         var name = document.querySelector(".run-kicker-name");
-        if (name) name.textContent = seg.note ? "Other: " + seg.note : "Other";
+        if (name) name.textContent = seg.otherLabel || "Other activity";
         liveSessionTouch();
       });
     }
