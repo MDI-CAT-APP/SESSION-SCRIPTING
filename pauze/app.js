@@ -473,7 +473,7 @@
   }
   function obsFileName(obs, n) {
     var d = new Date(obs.at);
-    return yymmdd(d) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + "_" + breakSlug(obs.breakType) + "_obs" + n + ".txt";
+    return yymmdd(d) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + "_break_" + breakSlug(obs.breakType) + "_obs" + n + ".txt";
   }
   function obsText(obs) {
     var o = normObs(obs);
@@ -507,8 +507,8 @@
   }
   function fileBase(session) {
     var d = new Date(session.closedAt || Date.now());
-    var slug = String(session.conference || "Break").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "Break";
-    return yymmdd(d) + "_" + slug;
+    var slug = String(session.conference || "").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 24);
+    return yymmdd(d) + "_break" + (slug ? "_" + slug : "");
   }
   function download(name, text, mime) {
     var blob = new Blob([text], { type: mime + ";charset=utf-8" });
@@ -561,7 +561,7 @@
     if (c && l) return c + " · " + l;
     return c || l || "Gathering · Location";
   }
-  function ver() { return '<span class="ver">V0.38</span>'; }
+  function ver() { return '<span class="ver">V0.39</span>'; }
   function activityText(o) {
     return activityParts(o).join("; ");
   }

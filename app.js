@@ -831,7 +831,7 @@
     var title = slugPart(session.title, "session");
     var firstWord = String(session.observer || "").trim().split(/\s+/)[0] || "";
     var first = slugPart(firstWord, "");
-    var name = yymmdd(when) + "_" + title;
+    var name = yymmdd(when) + "_session_script_" + title;
     if (first) name += "_" + first;
     return name;
   }

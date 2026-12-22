@@ -148,13 +148,13 @@
   }
   function recordNames(record) {
     var d = new Date(record.at);
-    var base = yymmdd(d) + "_" + hhmm(d) + "_interview" + record.n;
+    var base = yymmdd(d) + "_" + hhmm(d) + "_contacts_interview" + record.n;
     return { txt: base + ".txt", csv: base + ".csv" };
   }
   function allNames() {
     var d = new Date();
-    var base = yymmdd(d) + "_" + hhmm(d) + "_New Contacts Survey";
-    return { txt: base + ".txt", csv: base + ".csv" };
+    var day = yymmdd(d);
+    return { txt: day + "_contacts_all.txt", csv: day + "_contacts.csv" };
   }
   function dayOf(record) { return dayKey(new Date(record.at)); }
   function confOf(record) { return String(record.conference || "").trim(); }
@@ -185,7 +185,7 @@
   function xlsxName(day, conference) {
     var parts = day.split("-");
     var ymd = parts[0].slice(2) + parts[1] + parts[2];
-    return ymd + "_New Contacts Survey_" + fileSafe(conference) + ".xlsx";
+    return ymd + "_contacts_" + fileSafe(conference) + ".xlsx";
   }
   function downloadSheet(day, conference) {
     var records = matching(day, conference);
@@ -295,7 +295,7 @@
       ? '<p class="screen-title">New Contacts Survey</p>'
       : "";
     var home = !back && title === "New Contacts Survey" ? ' class="home-title"' : "";
-    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.19</span></div>';
+    return banner + '<div class="row">' + left + "<h1" + home + ">" + esc(title) + "</h1>" + '<span class="ver">V0.20</span></div>';
   }
   function home() {
     var n = sessionCount();
